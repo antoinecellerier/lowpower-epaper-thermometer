@@ -553,7 +553,7 @@
 		)
 	)
 	(gr_text "github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev B\nCHARGE INDOORS 0-45°C"
-		(at 107.5 111 0)
+		(at 105.3 125.8 0)
 		(layer "B.SilkS")
 		(uuid "bbeb9d2b-fa11-5925-81e6-4c269c603819")
 		(effects

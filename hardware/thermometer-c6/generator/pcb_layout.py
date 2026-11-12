@@ -733,12 +733,15 @@ SILK = [
     ("GND", 31.0, 1.7, 0.8, 0),     # bench pad TP1, west of it
 
     # === BACK (B.SilkS, mirrored) ===
-    # Project block, top-left anchored on the bare back under U1: URL, product
+    # Project block, a footer along the south edge west of J3: URL, product
     # name, "rev B" (holds the check_pcb "rev " token) and the indoor charge
-    # range as one phrase. Stored justify is verbatim (SetMirrored does not
-    # flip it), so "R"/top reads left-aligned from x7.5 on the back.
+    # range as one phrase. It is clear of every pad and of J3's shell tabs,
+    # 15mm from the nearest bench-pad label, with two vias under its glyphs.
+    # Stored justify is verbatim (SetMirrored does not flip it), so "R"/top
+    # puts the lines' common edge at x5.3, the right-hand end seen from the
+    # back.
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
-     "CHARGE INDOORS 0-45°C", 7.5, 11.0, 0.8, 0, "B.SilkS", "R", "T"),
+     "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
     # bench pads: each name sits beside its pad
     ("GND", 17.8, 2.2, 0.8, 0, "B.SilkS"),    # TP2
     ("BSY", 15.0, 2.2, 0.8, 0, "B.SilkS"),    # TP3
