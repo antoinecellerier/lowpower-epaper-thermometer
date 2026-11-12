@@ -95,7 +95,7 @@ fab: check
 	mkdir -p $(FAB)/board $(FAB)/gerbers
 	PYTHONDONTWRITEBYTECODE=1 FAB_STAMP="$(FAB_STAMP)" PCB_OUT_DIR=$(FAB)/board \
 	  python3 generator/pcb.py
-	cp $(SCH) $(FAB)/board/
+	cp $(SCH) thermometer-c6.kicad_pro $(FAB)/board/
 	kicad-cli pcb drc --severity-all --schematic-parity --refill-zones \
 	  --format json -o $(FAB)/drc.json $(FABPCB)
 	python3 verify/drc_summary.py --gate-fab $(FAB)/drc.json
