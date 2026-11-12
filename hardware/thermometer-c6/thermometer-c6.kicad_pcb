@@ -2232,7 +2232,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "b94404f8-6fa4-5b1e-86f8-483f16f10b56")
-		(at 120 107.45 90)
+		(at 119.9 107.45 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C3"
@@ -7177,7 +7177,7 @@
 	(footprint "LED_SMD:LED_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "335da323-bd32-5dac-b429-435514d78a5c")
-		(at 121.75 106.25 -90)
+		(at 121.85 106.35 -90)
 		(descr "LED SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)")
 		(tags "LED")
 		(property "Reference" "D3"
@@ -12818,7 +12818,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b3ff6ec5-1b5d-59ea-bab1-c5870f41a00d")
-		(at 121.5 102.85 180)
+		(at 121.5 102.75 180)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R7"
@@ -12977,7 +12977,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1df77888-10d7-51cd-a827-36e99bdc88b6")
-		(at 121.5 104.05 180)
+		(at 121.5 103.8 180)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R25"
@@ -17938,16 +17938,16 @@
 		(uuid "8e5bc746-fcaf-5d0f-89ee-8c9b4ff506fc")
 	)
 	(segment
-		(start 122.01 102.85)
-		(end 122.01 104.05)
+		(start 122.01 102.75)
+		(end 122.01 103.8)
 		(width 0.25)
 		(layer "F.Cu")
 		(net "+3V3")
 		(uuid "68fb6138-22eb-591f-a93c-ec93b063c17e")
 	)
 	(segment
-		(start 122.36 107.6475)
-		(end 121.75 107.0375)
+		(start 122.36 107.65)
+		(end 121.85 107.14)
 		(width 0.25)
 		(layer "F.Cu")
 		(net "Net-(D3-A)")
@@ -17955,7 +17955,7 @@
 	)
 	(segment
 		(start 122.36 108.45)
-		(end 122.36 107.6475)
+		(end 122.36 107.65)
 		(width 0.25)
 		(layer "F.Cu")
 		(net "Net-(D3-A)")

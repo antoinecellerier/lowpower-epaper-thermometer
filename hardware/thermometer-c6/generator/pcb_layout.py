@@ -99,8 +99,8 @@ PLACE = {
     # and the EPD gate
     "SW1": (8.7, 2.9, 0),
     "SW2": (16.6, 2.9, 0),
-    "R7": (21.5, 2.85, 180),
-    "R25": (21.5, 4.05, 180),
+    "R7": (21.5, 2.75, 180),
+    "R25": (21.5, 3.8, 180),
 
     # under U1's south row, outside its 1.2mm fan-out ring: C7/C8 at pin 3, C29
     # at pin 5 (VBAT_ADC) with R21, C9 at pin 8 with R6 beside it
@@ -137,7 +137,7 @@ PLACE = {
     "R9": (20.6, 18.55, 90),
 
     # status LED above the LDO block
-    "D3": (21.75, 6.25, 270),
+    "D3": (21.85, 6.35, 270),
     "R8": (21.85, 8.45, 0),
 
     # LDO on U1's north-east flank (>= 20mm from U5), VSYS caps at its input
@@ -145,7 +145,7 @@ PLACE = {
     "U2": (19.55, 11.2, 90),
     "C1": (23.7, 13.7, 0),
     "C2": (23.2, 11.8, 0),
-    "C3": (20.0, 7.45, 90),
+    "C3": (19.9, 7.45, 90),
     "C4": (18.6, 8.05, 90),
 
     # VBUS to VSYS diode and VBUS bulk cap between the LDO and USB-C
