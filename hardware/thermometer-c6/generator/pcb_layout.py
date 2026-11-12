@@ -122,7 +122,7 @@ PLACE = {
     "Q5": (11.4, 27.2, 270),
     "R19": (11.95, 24.6, 180),
     "Q4": (8.9, 29.2, 90),
-    "R18": (11.75, 29.8, 180),
+    "R18": (11.75, 29.8, 0),
     "R20": (9.1, 24.95, 90),
 
     # charger, load share and VBUS sense in the SW strip, as far from U5 as the
