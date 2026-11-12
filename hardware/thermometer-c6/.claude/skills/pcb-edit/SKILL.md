@@ -141,8 +141,9 @@ Crop from board coordinates, Read the PNGs, and iterate until clean.
 
 `make pdf` is the *schematic* export, and `layout.ZONES` are schematic sheet
 zones — that recipe (`pdftoppm -r 200 -png -x/-y/-W/-H`, px = mm × 200/25.4,
-origins and sizes from `layout.ZONES`) reviews a schematic change, not a silk or
-placement one.
+each zone's frame from its dashed `rectangle` in the generated `.kicad_sch`;
+`generate.py` packs the frames, so zone origins are not authored) reviews a
+schematic change, not a silk or placement one.
 
 Either way: a render you have not looked at is not a review.
 

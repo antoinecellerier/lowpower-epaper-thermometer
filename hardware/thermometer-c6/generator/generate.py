@@ -39,6 +39,13 @@ ROOT_UUID = str(uuid.uuid5(NAMESPACE, "thermometer-c6-root"))
 
 GRID = 1.27
 STUB = 3.81
+FRAME_MARGIN = 2.0  # zone frame clearance around its content
+ZONE_GAP = 3.81     # clearance between zone frames
+PAPER_MM = {"A4": (297, 210), "A3": (420, 297), "A2": (594, 420)}
+# Drawable corner inset (page border plus the column/row reference band)
+# and the title block size, from KiCad's default page layout
+SHEET_CORNER = (12.7, 12.7)
+TITLE_BLOCK = (110.0, 34.0)
 
 
 def uid(key):
@@ -102,24 +109,59 @@ def effects(size=1.27, justify=None, hide=False):
 
 # ---- text collision model --------------------------------------------------
 
-CHAR_W = 1.05  # average glyph advance at the default 1.27 mm font
+# Glyph advances of KiCad's newstroke font at 1.27 mm (pcbnew PCB_TEXT
+# bounding boxes, KiCad 10.0.7, measured as width("|c|") - width("||")).
+# A string's ink width is the sum of its advances plus GLYPH_INK; other text
+# sizes scale linearly.
+_ADV = {
+    " ": 0.968, "!": 0.605, '"': 0.968, "#": 1.27, "$": 1.21, "%": 1.451,
+    "&": 1.572, "'": 0.605, "(": 0.847, ")": 0.847, "*": 0.968, "+": 1.572,
+    ",": 0.605, "-": 1.572, ".": 0.605, "/": 1.33, ":": 0.605, ";": 0.605,
+    "<": 1.572, "=": 1.572, ">": 1.572, "?": 1.089, "@": 1.633, "[": 0.847,
+    "\\": 0.847, "]": 0.847, "^": 0.726, "_": 0.968, "`": 0.484, "{": 0.847,
+    "|": 1.21, "}": 0.847, "~": 0.907,
+    "A": 1.089, "B": 1.27, "C": 1.27, "D": 1.27, "E": 1.149, "F": 1.089,
+    "G": 1.27, "H": 1.33, "I": 0.605, "J": 0.968, "K": 1.27, "L": 1.028,
+    "M": 1.451, "N": 1.33, "O": 1.33, "P": 1.27, "Q": 1.33, "R": 1.27,
+    "S": 1.21, "T": 0.968, "U": 1.33, "V": 1.089, "W": 1.451, "X": 1.21,
+    "Y": 1.089, "Z": 1.21,
+    "a": 1.149, "b": 1.149, "c": 1.089, "d": 1.149, "e": 1.089, "f": 0.726,
+    "g": 1.149, "h": 1.149, "i": 0.605, "j": 0.605, "k": 1.028, "l": 0.665,
+    "m": 1.693, "n": 1.149, "o": 1.149, "p": 1.149, "q": 1.149, "r": 0.786,
+    "s": 1.028, "t": 0.726, "u": 1.149, "v": 0.968, "w": 1.33, "x": 1.028,
+    "y": 0.968, "z": 1.028,
+}
+_ADV.update({str(d): 1.21 for d in range(10)})
+GLYPH_INK = 0.2
+# global label outline half-height incl. stroke (measured 1.33..1.35 on the
+# PDF render; the outline centre line is at 1.27)
+LABEL_HALF = 1.4
+# A global label (input shape) outline is text_width() plus 2.3 mm of
+# margins and arrow (measured on the PDF render: VBAT, USB_D-, VBUS_SENSE
+# all within 0.02 mm of it).
+LABEL_EXTRA = 2.3
+
+
+def text_width(text, size=1.27):
+    return (sum(_ADV.get(ch, 1.633) for ch in text) + GLYPH_INK) * size / 1.27
 
 
 def bbox_label(text, pos, angle):
-    """Approximate bounding box of a global label incl. its shape outline."""
-    length = len(text) * CHAR_W + 2.8
+    """Bounding box of a global label incl. its shape outline."""
+    length = text_width(text) + LABEL_EXTRA
     x, y = pos
+    h = LABEL_HALF
     if angle == 0:
-        return (x, y - 1.4, x + length, y + 1.4)
+        return (x, y - h, x + length, y + h)
     if angle == 180:
-        return (x - length, y - 1.4, x, y + 1.4)
+        return (x - length, y - h, x, y + h)
     if angle == 90:
-        return (x - 1.4, y - length, x + 1.4, y)
-    return (x - 1.4, y, x + 1.4, y + length)
+        return (x - h, y - length, x + h, y)
+    return (x - h, y, x + h, y + length)
 
 
 def bbox_text(text, x, y, justify=None):
-    w = len(text) * CHAR_W
+    w = text_width(text)
     if justify == "left":
         return (x, y - 1.0, x + w, y + 1.0)
     if justify == "right":
@@ -127,9 +169,26 @@ def bbox_text(text, x, y, justify=None):
     return (x - w / 2, y - 1.0, x + w / 2, y + 1.0)
 
 
+TITLE_SIZE = 2.54
+
+
+def title_place(zone, left, content_top):
+    """Zone title (2.54 mm, left-justified) heading the zone: its text
+    anchor and box, in a band just above the zone's content."""
+    at = (round(left, 4), round(content_top - 2.5, 4))
+    return at, (at[0], at[1] - 2.0, at[0] + text_width(zone, TITLE_SIZE), at[1] + 2.0)
+
+
 def bbox_overlap(a, b, pad=0.2):
     return not (a[2] + pad <= b[0] or b[2] + pad <= a[0]
                 or a[3] + pad <= b[1] or b[3] + pad <= a[1])
+
+
+def box_dist(a, b):
+    dx = max(0.0, a[0] - b[2], b[0] - a[2])
+    dy = max(0.0, a[1] - b[3], b[1] - a[3])
+    return (dx * dx + dy * dy) ** 0.5
+
 
 
 def seg_bbox(a, b, half=0.15):
@@ -137,9 +196,9 @@ def seg_bbox(a, b, half=0.15):
             max(a[0], b[0]) + half, max(a[1], b[1]) + half)
 
 
-def body_bbox(pl):
-    """Symbol body extent: union of pin base points (tip + length toward the
-    body) and the symbol's drawn rectangles, padded for stroke width."""
+def ink_bbox(pl):
+    """Drawn extent of a placed symbol: union of its pin base points (tip +
+    length toward the body) and every graphic primitive, plus a stroke."""
     import math
     xs, ys = [], []
     for p in pl.symbol.pins:
@@ -149,17 +208,57 @@ def body_bbox(pl):
         dx, dy = xform(bx, by, pl.rot)
         xs.append(pl.x + dx)
         ys.append(pl.y + dy)
-    for (x1, y1, x2, y2) in pl.symbol.rects:
+    for (x1, y1, x2, y2) in pl.symbol.ink:
         for cx_, cy_ in ((x1, y1), (x2, y2)):
             dx, dy = xform(cx_, cy_, pl.rot)
             xs.append(pl.x + dx)
             ys.append(pl.y + dy)
     if not xs:
         xs, ys = [pl.x], [pl.y]
-    return (min(xs) - 1.4, min(ys) - 1.4, max(xs) + 1.4, max(ys) + 1.4)
+    return (min(xs) - 0.15, min(ys) - 0.15, max(xs) + 0.15, max(ys) + 0.15)
 
 
-def build_schematic(circuit, layout):
+def body_bbox(pl):
+    """Symbol body keep-out for field placement: the ink box plus 1.25 mm."""
+    x1, y1, x2, y2 = ink_bbox(pl)
+    return (x1 - 1.25, y1 - 1.25, x2 + 1.25, y2 + 1.25)
+
+
+def stem_box(pl, p):
+    """Pin line from tip to base plus the text lane beside it. KiCad draws
+    the pin number above a horizontal pin and left of a vertical one,
+    0.47..1.88 mm off the line (measured on the PDF render, U2 pin 5);
+    names drawn outside the body (offset 0) take the opposite lane."""
+    import math
+    a = math.radians(p.angle)
+    bx = p.x + p.length * math.cos(a)
+    by = p.y + p.length * math.sin(a)
+    dx1, dy1 = xform(p.x, p.y, pl.rot)
+    dx2, dy2 = xform(bx, by, pl.rot)
+    x1, x2 = sorted((pl.x + dx1, pl.x + dx2))
+    y1, y2 = sorted((pl.y + dy1, pl.y + dy2))
+    lane, line = 1.95, 0.15
+    far = lane if _outside_name(pl.symbol, p) else line
+    near = lane if pl.symbol.pin_numbers_shown else line
+    if y1 == y2:  # horizontal stem: number above
+        return (x1, y1 - near, x2, y2 + far)
+    return (x1 - near, y1, x2 + far, y2)
+
+
+def _outside_name(symbol, p):
+    return (symbol.pin_names_shown and symbol.pin_name_offset == 0
+            and p.name not in ("", "~"))
+
+
+def shows_pin_text(symbol):
+    """Pin numbers, or pin names drawn outside the body (offset 0), render
+    along the pin stems."""
+    return symbol.pin_numbers_shown or any(_outside_name(symbol, p) for p in symbol.pins)
+
+
+def build_schematic(circuit, layout, origins):
+    """Build the sheet with zone origins {zone: (x, y)}. Returns the sexp
+    tree and each zone's frame relative to its origin."""
     comps = circuit.COMPONENTS
     nets = circuit.NETS
     nc = set((r, str(p)) for r, p in circuit.NC)
@@ -210,7 +309,7 @@ def build_schematic(circuit, layout):
     for ref, (zone, rx, ry, rot) in layout.PLACE.items():
         if ref not in by_ref:
             raise SystemExit(f"layout.PLACE has unknown ref {ref}")
-        ox, oy = layout.ZONES[zone]["origin"]
+        ox, oy = origins[zone]
         x = check_grid(ox + rx, f"{ref} x")
         y = check_grid(oy + ry, f"{ref} y")
         placed[ref] = Placed(by_ref[ref], symbols[by_ref[ref]["lib_id"]], x, y, rot)
@@ -226,7 +325,7 @@ def build_schematic(circuit, layout):
             if ref not in placed:
                 raise SystemExit(f"route references unknown component {ref}")
             return placed[ref].pin_pos(pin), (ref, pin)
-        ox, oy = layout.ZONES[zone]["origin"]
+        ox, oy = origins[zone]
         return (check_grid(ox + node[0], "wp x"), check_grid(oy + node[1], "wp y")), None
 
     for zone, route in layout.WIRES:
@@ -273,7 +372,7 @@ def build_schematic(circuit, layout):
     for entry in layout.POWER:
         zone, net, rx, ry = entry[:4]
         rot = entry[4] if len(entry) > 4 else 0
-        ox, oy = layout.ZONES[zone]["origin"]
+        ox, oy = origins[zone]
         pos = (check_grid(ox + rx, "pwr x"), check_grid(oy + ry, "pwr y"))
         lib_id = power_syms.get(net)
         if lib_id is None:
@@ -282,7 +381,7 @@ def build_schematic(circuit, layout):
 
     label_placements = []  # (net, pos, angle)
     for zone, net, rx, ry, angle in layout.LABELS:
-        ox, oy = layout.ZONES[zone]["origin"]
+        ox, oy = origins[zone]
         pos = (check_grid(ox + rx, "lbl x"), check_grid(oy + ry, "lbl y"))
         if net not in nets:
             raise SystemExit(f"LABELS references unknown net {net}")
@@ -311,6 +410,41 @@ def build_schematic(circuit, layout):
             end = (round(tip[0] + vx * STUB, 4), round(tip[1] + vy * STUB, 4))
             fallback.append((name, tip, end, d))
             wire_segments.append((name, tip, end))
+
+    zone_of_pin = {}
+    for name, pins in nets.items():
+        for ref, pin in pins:
+            zone_of_pin.setdefault((name, placed[ref].pin_pos(str(pin))),
+                                   layout.PLACE[ref][0])
+    # power symbols ending a fallback stub: (lib_id, net, pos, rot, zone).
+    # GND's graphic hangs below its anchor, the others point up: flip when
+    # the stub arrives from the wrong side.
+    fallback_power = []
+    for net, tip, end, d in fallback:
+        if net in power_syms:
+            if net == "GND":
+                rot = 180 if d == 90 else 0
+            else:
+                rot = 180 if d == 270 else 0
+            fallback_power.append((power_syms[net], net, end, rot, zone_of_pin[(net, tip)]))
+
+    def power_geom(lib_id, net, pos, rot):
+        """(symbol origin, value-text position or None, drawn box) of a power
+        symbol or PWR_FLAG whose pin sits at pos. A power symbol's value sits
+        past its graphic: GND's graphic hangs below its pin (value below),
+        the others point up (value above), flipped by rotation."""
+        s = symbols[lib_id]
+        ppin = s.pins[0]
+        dx, dy = xform(ppin.x, ppin.y, rot)
+        px, py = round(pos[0] - dx, 4), round(pos[1] - dy, 4)
+        box = ink_bbox(Placed(None, s, px, py, rot))
+        if lib_id == "power:PWR_FLAG":
+            return (px, py), None, box
+        below = (net == "GND") == (rot == 0)
+        vpos = (px, round(py + (4.4 if below else -4.4), 4))
+        tb = bbox_text(net, *vpos)
+        box = (min(box[0], tb[0]), min(box[1], tb[1]), max(box[2], tb[2]), max(box[3], tb[3]))
+        return (px, py), vpos, box
 
     # ---- validation: power/label anchors must touch their net -------------
     def on_net_geometry(net, pos):
@@ -403,10 +537,33 @@ def build_schematic(circuit, layout):
         if branches >= 3:
             junctions.add(p)
 
+    # ---- PWR_FLAG placement -------------------------------------------------
+    # one per declared net: at its layout.FLAGS anchor, else the first power
+    # symbol, fallback stub end or wire end of that net
+    flag_places = []  # (net, pos, zone)
+    for net in sorted(circuit.PWR_FLAG_NETS):
+        if net in getattr(layout, "FLAGS", {}):
+            fz, fx, fy = layout.FLAGS[net]
+            fox, foy = origins[fz]
+            pos = (check_grid(fox + fx, "flag x"), check_grid(foy + fy, "flag y"))
+            # a pin mid-wire stays unconnected in KiCad without a junction
+            if not any(n_ == net and pos in (a_, b_) for n_, a_, b_ in wire_segments):
+                raise SystemExit(f"FLAGS anchor for {net} at {pos} is no {net} wire end")
+            flag_places.append((net, pos, fz))
+            continue
+        cand = [(p_, z_) for _, n_, p_, _, z_ in power_placements + fallback_power if n_ == net]
+        cand += [(end, zone_of_pin[(n_, tip)]) for n_, tip, end, _ in fallback if n_ == net]
+        if not cand:
+            raise SystemExit(f"PWR_FLAG net {net} has no layout.FLAGS anchor, "
+                             f"power symbol or fallback stub")
+        flag_places.append((net, cand[0][0], cand[0][1]))
+
     # ---- field autoplacement (Reference/Value) ------------------------------
     # Greedy collision-aware placement: try above / right / below / left of
-    # each symbol body, scored against wires, bodies, labels, power symbols
-    # and previously placed fields. First zero-collision candidate wins.
+    # each symbol body, scored against wires, bodies, pin stems, labels,
+    # power symbols and previously placed fields, plus one point per other
+    # symbol nearer a field than its own. First zero-score candidate wins;
+    # none is a layout error.
     obstacles = []
     for net_, a_, b_ in wire_segments:
         obstacles.append(seg_bbox(a_, b_))
@@ -414,40 +571,42 @@ def build_schematic(circuit, layout):
     for ref_, pl_ in placed.items():
         bodies[ref_] = body_bbox(pl_)
         obstacles.append(bodies[ref_])
-    # zone titles are 2.54mm text — keep fields out of the title band
-    for z_, zdef_ in layout.ZONES.items():
-        ox_, oy_ = zdef_["origin"]
-        obstacles.append((ox_ + 1.27, oy_ + 1.5, ox_ + 1.27 + len(z_) * 2.1, oy_ + 5.5))
     # pin number/name texts render along the pin outside the body outline —
-    # keep fields away from the pin stems of multi-pin parts (passives hide
-    # their pin numbers, so only >=3-pin symbols need this)
-    import math as _math
+    # keep fields away from the pin stems of symbols that show them
+    stems = {}  # ref -> [(pin, box)]
     for ref_, pl_ in placed.items():
-        if len(pl_.symbol.pins) < 3:
+        if not shows_pin_text(pl_.symbol):
             continue
-        for p_ in pl_.symbol.pins:
-            a_ = _math.radians(p_.angle)
-            bx_ = p_.x + (p_.length + 0.5) * _math.cos(a_)
-            by_ = p_.y + (p_.length + 0.5) * _math.sin(a_)
-            dx1, dy1 = xform(p_.x, p_.y, pl_.rot)
-            dx2, dy2 = xform(bx_, by_, pl_.rot)
-            x1_, y1_ = pl_.x + dx1, pl_.y + dy1
-            x2_, y2_ = pl_.x + dx2, pl_.y + dy2
-            obstacles.append((min(x1_, x2_) - 1.3, min(y1_, y2_) - 1.3,
-                              max(x1_, x2_) + 1.3, max(y1_, y2_) + 1.3))
-    label_boxes = []  # (net, bbox)
+        stems[ref_] = [(p_, stem_box(pl_, p_)) for p_ in pl_.symbol.pins]
+        obstacles.extend(b_ for _, b_ in stems[ref_])
+    label_items = []  # (net, anchor, bbox, zone)
     for net_, tip_, end_, d_ in fallback:
-        if net_ in power_syms:
-            obstacles.append((end_[0] - 2.0, end_[1] - 6.0, end_[0] + 2.0, end_[1] + 6.0))
-        else:
-            label_boxes.append((net_, bbox_label(net_, end_, d_)))
-    for net_, pos_, angle_ in label_placements:
-        label_boxes.append((net_, bbox_label(net_, pos_, angle_)))
-    for lib_id_, net_, pos_, rot_, zone_ in power_placements:
-        obstacles.append((pos_[0] - 2.0, pos_[1] - 6.0, pos_[0] + 2.0, pos_[1] + 6.0))
+        if net_ not in power_syms:
+            label_items.append((net_, end_, bbox_label(net_, end_, d_), zone_of_pin[(net_, tip_)]))
+    for zone_, net_, rx_, ry_, angle_ in layout.LABELS:
+        pos_ = (round(origins[zone_][0] + rx_, 4), round(origins[zone_][1] + ry_, 4))
+        label_items.append((net_, pos_, bbox_label(net_, pos_, angle_), zone_))
+    label_boxes = [(n_, b_) for n_, _, b_, _ in label_items]
+    # power symbols and PWR_FLAGs: (lib_id, net, pin pos, rot, zone, box)
+    power_items = []
+    for lib_id_, net_, pos_, rot_, zone_ in power_placements + fallback_power:
+        power_items.append((lib_id_, net_, pos_, rot_, zone_, power_geom(lib_id_, net_, pos_, rot_)[2]))
+    for net_, pos_, zone_ in flag_places:
+        power_items.append(("power:PWR_FLAG", net_, pos_, 0, zone_,
+                            power_geom("power:PWR_FLAG", net_, pos_, 0)[2]))
+    obstacles.extend(it[5] for it in power_items)
     obstacles.extend(b for _, b in label_boxes)
 
+    # whole drawn symbol, pin lines included, for the nearest-symbol rule
+    inks = {}
+    for ref_, pl_ in placed.items():
+        b_ = ink_bbox(pl_)
+        for p_ in pl_.symbol.pins:
+            tx_, ty_ = pl_.pin_pos(p_.number)
+            b_ = (min(b_[0], tx_), min(b_[1], ty_), max(b_[2], tx_), max(b_[3], ty_))
+        inks[ref_] = b_
     field_layout = {}
+    field_fail = []
     for c in comps:
         ref = c["ref"]
         # test points hide their Value (it would duplicate the adjacent net
@@ -478,30 +637,47 @@ def build_schematic(circuit, layout):
             pl_ = placed[ref]
             cands.insert(0, ((pl_.x + orx, pl_.y + ory, orj),
                              (pl_.x + ovx, pl_.y + ovy, ovj)))
+        def texts(cand):
+            """(box, anchor) per shown field; the anchor is the justification
+            point, where reading starts"""
+            (rx, ry, rj), (vx, vy, vj) = cand
+            out = [(bbox_text(ref, rx, ry, rj), (rx, ry, rx, ry))]
+            if not tp_only:
+                out.append((bbox_text(c["value"], vx, vy, vj), (vx, vy, vx, vy)))
+            return out
+
+        def nearer(anchor):
+            """Other symbols nearer the anchor than this one: a field reads
+            as belonging to the nearest symbol."""
+            own = box_dist(anchor, inks[ref])
+            return [r_ for r_, ib in inks.items() if r_ != ref and box_dist(anchor, ib) < own]
+
         best, best_score = None, None
         for cand in cands:
-            (rx, ry, rj), (vx, vy, vj) = cand
-            boxes = [bbox_text(ref, rx, ry, rj)]
-            if not tp_only:
-                boxes.append(bbox_text(c["value"], vx, vy, vj))
             score = 0
-            for tb in boxes:
+            for tb, anchor in texts(cand):
                 for ob in obstacles:
                     if ob is bodies[ref]:
                         continue
                     if bbox_overlap(tb, ob):
                         score += 1
+                score += len(nearer(anchor))
             if best_score is None or score < best_score:
                 best, best_score = cand, score
             if score == 0:
                 break
         field_layout[ref] = best
+        if best_score:
+            near = sorted({r_ for _, anchor in texts(best) for r_ in nearer(anchor)})
+            field_fail.append(f"fields of {ref} collide in every candidate spot "
+                              f"(best: {best_score} overlaps"
+                              + (f"; nearer to {', '.join(near)}" if near else "") + ")")
         (rx, ry, rj), (vx, vy, vj) = best
         obstacles.append(bbox_text(ref, rx, ry, rj))
         if not tp_only:
             obstacles.append(bbox_text(c["value"], vx, vy, vj))
 
-    # ---- readability warnings (non-fatal) -----------------------------------
+    # ---- readability checks (fatal: LAYOUT ERRORS) --------------------------
     warns = []
     def _on_seg(q, a, b):
         return (min(a[0], b[0]) - 1e-6 <= q[0] <= max(a[0], b[0]) + 1e-6
@@ -530,6 +706,99 @@ def build_schematic(circuit, layout):
             if bbox_overlap(lb, seg_bbox(a_, b_, 0.05), -0.6):
                 warns.append(f"label {lnet} box {tuple(round(v, 1) for v in lb)} "
                              f"lies on {net_} wire {a_}-{b_}")
+    warns.extend(field_fail)
+
+    # ---- drawn-item overlap check ------------------------------------------
+    # Every drawn item as a box from the measured KiCad geometry: symbol ink,
+    # pin stems with their number lanes, Reference/Value text, global labels,
+    # power symbols and PWR_FLAGs with their value text. No two items may
+    # overlap, and no wire may cross an item it does not connect to. Exempt:
+    # a symbol's own ink and stems against each other, and a wire against
+    # the pin/label/power symbol it ends at (or, for a label or power
+    # symbol, passes through the anchor of on its own net). Global label
+    # outlines are 2.54 mm tall, so labels stacked on the 2.54 mm pin pitch
+    # share a border line: label pairs compare their outline centre lines.
+    items = []  # (desc, owner, box, zone, exempt_points, net)
+    for ref_, pl_ in placed.items():
+        z_ = layout.PLACE[ref_][0]
+        tips = {pl_.pin_pos(p_.number) for p_ in pl_.symbol.pins}
+        items.append((f"{ref_} body", ref_, ink_bbox(pl_), z_, tips, None))
+        for p_, b_ in stems.get(ref_, []):
+            items.append((f"{ref_} pin {p_.number}", ref_, b_, z_,
+                          {pl_.pin_pos(p_.number)}, None))
+        c_ = by_ref[ref_]
+        (rx_, ry_, rj_), (vx_, vy_, vj_) = field_layout[ref_]
+        items.append((f"{ref_} reference", ref_ + "/f", bbox_text(ref_, rx_, ry_, rj_), z_, set(), None))
+        if c_["lib_id"] != "Connector:TestPoint":
+            items.append((f"{ref_} value", ref_ + "/v",
+                          bbox_text(c_["value"], vx_, vy_, vj_), z_, set(), None))
+    axis_of = {}  # label/power owner -> 0 (extends along x) or 1 (along y)
+    for i_, (net_, pos_, b_, z_) in enumerate(label_items):
+        items.append((f"label {net_} at {pos_}", f"lbl{i_}", b_, z_, {pos_}, net_))
+        axis_of[f"lbl{i_}"] = 0 if pos_[0] in (b_[0], b_[2]) else 1
+    for i_, (lib_id_, net_, pos_, rot_, z_, b_) in enumerate(power_items):
+        items.append((f"{lib_id_} {net_} at {pos_}", f"pwr{i_}", b_, z_, {pos_}, net_))
+        axis_of[f"pwr{i_}"] = 1 if rot_ in (0, 180) else 0
+
+    def _symbol_part(owner):
+        return owner in placed
+
+    def _centre_line(b):
+        d = LABEL_HALF - 1.27 + 1e-3  # float slack: shared lines compare equal
+        return (b[0] + d, b[1] + d, b[2] - d, b[3] - d)
+
+    for i_, (d1, o1, b1, z1, _, _) in enumerate(items):
+        for d2, o2, b2, z2, _, _ in items[i_ + 1:]:
+            if o1 == o2 and _symbol_part(o1):
+                continue
+            if o1.startswith("lbl") and o2.startswith("lbl"):
+                b1_, b2_ = _centre_line(b1), _centre_line(b2)
+            else:
+                b1_, b2_ = b1, b2
+            if bbox_overlap(b1_, b2_, 0):
+                warns.append(f"{d1} overlaps {d2}")
+    for net_, a_, b_ in wire_segments:
+        wb = seg_bbox(a_, b_, 0.1)
+        for d1, o1, b1, z1, pts1, n1 in items:
+            if not bbox_overlap(b1, wb, 0):
+                continue
+            if n1 is None and (a_ in pts1 or b_ in pts1):
+                continue  # wire ends at this symbol's own pin
+            if n1 == net_ and any(_on_seg(p_, a_, b_) for p_ in pts1):
+                # anchored on its own wire: fine while the wire only meets
+                # the item at the anchor, not along the item's length
+                k = axis_of[o1]
+                anchor = next(iter(pts1))[k]
+                lo, hi = max(b1[k], wb[k]), min(b1[k + 2], wb[k + 2])
+                if anchor - 0.3 <= lo and hi <= anchor + 0.3:
+                    continue
+            warns.append(f"{net_} wire {a_}-{b_} crosses {d1}")
+
+    # ---- zone frames auto-fit around their content -------------------------
+    # The title heads the zone in a band above its content, left-aligned
+    # with it; the frame hugs content and title.
+    zone_ext = {}
+
+    def grow(zone, b):
+        cur = zone_ext.get(zone, b)
+        zone_ext[zone] = (min(cur[0], b[0]), min(cur[1], b[1]),
+                          max(cur[2], b[2]), max(cur[3], b[3]))
+
+    for zone, route in layout.WIRES:
+        pts = [resolve(node, zone)[0] for node in route]
+        for a, b in zip(pts, pts[1:]):
+            grow(zone, seg_bbox(a, b, 0.1))
+    for net, tip, end, d in fallback:
+        grow(zone_of_pin[(net, tip)], seg_bbox(tip, end, 0.1))
+    for _, _, b_, z_, _, _ in items:
+        grow(z_, b_)
+    titles, frames = {}, {}
+    for z_, e_ in zone_ext.items():
+        titles[z_], tb_ = title_place(z_, e_[0], e_[1])
+        grow(z_, tb_)
+        e_ = zone_ext[z_]
+        frames[z_] = (e_[0] - FRAME_MARGIN, e_[1] - FRAME_MARGIN,
+                      e_[2] + FRAME_MARGIN, e_[3] + FRAME_MARGIN)
     if warns:
         print(f"LAYOUT ERRORS ({len(set(warns))}):")
         for w in sorted(set(warns)):
@@ -560,50 +829,13 @@ def build_schematic(circuit, layout):
         for c_ in sorted(set(crossings)):
             print("  " + c_)
 
-    # ---- zone frames auto-fit around their content ---------------------------
-    zone_ext = {}
-
-    def grow(zone, bb):
-        cur = zone_ext.get(zone)
-        zone_ext[zone] = bb if cur is None else (min(cur[0], bb[0]), min(cur[1], bb[1]),
-                                                 max(cur[2], bb[2]), max(cur[3], bb[3]))
-
-    for z_, zdef_ in layout.ZONES.items():
-        ox_, oy_ = zdef_["origin"]
-        grow(z_, (ox_ + 1.27, oy_ + 1.5, ox_ + 1.27 + len(z_) * 2.1, oy_ + 5.5))
-    for c in comps:
-        grow(c["zone"], bodies[c["ref"]])
-        (rx_, ry_, rj_), (vx_, vy_, vj_) = field_layout[c["ref"]]
-        grow(c["zone"], bbox_text(c["ref"], rx_, ry_, rj_))
-        if c["lib_id"] != "Connector:TestPoint":
-            grow(c["zone"], bbox_text(c["value"], vx_, vy_, vj_))
-    for zone, route in layout.WIRES:
-        pts = []
-        for node in route:
-            pos, pk = resolve(node, zone)
-            pts.append(pos)
-        for a, b in zip(pts, pts[1:]):
-            grow(zone, seg_bbox(a, b, 0.5))
-    for net, tip, end, d in fallback:
-        ref0 = [r for r, p in nets[net] if placed[r].pin_pos(str(p)) == tip][0]
-        z_ = placed[ref0].comp["zone"]
-        grow(z_, seg_bbox(tip, end, 0.5))
-        if net in power_syms:
-            grow(z_, (end[0] - 2.0, end[1] - 6.0, end[0] + 2.0, end[1] + 6.0))
-        else:
-            grow(z_, bbox_label(net, end, d))
-    for lib_id, net, pos, rot, zone_ in power_placements:
-        grow(zone_, (pos[0] - 2.0, pos[1] - 6.0, pos[0] + 2.0, pos[1] + 6.0))
-    for zone, net, rx, ry, angle in layout.LABELS:
-        ox_, oy_ = layout.ZONES[zone]["origin"]
-        grow(zone, bbox_label(net, (ox_ + rx, oy_ + ry), angle))
 
     # ---- emit --------------------------------------------------------------
     sch = ["kicad_sch",
            ["version", 20231120],
            ["generator", Q("thermometer-c6-generate")],
            ["uuid", Q(ROOT_UUID)],
-           ["paper", Q("A2")],
+           ["paper", Q(layout.PAPER)],
            ["title_block",
             ["title", Q("ESP32-C6 Ultra-Low-Power E-Paper Thermometer")],
             ["rev", Q(circuit.REV)],
@@ -636,17 +868,7 @@ def build_schematic(circuit, layout):
 
     just_of = {0: "left", 90: "left", 180: "right", 270: "right"}
     for net, tip, end, d in fallback:
-        if net in power_syms:
-            # GND graphic hangs below its anchor, others point up: flip when
-            # the stub arrives from the wrong side
-            if net == "GND":
-                rot = 180 if d == 90 else 0
-            else:
-                rot = 180 if d == 270 else 0
-            power_placements.append((power_syms[net], net, end, rot,
-                                     placed[[r for r, p in nets[net]
-                                             if placed[r].pin_pos(str(p)) == tip][0]].comp["zone"]))
-        else:
+        if net not in power_syms:
             body.append(["global_label", Q(net), ["shape", "input"],
                          ["at", end[0], end[1], d],
                          effects(justify=just_of[d]),
@@ -658,24 +880,17 @@ def build_schematic(circuit, layout):
                      ["uuid", Q(uid(f"albl/{net}/{pos}"))]])
 
     pwr_seq = [0]
-    for lib_id, net, pos, rot, zone_ in power_placements:
-        s = symbols[lib_id]
-        ppin = s.pins[0]
-        dx, dy = xform(ppin.x, ppin.y, rot)
-        px, py = round(pos[0] - dx, 4), round(pos[1] - dy, 4)
+    for lib_id, net, pos, rot, zone_ in power_placements + fallback_power:
+        ppin = symbols[lib_id].pins[0]
+        (px, py), vpos, _ = power_geom(lib_id, net, pos, rot)
         pwr_seq[0] += 1
         pref = ("#FLG%03d" if lib_id == "power:PWR_FLAG" else "#PWR%03d") % pwr_seq[0]
         key = f"{net}/{pos}"
-        # value text sits past the symbol graphic: GND's graphic hangs below
-        # its pin (value below), the others point up (value above) — flipped
-        # by rotation
-        below = (net == "GND") == (rot == 0)
-        vdy = 4.4 if below else -4.4
         body.append(["symbol", ["lib_id", Q(lib_id)], ["at", px, py, rot], ["unit", 1],
                      ["exclude_from_sim", "no"], ["in_bom", "no"], ["on_board", "yes"],
                      ["dnp", "no"], ["uuid", Q(uid("pwr/" + key))],
                      ["property", Q("Reference"), Q(pref), ["at", px, py, 0], effects(hide=True)],
-                     ["property", Q("Value"), Q(net), ["at", px, round(py + vdy, 4), 0], effects()],
+                     ["property", Q("Value"), Q(net), ["at", vpos[0], vpos[1], 0], effects()],
                      ["property", Q("Footprint"), Q(""), ["at", px, py, 0], effects(hide=True)],
                      ["property", Q("Datasheet"), Q(""), ["at", px, py, 0], effects(hide=True)],
                      ["pin", Q(ppin.number), ["uuid", Q(uid("pwrpin/" + key))]],
@@ -683,40 +898,9 @@ def build_schematic(circuit, layout):
                                     ["path", Q("/" + ROOT_UUID),
                                      ["reference", Q(pref)], ["unit", 1]]]]])
 
-    # PWR_FLAGs: one per declared net, attached at the first fallback/authored
-    # point of that net
-    flagged = set()
-    for net in sorted(circuit.PWR_FLAG_NETS):
-        pos = None
-        if net in getattr(layout, "FLAGS", {}):
-            fz, fx, fy = layout.FLAGS[net]
-            fox, foy = layout.ZONES[fz]["origin"]
-            pos = (check_grid(fox + fx, "flag x"), check_grid(foy + fy, "flag y"))
-            if not on_net_geometry(net, pos):
-                raise SystemExit(f"FLAGS anchor for {net} at {pos} touches no {net} wire")
-        if pos is None:
-            for l_, n_, p_, r_, z_ in power_placements:
-                if n_ == net:
-                    pos = p_
-                    break
-        if pos is None:
-            for n_, tip, end, d in fallback:
-                if n_ == net:
-                    pos = end
-                    break
-        if pos is None:
-            for n_, a, b in wire_segments:
-                if n_ == net:
-                    pos = a
-                    break
-        if pos is None:
-            raise SystemExit(f"PWR_FLAG net {net} has no attachment point")
-        if net in flagged:
-            continue
-        flagged.add(net)
-        s = symbols["power:PWR_FLAG"]
-        ppin = s.pins[0]
-        px, py = round(pos[0] - ppin.x, 4), round(pos[1] + ppin.y, 4)
+    for net, pos, _ in flag_places:
+        ppin = symbols["power:PWR_FLAG"].pins[0]
+        (px, py), _, _ = power_geom("power:PWR_FLAG", net, pos, 0)
         pwr_seq[0] += 1
         pref = "#FLG%03d" % pwr_seq[0]
         body.append(["symbol", ["lib_id", Q("power:PWR_FLAG")], ["at", px, py, 0], ["unit", 1],
@@ -775,22 +959,23 @@ def build_schematic(circuit, layout):
         body.append(node)
 
     # zone titles + frames sized to proven content extents
-    for z, zdef in layout.ZONES.items():
-        ox, oy = zdef["origin"]
-        x1, y1, x2, y2 = zone_ext[z]
+    for z in layout.ZONES:
+        x1, y1, x2, y2 = frames[z]
         body.append(["text", Q(z), ["exclude_from_sim", "no"],
-                     ["at", round(ox + 1.27, 4), round(oy + 3.5, 4), 0],
-                     effects(size=2.54, justify="left"),
+                     ["at", titles[z][0], titles[z][1], 0],
+                     effects(size=TITLE_SIZE, justify="left"),
                      ["uuid", Q(uid("ztext/" + z))]])
-        body.append(["rectangle", ["start", round(x1 - 2, 4), round(y1 - 2, 4)],
-                     ["end", round(x2 + 2, 4), round(y2 + 2, 4)],
+        body.append(["rectangle", ["start", round(x1, 4), round(y1, 4)],
+                     ["end", round(x2, 4), round(y2, 4)],
                      ["stroke", ["width", 0.1], ["type", "dash"]],
                      ["fill", ["type", "none"]],
                      ["uuid", Q(uid("zbox/" + z))]])
 
     sch.extend(body)
     sch.append(["sheet_instances", ["path", Q("/"), ["page", Q("1")]]])
-    return sch
+    rel = {z: (f[0] - origins[z][0], f[1] - origins[z][1],
+               f[2] - origins[z][0], f[3] - origins[z][1]) for z, f in frames.items()}
+    return sch, rel
 
 
 def _top_of(symbol, rot):
@@ -826,11 +1011,78 @@ def write_bom(circuit):
             w.writerow([value, ",".join(sorted(refs)), footprint, lcsc])
 
 
+def pack_zones(layout, rel):
+    """Zone origins from layout.SHEET: rows top to bottom, columns left to
+    right, zones stacked top to bottom within a column (a tuple). Frames sit
+    ZONE_GAP apart, starting at the drawable corner; origins snap up to the
+    grid."""
+    import math
+
+    def snap(v):
+        return round(math.ceil(round(v / GRID, 6)) * GRID, 4)
+
+    origins = {}
+    y = SHEET_CORNER[1]
+    for row in layout.SHEET:
+        x = SHEET_CORNER[0]
+        row_bottom = y
+        for col in row:
+            cy, col_right = y, x
+            for z in (col if isinstance(col, tuple) else (col,)):
+                f = rel[z]
+                ox, oy = snap(x - f[0]), snap(cy - f[1])
+                origins[z] = (ox, oy)
+                cy = oy + f[3] + ZONE_GAP
+                col_right = max(col_right, ox + f[2])
+            row_bottom = max(row_bottom, cy - ZONE_GAP)
+            x = col_right + ZONE_GAP
+        y = row_bottom + ZONE_GAP
+    return origins
+
+
+def sheet_errors(layout, origins, rel):
+    """Frames must be ZONE_GAP apart, inside the drawable area and clear of
+    the title block."""
+    w, h = PAPER_MM[layout.PAPER]
+    frames = {z: (origins[z][0] + f[0], origins[z][1] + f[1],
+                  origins[z][0] + f[2], origins[z][1] + f[3]) for z, f in rel.items()}
+    errs = []
+    names = sorted(frames)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if bbox_overlap(frames[a], frames[b], ZONE_GAP - 1e-6):
+                errs.append(f"zone frames {a!r} and {b!r} are closer than {ZONE_GAP} mm")
+    tb = (w - SHEET_CORNER[0] - TITLE_BLOCK[0], h - SHEET_CORNER[1] - TITLE_BLOCK[1],
+          w - SHEET_CORNER[0], h - SHEET_CORNER[1])
+    for z, f in frames.items():
+        if f[0] < SHEET_CORNER[0] or f[1] < SHEET_CORNER[1] or \
+           f[2] > w - SHEET_CORNER[0] or f[3] > h - SHEET_CORNER[1]:
+            errs.append(f"zone {z!r} frame {tuple(round(v, 1) for v in f)} leaves "
+                        f"the {layout.PAPER} drawable area")
+        if bbox_overlap(f, tb, 0):
+            errs.append(f"zone {z!r} frame overlaps the title block")
+    return errs
+
+
 def main():
     sys.path.insert(0, HERE)
     import circuit
     import layout
-    sch = build_schematic(circuit, layout)
+    # pass 1 measures each zone's frame with the zones far apart; pass 2
+    # builds the packed sheet. Field placement only sees obstacles inside a
+    # zone's own frame, so the frames must come out identical.
+    far = {z: (round(i * 635 * GRID, 4), round(100 * GRID, 4)) for i, z in enumerate(layout.ZONES)}
+    _, rel = build_schematic(circuit, layout, far)
+    origins = pack_zones(layout, rel)
+    sch, rel2 = build_schematic(circuit, layout, origins)
+    errs = sheet_errors(layout, origins, rel2)
+    if any(abs(a - b) > 1e-6 for z in rel for a, b in zip(rel[z], rel2[z])):
+        errs.append("zone frames changed between the measuring and packed passes")
+    if errs:
+        print(f"LAYOUT ERRORS ({len(errs)}):")
+        for e in errs:
+            print("  " + e)
+        raise SystemExit("clean-by-design layout check failed")
     out = os.path.join(PROJECT_DIR, PROJECT_NAME + ".kicad_sch")
     with open(out, "w") as f:
         f.write(sexp.dumps(sch))

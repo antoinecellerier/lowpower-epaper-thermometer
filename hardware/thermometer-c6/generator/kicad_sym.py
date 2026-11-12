@@ -34,11 +34,18 @@ class Pin:
 
 
 class Symbol:
-    def __init__(self, lib_id, node, pins, rects=()):
+    def __init__(self, lib_id, node, pins, rects=(), ink=()):
         self.lib_id = lib_id  # e.g. "Device:R"
         self.node = node      # full sexp node, ready to embed in lib_symbols
         self.pins = pins      # list[Pin]
         self.rects = list(rects)  # body rectangles [(x1, y1, x2, y2)] symbol space
+        # every drawn graphic (rectangles, circles, polylines, arcs, beziers)
+        # as boxes [(x1, y1, x2, y2)], symbol space, centre-line coordinates
+        self.ink = list(ink)
+        self.pin_numbers_shown = not _hidden(sexp.child(node, "pin_numbers"))
+        names = sexp.child(node, "pin_names")
+        self.pin_names_shown = not _hidden(names)
+        self.pin_name_offset = float(sexp.atom_after(names, "offset", 0.508)) if names else 0.508
 
     def pin(self, number):
         for p in self.pins:
@@ -133,6 +140,35 @@ def _extract_rects(sym_node):
     return rects
 
 
+def _hidden(flag_node):
+    """True for `(pin_numbers hide)` and `(pin_numbers (hide yes))`."""
+    if flag_node is None:
+        return False
+    if "hide" in flag_node[1:]:
+        return True
+    return sexp.atom_after(flag_node, "hide") == "yes"
+
+
+def _extract_ink(sym_node):
+    """Extents of every drawn graphic. Arcs and beziers use their defining
+    points (a bezier lies inside its control polygon; an arc's bulge past
+    start/mid/end is under a stroke width for the arcs used here)."""
+    ink = list(_extract_rects(sym_node))
+    for sub in sexp.children(sym_node, "symbol"):
+        for kind in ("polyline", "bezier"):
+            for g in sexp.children(sub, kind):
+                pts = [(p[1], p[2]) for p in sexp.children(sexp.child(g, "pts"), "xy")]
+                if pts:
+                    xs, ys = zip(*pts)
+                    ink.append((min(xs), min(ys), max(xs), max(ys)))
+        for g in sexp.children(sub, "arc"):
+            pts = [sexp.child(g, k) for k in ("start", "mid", "end")]
+            xs = [p[1] for p in pts if p]
+            ys = [p[2] for p in pts if p]
+            ink.append((min(xs), min(ys), max(xs), max(ys)))
+    return ink
+
+
 def load_symbol(lib_id, local_lib_path=None):
     """lib_id is "LibName:SymbolName"; LibName "local" resolves to local_lib_path."""
     libname, _, symname = lib_id.partition(":")
@@ -146,6 +182,7 @@ def load_symbol(lib_id, local_lib_path=None):
     node = copy.deepcopy(_resolve_extends(syms, symname))
     pins = _extract_pins(node)
     rects = _extract_rects(node)
+    ink = _extract_ink(node)
     # Embedded lib_symbols entries use the full "Lib:Name" id
     node[1] = sexp.Quoted(lib_id)
-    return Symbol(lib_id, node, pins, rects)
+    return Symbol(lib_id, node, pins, rects, ink)
