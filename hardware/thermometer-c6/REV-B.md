@@ -27,7 +27,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | C10/C11 | stay 20pF | rev A's stray capacitance does not transfer to new copper |
 | D3 | stays | firmware blinks it on an EPD fault |
 | Pin map | rev A by default | matrix-routable signals may swap to remove a crossing |
-| Antenna | module placed per the MINI-1 datasheet | to be looked up before placement |
+| Antenna | antenna outside the outline or at its edge | see [layout constraints](#layout-constraints-for-the-re-layout-looked-up-2026-11-12) |
 | Silkscreen | BOOT/RST sequences beside SW1/SW2 | see [key presses](#key-presses-on-silkscreen) |
 
 Five candidate rows below describe rev A copper that the re-layout replaces:
@@ -218,6 +218,34 @@ stay 20pF and the rates are re-measured on rev B before any trim.
 Unmeasured. The open-items table in `../../docs/notes.md` files it as the
 reason the BOD edge moved 270 mV. The logbook holds any rev B part change on
 this path until the drop is measured. Filed 2026-11-12.
+
+## Layout constraints for the re-layout (looked up 2026-11-12)
+
+Fab and vendor figures the placement study works to. Each is quoted from the
+source named; none is measured.
+
+| Constraint | Figure | Source |
+|---|---|---|
+| Solder mask bridge, white mask, 1oz | 0.13mm minimum | JLC PCB capabilities page |
+| Mask opening to neighbouring trace | 0.09mm minimum | same |
+| Tented via hole | 0.4mm or less preferred, 0.5mm maximum | JLC via-covering article, updated 2026-11-10 |
+| Plugged via to a mask opening | 0.35mm minimum, so plugging is not usable beside pads | same |
+| Via hole to track | 0.2mm | JLC PCB capabilities page |
+| Non-plated slot width | 1.0mm minimum | same |
+| Standard PCBA single board | **70×70mm minimum**, edge rails and fiducials necessary | JLC assembly capabilities page |
+| Antenna placement | antenna outside the base board, feed point close to the board edge; not in the board centre with cut-outs on four sides | ESP32-C6 Hardware Design Guidelines, "Positioning a Module on a Base Board" |
+| Antenna clearance | at least 15mm in all directions, stated for the housing | same |
+| U1 ground pad | soldering it "is not a must"; it improves thermal performance | ESP32-C6-MINI-1 datasheet v1.5 (2026-06-16), section 9 |
+| 32k crystal traces | no vias on the clock traces; load capacitors on the two sides of the crystal; no signal trace under it | Hardware Design Guidelines, "Crystal" |
+| 32k crystal ESR | 70kΩ maximum | datasheet v1.5, figure 9-1 |
+
+Consequences. Tented vias are the via covering, and a dog-bone via needs
+0.13mm of mask between its annulus and the pad opening. JLC already grew rev
+A's panel to 70×71mm (`ORDERING.md` §8), so a smaller board changes neither
+the panel JLC builds nor its price. The no-via rule on the clock traces puts Y1
+on U1's layer beside pins 12 and 13; rev A has a via in each crystal pad. The
+guidelines' figure marking the recommended module positions was not readable
+as text and still has to be looked at.
 
 ## Cost reduction (researched 2026-07-22)
 
