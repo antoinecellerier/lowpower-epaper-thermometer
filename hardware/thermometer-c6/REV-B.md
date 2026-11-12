@@ -14,8 +14,8 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | 4 layers, if the order can stay under €150 | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
-| Outline | free, minimise area | no fab saving; pursued only while it costs nothing |
+| Layer count | 4 layers: F.Cu parts, In1 GND plane, In2 and B.Cu GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
+| Outline | 45×32mm rectangle, R2.2 corners, holes NW and SE | placed 2026-11-12; 44mm did not fit the battery and USB connectors on the south edge |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay | rails are probed on component pads |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
@@ -27,7 +27,9 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | C10/C11 | stay 20pF | rev A's stray capacitance does not transfer to new copper |
 | D3 | stays | firmware blinks it on an EPD fault |
 | Pin map | rev A by default | matrix-routable signals may swap to remove a crossing |
-| Antenna | antenna outside the outline or at its edge | see [layout constraints](#layout-constraints-for-the-re-layout-looked-up-2026-11-12) |
+| Antenna | on board, mid west edge as on rev A, end 0.3mm inside the edge | an overhang was declined as fragile; screw head 3.05mm from the strip |
+| Sensor | NE corner island, 1.0mm L-slot, two 2.0mm bridges | traces cross the north bridge only; no pour on any layer |
+| Connectors | FPC centred on the east edge; battery and USB on the south edge, 3mm apart | battery connector 10mm from the antenna strip |
 | Silkscreen | BOOT/RST sequences beside SW1/SW2 | see [key presses](#key-presses-on-silkscreen) |
 
 Five candidate rows below describe rev A copper that the re-layout replaces:
