@@ -98,14 +98,36 @@ PLACE = {
     # and the EPD gate
     "SW1": (8.7, 2.9, 0),
     "SW2": (16.6, 2.9, 0),
-    "R7": (21.1, 2.65, 90),
-    "R25": (21.55, 4.25, 180),
+    "R7": (21.5, 2.85, 180),
+    "R25": (21.5, 4.05, 180),
 
-    # U1 decoupling (pin 3) and EN RC (pin 8) under the south row
-    "C8": (7.75, 21.7, 180),
-    "C7": (9.6, 22.75, 270),
-    "R6": (11.8, 22.3, 0),
-    "C9": (13.4, 22.6, 270),
+    # under U1's south row, outside its 1.2mm fan-out ring: C7/C8 at pin 3, C29
+    # at pin 5 (VBAT_ADC) with R21, C9 at pin 8 with R6 beside it
+    "C8": (8.9, 22.2, 270),
+    "C7": (7.5, 22.8, 270),
+    "C29": (11.3, 22.15, 0),
+    "R21": (10.3, 24.05, 270),
+    "C9": (13.35, 22.15, 0),
+    "R6": (11.9, 23.3, 0),
+
+    # VBAT divider below the south row: Q5 gate driver with R19 (VDIV_EN from
+    # pin 6), Q4 high-side switch with R18 (gate to source) and R20 to the ADC
+    # node
+    "Q5": (11.4, 27.2, 270),
+    "R19": (11.95, 24.6, 180),
+    "Q4": (8.9, 29.2, 90),
+    "R18": (11.75, 29.8, 180),
+    "R20": (9.1, 24.95, 90),
+
+    # charger, load share and VBUS sense in the SW strip, as far from U5 as the
+    # outline allows
+    "U4": (4.95, 30.1, 180),
+    "C6": (6.3, 27.1, 0),
+    "R3": (2.2, 30.1, 90),
+    "Q1": (4.85, 23.75, 270),
+    "R5": (3.6, 26.55, 90),
+    "R22": (13.8, 26.55, 90),
+    "R23": (13.65, 23.85, 90),
 
     # 32k crystal beside pins 12/13 on F.Cu, a load cap at each crystal pad
     "Y1": (18.4, 18.55, 270),
@@ -114,96 +136,87 @@ PLACE = {
     "R9": (20.6, 18.55, 90),
 
     # status LED on U1's east flank
-    "D3": (20.35, 15.5, 0),
-    "R8": (22.6, 9.2, 270),
+    "D3": (19.35, 15.5, 0),
+    "R8": (19.4, 13.65, 270),
 
-    # VBAT divider south of the booster, clear of the EPD lane and >= 6mm
-    # (centre to centre) from L1
-    "Q4": (24.0, 17.65, 0),
-    "Q5": (23.5, 13.95, 180),
-    "R18": (26.6, 17.4, 90),
-    "R19": (26.75, 15.6, 0),
-    "R20": (27.75, 17.2, 90),
-    "R21": (29.65, 16.0, 0),
-    "C29": (28.9, 17.7, 270),
+    # LDO on U1's north-east flank (>= 20mm from U5), VSYS caps at its input
+    # pins
+    "U2": (19.85, 10.15, 90),
+    "C1": (23.4, 11.45, 0),
+    "C2": (23.05, 13.4, 0),
+    "C3": (20.95, 6.9, 0),
+    "C4": (18.8, 6.95, 90),
 
-    # charger, load share and battery FET in the SW strip, as far from U5 as the
-    # outline allows
-    "D2": (2.35, 27.0, 90),
-    "C5": (3.15, 22.3, 0),
-    "U4": (7.8, 27.85, 0),
-    "C6": (9.05, 30.75, 0),
-    "R3": (9.45, 25.05, 0),
-    "R5": (11.55, 24.1, 270),
-    "Q1": (6.3, 24.25, 180),
-    "Q6": (12.2, 27.25, 0),
-    "R22": (15.8, 22.55, 180),
+    # VBUS to VSYS diode and VBUS bulk cap between the LDO and USB-C
+    "D2": (26.1, 16.45, 0),
+    "C5": (30.85, 16.65, 90),
 
-    # LDO on U1's north-east flank (>= 20mm from U5), VSYS caps at its south
-    # input pins
-    "U2": (19.6, 10.15, 90),
-    "C1": (23.0, 11.05, 0),
-    "C2": (19.65, 13.4, 180),
-    "C3": (21.05, 7.1, 0),
-    "C4": (18.85, 6.9, 90),
-
-    # battery JST and USB-C on the south edge, mouths south, 3mm apart; CHG LED
-    # and only low parts in the gap
+    # battery JST and USB-C on the south edge, mouths south, 3mm apart; battery
+    # FET just north-east of J1's pins; USB ESD and TVS at J3; only low parts
+    # in the gap
     "J1": (19.0, 27.0, 0),
+    "Q6": (23.2, 21.4, 180),
     "J3": (31.92, 28.84, 0),
-    "U3": (28.7, 21.3, 90),
-    "D7": (23.9, 21.3, 0),
-    "R1": (38.5, 29.0, 0),
-    "R2": (32.95, 22.45, 90),
-    "D1": (24.6, 27.25, 90),
-    "R4": (25.85, 24.2, 270),
-    "R23": (26.05, 19.4, 0),
+    "U3": (28.05, 20.8, 90),
+    "D7": (31.1, 21.1, 270),
+    "R1": (25.9, 29.35, 270),
+    "R2": (33.2, 22.45, 90),
+    "D1": (24.55, 26.7, 90),
+    "R4": (25.1, 24.05, 270),
 
     # EPD gate
-    "Q2": (24.45, 4.55, 270),
-    "R24": (23.2, 6.6, 270),
-    "R12": (21.6, 5.7, 0),
-    "C28": (26.65, 2.55, 270),
-    "C15": (25.3, 7.35, 180),
-    "C14": (24.95, 9.05, 180),
-    "R17": (26.15, 6.15, 0),
+    "Q2": (24.4, 4.45, 270),
+    "R24": (22.3, 9.6, 270),
+    "R12": (23.15, 6.55, 270),
+    "C28": (26.55, 2.45, 270),
+    "C15": (26.1, 6.65, 0),
+    "C14": (25.1, 9.05, 270),
+    "R17": (35.75, 15.8, 180),
 
     # booster: hot loop L1/Q3/D4/C17, charge pump north of it
-    "L1": (29.0, 9.95, 0),
-    "Q3": (33.85, 7.9, 180),
-    "R13": (36.1, 9.65, 180),
-    "R14": (36.45, 7.15, 90),
-    "D4": (32.65, 12.0, 90),
-    "C17": (32.45, 16.35, 90),
-    "C16": (30.25, 6.5, 180),
-    "D5": (31.6, 1.65, 180),
-    "D6": (31.8, 4.15, 0),
-    "C18": (36.05, 3.7, 0),
+    "L1": (28.5, 9.9, 0),
+    "Q3": (33.7, 8.05, 180),
+    "R13": (36.6, 9.45, 90),
+    "R14": (36.3, 6.6, 90),
+    "D4": (32.35, 11.8, 90),
+    "C17": (29.25, 13.35, 180),
+    "C16": (30.55, 6.45, 180),
+    "D5": (29.6, 1.55, 0),
+    "D6": (32.0, 4.1, 0),
+    "C18": (36.3, 3.7, 0),
 
     # J4 centred on y16 at the east edge, panel capacitors west and south of it
     "J4": (40.075, 16.0, 90),
-    "C19": (35.7, 11.3, 180),
-    "C20": (35.7, 13.75, 180),
-    "C21": (35.65, 17.15, 180),
-    "C22": (35.7, 19.3, 180),
-    "C23": (41.6, 25.75, 0),
-    "C24": (38.65, 26.5, 270),
-    "C25": (35.7, 22.05, 180),
+    "C19": (35.7, 11.6, 180),
+    "C20": (35.7, 13.85, 180),
+    "C21": (35.7, 17.6, 180),
+    "C22": (35.7, 19.65, 180),
+    "C23": (35.7, 22.05, 180),
+    "C24": (38.45, 26.45, 270),
+    "C25": (41.55, 25.75, 0),
 
     # sensor island (U5 escapes toward the north bridge) and its I2C pull-ups
     # west of the bridge
     "U5": (41.6, 3.0, 270),
     "C12": (43.5, 3.2, 90),
     "C13": (41.6, 5.1, 0),
-    "R10": (37.0, 1.95, 180),
-    "R11": (36.85, 0.8, 0),
+    "R10": (36.05, 1.6, 270),
+    "R11": (37.65, 0.65, 0),
 }
 
 # EPD lane (routing plan, not a rule area). The six EPD lines leave U1 pins
 # 29..24 in the order J4 pins 9..14 receive them. They drop through vias in
 # U1's north fan-out ring (y~6.7, x 12..16.3), run on In2.Cu east along y~6.7
 # to x~27, then diagonally to a via field at x~37.2, y 14.25..16.75, inside
-# the part-free band west of J4's pads. Keep that band free of other vias.
+# the band west of J4's pads. Keep that band free of other vias.
+#
+# I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane:
+# U1's bus pins sit north of pins 15/16 and the bus ends south of the island.
+# They drop to In2.Cu through vias beside pins 15/16, run north under the LDO
+# along x~18.2..18.9 to y~8.3, cross the lane on a ~3mm F.Cu hop to y~5.2,
+# run east on In2.Cu along y~4.5 under the north strip to x~36, and come up
+# beside R10/R11 to cross the north bridge on F.Cu with +3V3 and GND. Keep
+# that path free of other vias.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -263,7 +276,7 @@ KEEPOUTS = [
 # add_footprints' KEEP_SILK_REFS). Tuple is (x, y, size_mm, angle_deg),
 # board-relative like PLACE.
 REF_POS = {
-    "J1": (22.2, 23.0, 0.8, 0),     # NE of J1's pads, under D7's courtyard
+    "J1": (19.0, 27.2, 0.8, 0),     # between J1's pin row and its mounting pads
     "U5": (43.6, 5.1, 0.8, 0),      # on the island, SE of U5
 }
 
@@ -348,7 +361,7 @@ SILK = [
     ("RST", 8.7, 6.35, 0.8, 0),         # S of SW1
     ("BOOT", 16.6, 6.35, 0.8, 0),       # S of SW2
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
-    ("STATUS", 17.68, 14.4, 0.8, 90),   # W of D3 (status LED)
+    ("STATUS", 22.0, 16.4, 0.8, 90),    # E of D3 (status LED)
     # battery connector J1: BAT + polarity over its pads (J1.1 + at x18)
     ("BAT", 15.6, 21.55, 0.8, 0),
     ("+", 18.0, 21.65, 0.9, 0),
