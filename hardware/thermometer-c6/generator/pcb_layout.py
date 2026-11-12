@@ -70,16 +70,23 @@ BOARD = dict(origin=(100.0, 100.0), size=(45.0, 32.0), corner_r=2.2)
 # vertical leg at x=leg_x, turns east through a bend of radius bend_r and runs
 # along a horizontal leg at y=leg_y. Both ends are full-radius and stop
 # `bridge` mm short of the board edge, leaving a north bridge (the island's
-# only copper path: SDA, SCL, +3V3, GND as thin tracks) and an east bridge
-# (no copper on any layer). The bend leaves a 0.5mm radius on the island
-# side and 1.5mm on the board side. pcb.py draws it as a closed Edge.Cuts
-# contour; ISLAND is the slot's bounding region out to the north and east
-# edges, island and both bridges, where no layer may pour.
+# only copper path) and an east bridge (no copper on any layer). The bend
+# leaves a 0.5mm radius on the island side and 1.5mm on the board side.
+# pcb.py draws it as a closed Edge.Cuts contour; ISLAND is the slot's
+# bounding region out to the north and east edges, island and both bridges.
+# No layer pours there except In1.Cu inside BRIDGE_GND: the north bridge
+# carries GND as an In1.Cu strip, which ends at the stitch via at
+# (40.65, 1.6) just east of the bridge (thermal model: verify/thermal.py).
+# The strip is the return path for the three F.Cu tracks of the bridge
+# (+3V3, SCL, SDA at y0.6/1.0/1.4).
 SLOT = dict(leg_x=39.1, leg_y=6.5, width=1.0, bend_r=1.0, bridge=2.0)
 SLOT_N_END = SLOT["bridge"] + SLOT["width"] / 2           # centre y, north end
 SLOT_E_END = BOARD["size"][0] - SLOT["bridge"] - SLOT["width"] / 2  # centre x
 ISLAND = (SLOT["leg_x"] - SLOT["width"] / 2, 0.0,
           BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
+# In1.Cu GND strip across the north bridge, the return path under the three
+# F.Cu tracks; its east and south sides stop 0.3mm past the bridge via.
+BRIDGE_GND = (ISLAND[0], ISLAND[1], 40.95, 1.9)
 EAST_BRIDGE = (SLOT_E_END, SLOT["leg_y"] - SLOT["width"] / 2,
                BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
 
@@ -321,10 +328,11 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # corners (0.2mm clear of each) to a via at (15.24, 9.36) under the module.
 # C15.2's via at (26.9, 3.9) is the one spot north-east of the EPD lanes
 # between C28 and D5; C14.2's at (25.75, 10.95) leaves the pad's west side
-# to R8 and the LED_STATUS via. No via yet: C18.2 (its one spot is beside
-# the north bridge) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
-# reach the board only across the north bridge. C20.2 has no spot of its own
-# (the EPD diagonal runs under it) and shares C19.2's via, 0.8mm away.
+# to R8 and the LED_STATUS via. C18.2 has no via yet (its one spot is
+# beside the north bridge). C20.2 has no spot of its own (the EPD diagonal
+# runs under it) and shares C19.2's via, 0.8mm away. On the sensor island only the via at
+# (40.65, 1.6) meets a plane (the In1.Cu bridge strip); the via at
+# (43.5, 4.45) joins F.Cu to the B.Cu hop.
 TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),  # U1.36
     ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.35, 10.15), (7.75, 9.75)]),  # U1.37
@@ -399,6 +407,9 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.5), (42.3625, 3.43), (43.5, 3.43)]),  # U5.8 - C12.2
     ('GND', 'F.Cu', 0.2, [(42.08, 4.9), (42.08, 4.6), (42.3625, 4.3175), (42.3625, 3.5)]),  # C13.2 - U5.8
+    ('GND', 'F.Cu', 0.2, [(40.8375, 2.5), (40.65, 2.3125), (40.65, 1.6)]),  # U5.3 -> bridge via
+    ('GND', 'F.Cu', 0.25, [(43.5, 3.43), (43.5, 4.45)]),  # C12.2 -> hop via
+    ('GND', 'B.Cu', 0.25, [(40.65, 1.6), (43.5, 4.45)]),  # hop under U5 to the bridge via
 ]
 VIAS = []
 STITCH = [
@@ -466,6 +477,9 @@ STITCH = [
     (44.2, 15.5),
     # GND return beside the EN via north of U1
     (6.0, 6.6),
+    # sensor island: the bridge via on the In1 strip and the hop via
+    (40.65, 1.6),
+    (43.5, 4.45),
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
@@ -476,7 +490,8 @@ STITCH = [
 # in the rest. Plain rectangles: pcbnew's filler intersects every zone
 # with the real Edge.Cuts profile (corner arcs and the island slot included)
 # minus copper_edge_clearance, and the keep-outs below cut the antenna strip
-# and the sensor island out of every layer.
+# out of every layer and the sensor island out of every layer but In1.Cu's
+# bridge strip (BRIDGE_GND).
 _FULL = [(0, 0), (BOARD["size"][0], 0), BOARD["size"], (0, BOARD["size"][1])]
 COPPER_ZONES = [
     ("GND", "In1.Cu", _FULL),
@@ -501,11 +516,19 @@ KEEPOUTS = [
     dict(name="antenna-margin", layers=ALL_CU,
          rect=(ANTENNA[2], ANTENNA[1], ANTENNA[2] + 1.7, ANTENNA[3]),
          tracks=True, vias=True, fills=False, pads=False),
-    # No copper POUR on the sensor island on any layer (Bosch thermal-fidelity
-    # guidance; the slot does the rest). Tracks and vias stay legal: the LGA's
-    # escape traces are unavoidable and one GND via is a comparable thermal
-    # path. Keep vias off the die pads (via-in-pad wicks solder on an LGA).
-    dict(name="U5-sensor", layers=ALL_CU, rect=ISLAND,
+    # No copper POUR on the sensor island (Bosch thermal-fidelity guidance;
+    # the slot does the rest): F.Cu, In2.Cu and B.Cu over all of ISLAND,
+    # In1.Cu over ISLAND less BRIDGE_GND, the GND strip across the north
+    # bridge (two In1.Cu rectangles, east and south of the strip). Tracks and
+    # vias stay legal: the LGA's escape traces are unavoidable. Keep vias off
+    # the die pads (via-in-pad wicks solder on an LGA).
+    dict(name="U5-sensor", layers=["F.Cu", "In2.Cu", "B.Cu"], rect=ISLAND,
+         tracks=False, vias=False, fills=True, pads=False),
+    dict(name="U5-sensor-in1-east", layers=["In1.Cu"],
+         rect=(BRIDGE_GND[2], ISLAND[1], ISLAND[2], BRIDGE_GND[3]),
+         tracks=False, vias=False, fills=True, pads=False),
+    dict(name="U5-sensor-in1-south", layers=["In1.Cu"],
+         rect=(ISLAND[0], BRIDGE_GND[3], ISLAND[2], ISLAND[3]),
          tracks=False, vias=False, fills=True, pads=False),
     # The east bridge carries no copper on any layer; the sensor's nets cross
     # the north bridge only.

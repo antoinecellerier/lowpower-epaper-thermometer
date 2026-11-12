@@ -8,8 +8,11 @@ guarantee regardless of how pcb.py generated it:
     netlist, same matching rules as verify/check_netlist.py).
  2. The antenna rule area exists and no copper item intersects it, on any
     of the four layers, and no courtyard but U1's sits in it.
- 3. The sensor-island rule area exists and no pour reaches it; the east
-    bridge carries no copper at all.
+ 3. The sensor-island rule areas exist and no pour reaches the island, with
+    one exception: In1.Cu's GND fill crosses the north bridge inside
+    pcb_layout.BRIDGE_GND, the return path under the three F.Cu tracks, and
+    nowhere else in the island region. No In1.Cu track enters the region. The
+    east bridge carries no copper at all.
  4. Every assembled (non-DNP, LCSC-carrying) footprint is on the top side
     (JLCPCB economy assembly is single-sided).
  5. Tracks on the battery-current nets are >= 0.5mm wide, and the +3V3 trunk
@@ -311,7 +314,8 @@ def main():
 
     # 2-3. rule areas + nothing inside them
     areas = {z.GetZoneName(): z for z in board.Zones() if z.GetIsRuleArea()}
-    for needed in ("antenna", "U5-sensor", "east-bridge"):
+    island_areas = ("U5-sensor", "U5-sensor-in1-east", "U5-sensor-in1-south")
+    for needed in ("antenna", "east-bridge") + island_areas:
         if needed not in areas:
             fail(f"rule area '{needed}' missing")
     rects = {k["name"]: k["rect"] for k in pl.KEEPOUTS}
@@ -322,7 +326,7 @@ def main():
     # the island's own parts (sensor + its decoupling) sit inside by design
     sensor_pads_ok = {"U5", "C12", "C13"}
     track_forbidden = {k["name"]: k.get("tracks", True) for k in pl.KEEPOUTS}
-    for name in ("antenna", "U5-sensor", "east-bridge"):
+    for name in ("antenna", "east-bridge") + island_areas:
         if name not in areas or name not in rects:
             continue
         z, rect = areas[name], rects[name]
@@ -340,7 +344,7 @@ def main():
                          f"{name} keep-out")
         for fp in board.Footprints():
             for pad in fp.Pads():
-                if name == "U5-sensor" and fp.GetReference() in sensor_pads_ok:
+                if name in island_areas and fp.GetReference() in sensor_pads_ok:
                     continue
                 bb = pad.GetBoundingBox()
                 pr = (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())
@@ -360,6 +364,58 @@ def main():
                     fail(f"zone fill on {pcbnew.BOARD.GetStandardLayerName(layer)} "
                          f"reaches rule area {name} "
                          f"({inter.Area()/1e12:.3f}mm^2)")
+
+    # 3b. the island region is closed to pour on F.Cu, In2.Cu and B.Cu by the
+    #     U5-sensor area, and on In1.Cu everywhere but the BRIDGE_GND box
+    def rect_poly(rect):
+        chain = pcbnew.SHAPE_LINE_CHAIN()
+        for x, y in ((rect[0], rect[1]), (rect[2], rect[1]),
+                     (rect[2], rect[3]), (rect[0], rect[3])):
+            chain.Append(pcbnew.VECTOR2I(pcbnew.FromMM(x + ORIGIN[0]),
+                                         pcbnew.FromMM(y + ORIGIN[1])))
+        chain.SetClosed(True)
+        poly = pcbnew.SHAPE_POLY_SET()
+        poly.AddOutline(chain)
+        return poly
+
+    if "U5-sensor" in areas:
+        got = areas["U5-sensor"].GetLayerSet()
+        for layer in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+            if not got.Contains(layer):
+                fail("rule area U5-sensor does not cover "
+                     f"{pcbnew.BOARD.GetStandardLayerName(layer)}")
+        if rects.get("U5-sensor") != pl.ISLAND:
+            fail("rule area U5-sensor is not the ISLAND rectangle")
+    bx1, by1, bx2, by2 = pl.BRIDGE_GND
+    ix1, iy1, ix2, iy2 = pl.ISLAND
+    if not (bx1 == ix1 and by1 == iy1 and bx2 <= 41.0 and by2 <= 2.0):
+        fail(f"BRIDGE_GND {pl.BRIDGE_GND} is not a box on the north bridge "
+             "(west and north sides on ISLAND's, east side <= 41.0, south "
+             "side <= 2.0)")
+    in1_island = 0.0
+    for zz in board.Zones():
+        if zz.GetIsRuleArea() or not zz.IsFilled():
+            continue
+        if not zz.GetLayerSet().Contains(pcbnew.In1_Cu):
+            continue
+        inside = pcbnew.SHAPE_POLY_SET(zz.GetFilledPolysList(pcbnew.In1_Cu))
+        inside.BooleanIntersection(rect_poly(pl.ISLAND))
+        in1_island += inside.Area()
+        stray = pcbnew.SHAPE_POLY_SET(inside)
+        stray.BooleanSubtract(rect_poly(pl.BRIDGE_GND))
+        if stray.OutlineCount() and stray.Area() > 1e6:
+            fail("In1.Cu fill reaches the sensor island outside BRIDGE_GND "
+                 f"({stray.Area()/1e12:.3f}mm^2)")
+        if zz.GetNetname() != "GND" and inside.Area() > 1e6:
+            fail(f"In1.Cu fill on net {zz.GetNetname()} crosses the north bridge")
+    if in1_island < 1.0e12:  # the strip is about 3.6mm^2
+        fail("In1.Cu GND does not cross the north bridge "
+             f"({in1_island/1e12:.3f}mm^2 inside the island region)")
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_VIA" and t.GetLayer() == pcbnew.In1_Cu \
+                and seg_hits_rect(rel(t.GetStart()), rel(t.GetEnd()),
+                                  pl.ISLAND, t.GetWidth() / 2e6):
+            fail(f"In1.Cu track on net {t.GetNetname()} enters the island region")
 
     # 4. assembled parts all on top
     dnp = {c["ref"] for c in circuit.COMPONENTS if c.get("dnp") or not c.get("lcsc")}
