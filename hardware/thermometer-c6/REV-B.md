@@ -406,8 +406,7 @@ figure is withdrawn, see below.
 
 Rev A was billed one feeder per unique part line, Basic included. Deleting or
 merging a BOM line saves about €1.34 per order ($1.53 at the quote's rate,
-derived). Moving a line from Extended to
-Basic saves only part cost.
+derived). Moving a line from Extended to Basic saves only part cost.
 
 | Model | Lines × rate | Implied USD/EUR against €46.75 |
 |---|---|---|
