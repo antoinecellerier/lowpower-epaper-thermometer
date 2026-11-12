@@ -246,9 +246,10 @@ PLACE = {
 # (17.45, 15.15) SCL, south of USB D-'s y14.55 run. B.Cu: SCL east along
 # y15.15 to x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL)
 # and y18.6 (SDA) between the C21.2 and C22.2 vias, east under J4's pads to
-# x42.8/43.2 (east of the via field), north to y8.0/7.6 (0.5mm clear of the
-# slot), west under J4.MP to x36.85/37.25 and north under R14 and C18.2 to
-# vias at (37.3, 1.75) SCL and (38.0, 2.2) SDA. On F.Cu each via feeds its
+# x42.8/43.2 (east of the via field), north to y13.6/13.4, 45 degrees
+# north-west under J4.MP (0.6mm clear of the R13.2 via, 1mm of the slot) to
+# x36.85/37.25 and north under R14 and C18.2 to vias at (37.3, 1.75) SCL and
+# (38.0, 2.2) SDA. On F.Cu each via feeds its
 # pull-up by a stub west (SCL along y1.75 to R11.2, SDA along y2.55 between
 # the pull-ups and C18 to R10.2) and crosses the north bridge beside +3V3.
 # Near U1 the lane cannot be crossed: SW2's metal body (y up to 5.5) bars
