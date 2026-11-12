@@ -2881,7 +2881,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "ef5780d2-171d-5e70-ad94-a8cd2870fcea")
-		(at 123.2 111.8)
+		(at 123.5 111.8)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C2"
@@ -18927,28 +18927,12 @@
 		(uuid "d32defdd-7bde-54cc-aabd-ff83d2499ed4")
 	)
 	(segment
-		(start 122.25 111.8)
-		(end 122.25 113.025)
-		(width 0.5)
-		(layer "F.Cu")
-		(net "VSYS")
-		(uuid "9f9449bc-ec5f-563c-a7a6-0429a846db46")
-	)
-	(segment
-		(start 122.25 113.025)
-		(end 122.925 113.7)
-		(width 0.5)
-		(layer "F.Cu")
-		(net "VSYS")
-		(uuid "ee822230-e249-52e6-a3b0-345531e8c846")
-	)
-	(segment
 		(start 122.2625 121.4)
 		(end 118 121.4)
 		(width 0.5)
 		(layer "F.Cu")
 		(net "Net-(J1-Pin_1)")
-		(uuid "95ed4692-d74d-54ad-9297-a9555a1cdc20")
+		(uuid "9f9449bc-ec5f-563c-a7a6-0429a846db46")
 	)
 	(segment
 		(start 122.35 130.55)
@@ -18956,7 +18940,7 @@
 		(width 0.2)
 		(layer "B.Cu")
 		(net "CHG_STAT")
-		(uuid "a7bd9fb7-1023-598b-a2b9-e539fa2d2ccd")
+		(uuid "ee822230-e249-52e6-a3b0-345531e8c846")
 	)
 	(segment
 		(start 122.36 107.65)
@@ -18964,7 +18948,7 @@
 		(width 0.2)
 		(layer "F.Cu")
 		(net "Net-(D3-A)")
-		(uuid "46d43c26-d41d-5bfb-8fc9-f32e7ee10477")
+		(uuid "95ed4692-d74d-54ad-9297-a9555a1cdc20")
 	)
 	(segment
 		(start 122.36 108.45)
@@ -18972,6 +18956,22 @@
 		(width 0.2)
 		(layer "F.Cu")
 		(net "Net-(D3-A)")
+		(uuid "a7bd9fb7-1023-598b-a2b9-e539fa2d2ccd")
+	)
+	(segment
+		(start 122.55 111.8)
+		(end 122.55 113.325)
+		(width 0.5)
+		(layer "F.Cu")
+		(net "VSYS")
+		(uuid "46d43c26-d41d-5bfb-8fc9-f32e7ee10477")
+	)
+	(segment
+		(start 122.55 113.325)
+		(end 122.925 113.7)
+		(width 0.5)
+		(layer "F.Cu")
+		(net "VSYS")
 		(uuid "7176fa93-e237-5a98-ba46-2cafc1992017")
 	)
 	(segment
@@ -19111,20 +19111,12 @@
 		(uuid "5dbf796f-ee86-5c80-8bb1-a819f6184474")
 	)
 	(segment
-		(start 124.15 111.8)
-		(end 125.3 111.8)
-		(width 0.3)
-		(layer "F.Cu")
-		(net "GND")
-		(uuid "4ff825d0-2588-5600-80b9-7f7769ccd45a")
-	)
-	(segment
 		(start 124.2 123.54)
 		(end 124.2 124.6)
 		(width 0.5)
 		(layer "F.Cu")
 		(net "VBUS")
-		(uuid "b109e973-ab03-5427-b306-8a8223f1434d")
+		(uuid "4ff825d0-2588-5600-80b9-7f7769ccd45a")
 	)
 	(segment
 		(start 124.2 124.6)
@@ -19132,7 +19124,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "VBUS")
-		(uuid "9d7445a3-92bb-57b7-8695-bdd27bd222db")
+		(uuid "b109e973-ab03-5427-b306-8a8223f1434d")
 	)
 	(segment
 		(start 124.4 105.388)
@@ -19140,7 +19132,7 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "EPD_VCC")
-		(uuid "01cddb84-a5f9-5006-89cc-fe67182b7a00")
+		(uuid "9d7445a3-92bb-57b7-8695-bdd27bd222db")
 	)
 	(segment
 		(start 124.4 106.4)
@@ -19148,6 +19140,14 @@
 		(width 0.5)
 		(layer "F.Cu")
 		(net "EPD_VCC")
+		(uuid "01cddb84-a5f9-5006-89cc-fe67182b7a00")
+	)
+	(segment
+		(start 124.45 111.8)
+		(end 125.6 111.8)
+		(width 0.3)
+		(layer "F.Cu")
+		(net "GND")
 		(uuid "6be692d7-74df-51ec-b833-5c48525eaa66")
 	)
 	(segment
@@ -21255,7 +21255,7 @@
 		(uuid "ba5f14d7-11aa-56ea-9d96-8cdd0fd6fa46")
 	)
 	(via
-		(at 125.3 111.8)
+		(at 125.5 122.35)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -21263,7 +21263,7 @@
 		(uuid "f8fca36a-d44a-56f7-b3b5-2099c40abbfd")
 	)
 	(via
-		(at 125.5 122.35)
+		(at 125.525 113.7)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
@@ -21271,7 +21271,7 @@
 		(uuid "12f4f031-9ce4-505a-ac05-2ec2614d3cd6")
 	)
 	(via
-		(at 125.525 113.7)
+		(at 125.6 111.8)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
