@@ -251,6 +251,29 @@ PLACE = {
 # 0.7mm corridor, no room for a jog), and J4.20's link to C23.1 holds that
 # corridor. PREVGL takes the north B.Cu lane and loops round the J4.21 via
 # so the two lanes never cross. The C5.2 and C22.2 vias sit off the column.
+#
+# Crossing U1 (routing plan, not a rule area). The antenna keep-outs bar every
+# layer west of the module and the pin rows have 0.4mm gaps, so a net going
+# from the south of U1 to its north or east side crosses under the module on
+# B.Cu. Three do. +3V3 comes down x8.56 from the y10.06 trunk to a via at
+# (8.95, 18.3) inside the south row and reaches pin 3 on F.Cu, which lets EN
+# pass under that F.Cu stub. EN goes from a via at (12.95, 17.9) west along
+# y19.6 and north at x7.0, between the antenna margin (x6.55) and the x7.75
+# stitch column, to a via at (7.0, 6.6) for R6 and SW1. VSYS leaves Q1.2
+# north on F.Cu, drops at (6.4, 21.2) just south of the keep-out, runs east
+# along y21.2 below the south row, north at x14.26 between the centre-pad
+# vias (x13.325) and the east-side stitches (x15.2), and east along y13.5 to
+# a via at (21.6, 13.5) between U2 and C1. On F.Cu it feeds U2.1 and U2.3
+# along y13.5 and C1.1, and C1.1 drops straight to D2.1.
+#
+# Left open for the nets still to route: U1's east pins 19..23 reach north
+# through the F.Cu gap x16.95..18.0 between U1 and U2 and through the gap
+# between U2's pad rows (y11.2); USB D+/D- leave pins 18/17 east along
+# y14.15/14.95 between the VSYS join (south edge y13.75) and C11 (y16.59),
+# and the planned I2C vias at (17.35, 15.95) and (17.45, 15.0) stay clear.
+# The C1.1-D2.1 link closes F.Cu between C1 and D2, so the USB pair turns
+# south west of it, in x21.4..22.6 (the C11.2 stitch has to move for two
+# tracks), and runs east under D2 in y17.6..19.0.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -274,8 +297,9 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # EPD lanes and the +3V3 trunk), C4.2 (its one spot is in the corridor where
 # BOOT and GPIO8 leave U1 northward), U1.51 (boxed in by pins 24/25, MOSI's
 # escape and the via row), C18.2 (its one spot is beside the north bridge),
-# U2.2 (the spots under and south of the LDO are the two paths for the
-# VIN-EN join and LED_STATUS) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
+# U2.2 (the VIN-EN join runs south of the LDO at y13.5 and the gap between
+# its pad rows is the one F.Cu path left for an east-row signal) and the
+# island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
 # reach the board only across the north bridge. C20.2 has no spot of its own
 # (the EPD diagonal runs under it) and shares C19.2's via, 0.8mm away.
 TRACKS = [
