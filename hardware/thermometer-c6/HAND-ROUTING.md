@@ -47,9 +47,11 @@ since that means un-harvested GUI edits; `make hand FORCE=1` discards them.
 ## 2. Route in the GUI
 
 - Targets: whatever the gate reports unrouted.
-- Layers: F.Cu carries parts and signals; In1.Cu is the solid GND plane;
-  In2.Cu is GND pour plus the EPD and I2C lanes planned in
-  `generator/pcb_layout.py`; B.Cu is GND pour plus short jumps. A GND pad
+- Layers: F.Cu carries parts and signals; In1.Cu is the solid GND plane and
+  takes no tracks; In2.Cu is GND and takes a track only when no outer-layer
+  path exists; B.Cu carries the EPD and I2C lanes planned in
+  `generator/pcb_layout.py` and the crossing hops, with GND pour in the rest.
+  A GND pad
   reaches the planes through its own via, which harvests as a `STITCH` via
   (step 3.5).
 - Through vias only: `extract_tracks.py` refuses a blind, buried or micro

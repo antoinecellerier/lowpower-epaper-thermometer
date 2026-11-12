@@ -549,7 +549,7 @@ def main():
             fail(f"J3 mouth (F.Fab max-y={max(fabmy):.3f}) does not reach the "
                  f"south edge (y={edge}); is the connector flipped mouth-north?")
 
-    # 10. four copper layers (F signal, In1 GND plane, In2 GND+routing, B GND)
+    # 10. four copper layers (F signal, In1 GND plane, In2 GND, B signal+GND)
     if board.GetCopperLayerCount() != 4:
         fail(f"board has {board.GetCopperLayerCount()} copper layers, want 4")
 

@@ -61,8 +61,8 @@ LAYER = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu, "In2.Cu": pcbnew.In2_Cu,
          "B.Cu": pcbnew.B_Cu,
          "F.SilkS": pcbnew.F_SilkS, "B.SilkS": pcbnew.B_SilkS}
 
-# F.Cu signal + parts / In1.Cu solid GND / In2.Cu GND + routing / B.Cu GND +
-# short jumps (pcb_layout.COPPER_ZONES)
+# F.Cu signal + parts / In1.Cu solid GND / In2.Cu GND, overflow tracks only /
+# B.Cu second signal layer + GND pour (pcb_layout.COPPER_ZONES)
 COPPER_LAYERS = 4
 
 # Nets that see the EPD booster's +/-20V-class rails -> 0.3mm clearance rule

@@ -207,16 +207,16 @@ PLACE = {
 
 # EPD lane (routing plan, not a rule area). The six EPD lines leave U1 pins
 # 29..24 in the order J4 pins 9..14 receive them. They drop through vias in
-# U1's north fan-out ring (y~6.7, x 12..16.3), run on In2.Cu east along y~6.7
+# U1's north fan-out ring (y~6.7, x 12..16.3), run on B.Cu east along y~6.7
 # to x~27, then diagonally to a via field at x~37.2, y 14.25..16.75, inside
 # the band west of J4's pads. Keep that band free of other vias.
 #
 # I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane:
 # U1's bus pins sit north of pins 15/16 and the bus ends south of the island.
-# They drop to In2.Cu through vias beside pins 15/16, run north under the LDO
+# They drop to B.Cu through vias beside pins 15/16, run north under the LDO
 # to y~8.3, cross the lane on a ~3mm F.Cu hop at x~17.4..18.1 (between
 # MOSI's escape and C4's pads, room for exactly two 0.2mm tracks) to y~5.2,
-# run east on In2.Cu along y~4.5 under the north strip to x~36, and come up
+# run east on B.Cu along y~4.5 under the north strip to x~36, and come up
 # beside R10/R11 to cross the north bridge on F.Cu with +3V3 and GND. Keep
 # that path free of other vias.
 
@@ -233,8 +233,11 @@ VIAS = []
 STITCH = []
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
-# the F.Cu signal layer; In2.Cu and B.Cu are GND pours that later share their
-# area with routing. Plain rectangles: pcbnew's filler intersects every zone
+# the F.Cu signal layer and carries no tracks. In2.Cu is the reference plane
+# under B.Cu and takes a track only when no outer-layer path exists, never
+# under a B.Cu lane. B.Cu is the second signal layer (EPD lane, I2C, crossing
+# hops), where a trace stays reachable for probing and rework, with GND pour
+# in the rest. Plain rectangles: pcbnew's filler intersects every zone
 # with the real Edge.Cuts profile (corner arcs and the island slot included)
 # minus copper_edge_clearance, and the keep-outs below cut the antenna strip
 # and the sensor island out of every layer.

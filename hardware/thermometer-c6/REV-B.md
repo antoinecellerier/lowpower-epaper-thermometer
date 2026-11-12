@@ -14,7 +14,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | 4 layers: F.Cu parts, In1 GND plane, In2 and B.Cu GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
+| Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
 | Outline | 45×32mm rectangle, R2.2 corners, holes NW and SE | placed 2026-11-12; 44mm did not fit the battery and USB connectors on the south edge |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay | rails are probed on component pads |
