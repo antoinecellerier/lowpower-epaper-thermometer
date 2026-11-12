@@ -251,13 +251,14 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # via per segment. U1's west column (36..48) cannot take a via on its outer,
 # antenna side: its stubs start at x6.7, east of the antenna-margin keep-out,
 # and pair up on vias at x7.75 under the module. J3's GND pads tie to the
-# shell legs, which are plated through-holes. No GND via sits in the EPD lane,
-# the I2C path or the J4 via band planned above.
+# shell legs, which are plated through-holes. No GND via sits on the EPD
+# lanes or the I2C hop corridor planned above.
 #
-# GND pads with no via yet, each waiting on a routing decision: C3.2, C4.2,
-# D3.1 and C15.2 (every legal spot is in the EPD lane or the I2C run), U1.51
-# (boxed in by pins 24/25 and the lane), C20.2 (inside the EPD diagonal),
-# C18.2 (between the I2C climb and the slot), C29.2 (its one spot is where
+# GND pads with no via yet: C3.2, D3.1 and C15.2 (no legal spot clears the
+# EPD lanes and the +3V3 trunk), C4.2 (its one spot is in the corridor where
+# BOOT and GPIO8 leave U1 northward), U1.51 (boxed in by pins 24/25, MOSI's
+# escape and the via row), C20.2 (inside the EPD diagonal), C18.2 (its one
+# spot is beside the north bridge), C29.2 (its one spot is where
 # VDIV_EN leaves pin 6), R13.2 (where GDR and RESE reach J4), U3.2 (the USB
 # pair passes south of it), U2.2 (the spots under and south of the LDO are
 # the two paths for the VIN-EN join and LED_STATUS) and the island pads
