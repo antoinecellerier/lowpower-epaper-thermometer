@@ -33,6 +33,13 @@ the commit the section attaches to the work.
 [`proofs/`](proofs/README.md) holds the STEP, drawing and annotated-render
 proofs behind the J3 and J4 respins, one directory per claim.
 
+## Rev A schematic
+
+`rev-a-schematic.pdf` and `rev-a-schematic.kicad_sch` are the rev A circuit
+drawn with the A3 schematic layout: measured text extents, no overlaps, packed
+zones. The circuit is the one at tag `rev-a`. The generator state that drew
+them is tag `rev-a-schematic`; regenerate there with `make pdf`.
+
 ## hand-routed-2026-07-12.kicad_pcb
 
 The user's complete GUI hand-routing of M5, verbatim as routed (copied from
