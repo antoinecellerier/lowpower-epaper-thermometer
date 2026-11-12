@@ -376,7 +376,8 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # C4.2 and C3.2 have no via spot between the EPD lanes, the +3V3 trunk and
 # BOOT/GPIO8: C4.2 links to C3.2 and C3.2 to SW2.2's east pad, whose via
 # serves all three. U2.2 leaves through the gap between U2's pad rows to a
-# via east of the LDO at (21.3, 11.2).
+# via east of the LDO at (21.3, 11.2). U3.2 leaves west between U3's pad
+# rows to two vias west of U3.1, the only legal spots within 2.6mm of it.
 # D3.1 links 1.6mm south-west to that via. U1.51 sits behind pins 24/25,
 # MOSI's escape and the via row: a 0.15mm link passes between the two pin
 # corners (0.2mm clear of each) to a via at (15.24, 9.36) under the module.
@@ -438,6 +439,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(35.17, 24.965), (36.24, 24.965), (36.24, 25.71)]),  # J3.A12/B1 -> shell
     ('GND', 'F.Cu', 0.3, [(31.1, 22.1), (31.1, 20.95)]),  # D7.2
     ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 21.35), (27.55, 20.8), (26.2, 20.8)]),  # U3.2, west between U3's rows
+    ('GND', 'F.Cu', 0.3, [(26.2, 20.8), (26.2, 21.4), (26.0, 21.6)]),  # U3.2, second via
     ('GND', 'F.Cu', 0.3, [(33.2, 21.94), (32.25, 21.94)]),  # R2.2
     ('GND', 'F.Cu', 0.3, [(34.75, 22.05), (34.75, 22.75), (35.5, 23.5)]),  # C23.2
     ('GND', 'F.Cu', 0.3, [(34.75, 19.65), (34.75, 20.2), (33.65, 20.2)]),  # C22.2
@@ -509,6 +511,7 @@ STITCH = [
     (25.9, 30.76),
     (31.1, 20.95),
     (26.2, 20.8),
+    (26.0, 21.6),
     (32.25, 21.94),
     (35.5, 23.5),
     (33.65, 20.2),
