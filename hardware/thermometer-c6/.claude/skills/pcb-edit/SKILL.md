@@ -121,6 +121,7 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `who.py NET W x,y [radius]` | nearby copper with distances and margins — names the culprit a bitmap can't |
 | `plot_pcb.py [--crop …]` | board map, courtyards, ratsnest |
 | `copper_stats.py [BOARD] [--vs REF]` | routed-copper census; `--vs` takes a board file or git rev and prints the A/B delta |
+| `via_rules.py [BOARD]` | rev B via rules (in-pad, metal bodies, 0.35mm mask dam, 32k crystal); `check_pcb.py` runs it too |
 | `gnd_islands.py [BOARD] [--png OUT]` | GND connectivity + single-point-of-failure audit; pass `out/hand/…` to audit a GUI copy |
 | `freespot.py W H [--ignore=…] [--near=…]` | courtyard-aware free rectangles — has a starved part anywhere else to go? |
 | `occupancy.py` / `reach.py` / `probe.py` / `gap.py` | corridor and reachability analysis; built for the retired A* and documented in `ROUTER-NOTES.md`, still useful for "why can't this net get there" |
