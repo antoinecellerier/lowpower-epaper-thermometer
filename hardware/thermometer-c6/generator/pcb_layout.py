@@ -408,6 +408,8 @@ STITCH = [
     # GND returns beside the EPD via groups
     (11.35, 6.9),
     (44.2, 15.5),
+    # GND return beside the EN via north of U1
+    (6.0, 6.6),
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
