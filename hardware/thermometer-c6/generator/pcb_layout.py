@@ -103,13 +103,18 @@ PLACE = {
     "R25": (21.5, 3.8, 180),
 
     # under U1's south row, outside its 1.2mm fan-out ring: C7/C8 at pin 3, C29
-    # at pin 5 (VBAT_ADC) with R21, C9 at pin 8 with R6 beside it
+    # at pin 5 (VBAT_ADC) with R21, C9 at pin 8
     "C8": (8.9, 22.2, 270),
     "C7": (7.5, 22.8, 270),
     "C29": (11.3, 22.15, 0),
     "R21": (10.3, 24.05, 270),
     "C9": (13.35, 22.15, 0),
-    "R6": (11.9, 23.3, 0),
+
+    # EN pull-up at the north end of EN, between U1's north row and SW1. South
+    # of U1 its +3V3 pad sat east of the VBAT_ADC and VDIV_EN tracks with no
+    # F.Cu path and no via spot; here EN surfaces for SW1 anyway and +3V3
+    # costs one via off the B.Cu trunk
+    "R6": (8.7, 6.6, 180),
 
     # VBAT divider below the south row: Q5 gate driver with R19 (VDIV_EN from
     # pin 6), Q4 high-side switch with R18 (gate to source) and R20 to the ADC
@@ -539,10 +544,12 @@ SILK = [
     # SW1 is RST (net EN), SW2 is BOOT (net BOOT, GPIO9). Each name sits on
     # its button's outer side, the only free silk beside them; the one line
     # between the buttons and U1 is the key sequences: tap RST to restart,
-    # hold BOOT while tapping RST for download mode.
+    # hold BOOT while tapping RST for download mode. R6 sits in the gap
+    # between its two halves.
     ("RST", 4.75, 5.22, 0.8, 0, "F.SilkS", "R"),     # W of SW1, under H1
     ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
-    ("RST:restart BOOT+RST:flash", 9.4, 6.475, 0.8, 0),  # S of both
+    ("RST:restart", 0.55, 6.475, 0.8, 0, "F.SilkS", "L"),      # S of SW1
+    ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of both
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
     ("STATUS", 22.0, 16.4, 0.8, 90),    # status LED label; D3 sits above the LDO block
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
