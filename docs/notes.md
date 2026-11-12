@@ -1357,6 +1357,12 @@ datasheet pair (JP3 2.2 Ω + JP6 47 µH) is unneeded margin
 (`hardware/thermometer-c6/REV-B.md`). The ~200 mV
 within-plateau spread is ripple and range resolution.
 
+Refdes correction, 2026-11-12: the pad labels C5 and C11 in the table, and
+C1/C2 below, are DESPI-C02 designators. On rev A, PREVGH is on C17 (TP6),
+PREVGL on C18 (TP7), VGH on C20 and VGL on C19, all 4.7 µF 50 V
+(`hardware/thermometer-c6/generator/circuit.py`). Which pad was probed is not
+recorded. The 25 V derating item below does not apply to rev A.
+
 Open:
 - measured at PREVGH/PREVGL ahead of the panel's regulation, not VGH/VGL; C1/C2
   formally unmeasured;
@@ -1505,7 +1511,7 @@ with their closing entry.
 | FPC plugged/unplugged floor pair with ambient logged | rev A board 2 | 2026-08-11 | open |
 | Refresh cost across the discharge curve | rev A + T81 | 2026-08-11 | open, two points |
 | Self-heat equilibrium on battery (LUT gate) | rev A | 2026-08-11 | open |
-| VGH/VGL at C1/C2; 25 V parts near 20 V | rev A | 2026-08-11 | open |
+| VGH/VGL at C19/C20 (logged as C1/C2); the 25 V concern is void, both are 50 V | rev A | 2026-08-11 | open |
 | AP-vanished failure, n=1 | rev A | 2026-08-11 | open |
 | Full-DHCP share of deployed resyncs, n=2 | rev A | 2026-08-11 | open |
 | WiFi 1: successful resync end to end, integrated | rev A | 2026-08-09 | closed 2026-08-11: 248 mC static lease, 321 mC hotspot |

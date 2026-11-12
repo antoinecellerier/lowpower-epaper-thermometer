@@ -47,7 +47,10 @@ rails (VGH/VGL through a multi-second refresh) but not the millisecond
 transients.
 
 - [ ] **VGH/VGL at C1/C2 during refresh with JP2+JP5** (0.47Ω/10µH universal
-      config). GDEH0576T81's datasheet config is 2.2Ω/47µH = JP3+JP6, the
+      config). Refdes correction, 2026-11-12: C1/C2 here and below are
+      DESPI-C02 designators. On rev A, VGH is on C20 and VGL on C19, both
+      4.7µF/50V (`generator/circuit.py`); rev A's C1/C2 are the LDO input
+      caps. The 25V concern below does not apply to this board. GDEH0576T81's datasheet config is 2.2Ω/47µH = JP3+JP6, the
       on-board fallback if VGH sags. The pre-regulation rails PREVGH/PREVGL
       showed no sag on 2026-08-11 (archive record;
       [notes.md](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)),
