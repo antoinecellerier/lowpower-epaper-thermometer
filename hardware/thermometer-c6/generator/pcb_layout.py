@@ -218,23 +218,29 @@ PLACE = {
 # SCK at x41.0, DC and CS at x41.8, each 0.65mm or more from the lanes and
 # tracks passing it on both layers. F.Cu runs from each pin east to its via in
 # pin order. GND returns: a stitch at (11.35, 6.9) west of the via row, the
-# J4.8 and J4.17 vias north and south of the field and a stitch at (42.65,
-# 15.5) east of it. West of J4 there is no room for the field: C20.1 and
+# J4.8 via north of the field and the J4.17 via and a stitch at x44.2 east of
+# it. West of J4 there is no room for the field: C20.1 and
 # C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
 # mask dam anywhere in x35..37.
 #
-# I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane,
-# and they cross it on the diagonal, in the F.Cu corridor between D4 (HV, x
-# up to 32.95) and the C19/C20 GND pads (x from 34.25). They leave pins 15/16
-# east, drop to B.Cu and run east south of the lane, come up through vias at
-# (33.4, 16.75) SDA and (34.05, 16.2) SCL, hop north on F.Cu (SDA at x33.4,
-# SCL at x33.8) to vias at (33.4, 9.36) and (34.2, 9.6), and run north on
-# B.Cu, north-east of the lane, to R10/R11, where they cross the north bridge
-# on F.Cu with +3V3 and GND. The hop vias and tracks pass DRC and via_rules
-# with the EPD lane in place. Near U1 there is no crossing: SW2's metal body
-# (y up to 5.5) bars vias north of the lane at x14..19.2, and the corridor
-# between U1.51 and C4 holds one via. Keep the hop corridor free of other
-# copper.
+# I2C plan (routing plan, not a rule area). SDA/SCL go round the east end of
+# the EPD lane instead of crossing it, all on B.Cu after the escapes. They
+# leave pins 15/16 east on F.Cu and drop through vias at (17.35, 15.95) SDA and
+# (17.45, 15.0) SCL, west of the USB exit. B.Cu: SCL east along y15.0 to
+# x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL) and 18.6
+# (SDA) between the C21.2 and C22.2 vias, east under J4's pads to x42.8/43.2
+# (east of the via field), north to y8.0/7.6 (0.6mm clear of the slot), west
+# under J4.MP to x35.3/35.7, then north to R10/R11, where they cross the
+# north bridge on F.Cu with +3V3 and GND. This path passes DRC with the EPD
+# lane, the +3V3 trunk and the PREVGH path below in place. Near U1 the lane
+# cannot be crossed: SW2's metal body (y up to 5.5) bars vias north of the
+# lane at x14..19.2, and the gap between U1.51 and C4 holds one via. Keep
+# the path free of other vias.
+#
+# EPD_PREVGH plan. D4.1 to J4.21 on F.Cu: south from D4.1 at x32.85 (HV
+# clearance to the C5.2 via and to the C21.2 and C22.2 vias), east along
+# y20.85 through the C22/C23 gap and into J4.21; it passes DRC. R2.2 and
+# C23.2 keep their vias off that gap.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -252,7 +258,7 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # antenna side: its stubs start at x6.7, east of the antenna-margin keep-out,
 # and pair up on vias at x7.75 under the module. J3's GND pads tie to the
 # shell legs, which are plated through-holes. No GND via sits on the EPD
-# lanes or the I2C hop corridor planned above.
+# lanes or on the I2C and PREVGH paths planned above.
 #
 # GND pads with no via yet: C3.2, D3.1 and C15.2 (no legal spot clears the
 # EPD lanes and the +3V3 trunk), C4.2 (its one spot is in the corridor where
@@ -306,8 +312,8 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(28.67, 24.965), (27.85, 24.965)]),  # J3.A1/B12 -> shell
     ('GND', 'F.Cu', 0.3, [(35.17, 24.965), (35.99, 24.965)]),  # J3.A12/B1 -> shell
     ('GND', 'F.Cu', 0.3, [(31.1, 22.5), (31.1, 21.35)]),  # D7.2
-    ('GND', 'F.Cu', 0.3, [(33.2, 21.94), (33.2, 21.4), (33.65, 20.95)]),  # R2.2
-    ('GND', 'F.Cu', 0.3, [(34.75, 22.05), (33.65, 20.95)]),  # C23.2
+    ('GND', 'F.Cu', 0.3, [(33.2, 21.94), (32.25, 21.94)]),  # R2.2
+    ('GND', 'F.Cu', 0.3, [(34.75, 22.05), (34.75, 23.4)]),  # C23.2
     ('GND', 'F.Cu', 0.3, [(34.75, 19.65), (33.65, 19.65)]),  # C22.2
     ('GND', 'F.Cu', 0.3, [(34.75, 17.6), (33.65, 17.6)]),  # C21.2
     ('GND', 'F.Cu', 0.3, [(42.5, 25.75), (43.6, 25.75)]),  # C24.2
@@ -323,7 +329,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(36.3, 5.69), (37.6, 5.69)]),  # R14.2
     ('GND', 'F.Cu', 0.3, [(28.35, 1.2), (29.55, 1.2)]),  # D5.1
     ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.3, 13.75), (39.7, 13.35), (39.7, 12.95)]),  # J4.8
-    ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (39.7, 18.25)]),  # J4.17
+    ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (44.2, 18.25)]),  # J4.17
     # sensor island, joined on the island only
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.43), (43.5, 3.43)]),  # U5.8 - C12.2
@@ -365,7 +371,8 @@ STITCH = [
     (24.14, 23.3),
     (25.9, 30.76),
     (31.1, 21.35),
-    (33.65, 20.95),
+    (32.25, 21.94),
+    (34.75, 23.4),
     (33.65, 19.65),
     (33.65, 17.6),
     (43.6, 25.75),
@@ -381,10 +388,10 @@ STITCH = [
     (37.6, 5.69),
     (29.55, 1.2),
     (39.7, 12.95),
-    (39.7, 18.25),
+    (44.2, 18.25),
     # GND returns beside the EPD via groups
     (11.35, 6.9),
-    (42.65, 15.5),
+    (44.2, 15.5),
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
