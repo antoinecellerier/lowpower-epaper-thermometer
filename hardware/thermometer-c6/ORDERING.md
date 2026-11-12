@@ -89,7 +89,9 @@ order is open in §4.
       edge per the HRO TYPE-C-31-M-12 drawing. If your DFM check reads any of
       that differently, please tell me before assembly rather than adjusting
       it."
-- [ ] Expect one feeder-loading fee (~€2.75) per Extended BOM line — 16 lines
+- [ ] Feeders bill per unique line, Basic included (§4, resolved 2026-11-12),
+      so expect about €1.34 × the billed part count. As written before that:
+      Expect one feeder-loading fee (~€2.75) per Extended BOM line — 16 lines
       as of 2026-07-18; only D3 (white C2290) and the 10k (C25744) have Basic
       same-footprint options, the rest have none (audited 2026-07-18). If JLC
       auto-substitutes the 10k with an Extended part (stock), re-match in the
@@ -119,8 +121,8 @@ Re-check LCSC/JLC stock — several parts run thin:
       re-run `make fab`. The BOM/CPL pick up the swap automatically.
       (In stock 2026-07-23: 6,563 pcs on JLC assembly, $2.35–3.03.)
 
-Cost-reduction checks from the 2026-07-22 research (see README "Rev B
-candidates → Cost reduction"; tiers/stock re-verified 2026-07-23 against
+Cost-reduction checks from the 2026-07-22 research (see `REV-B.md` "Cost
+reduction"; tiers/stock re-verified 2026-07-23 against
 JLC's part API — the BOM dialog is still ground truth at order time):
 
 - [ ] **Try matching D4–D6 MBR0530 → B5819W C8598** in the BOM dialog —
@@ -134,7 +136,13 @@ JLC's part API — the BOM dialog is still ground truth at order time):
       marginal for the ~22V EPD rails); nearest Basic alternative is
       **C440198** 10µF 50V X5R 0805 (2.4M stock) — a candidate line-kill
       needing booster re-validation, see README.
-- [ ] **Feeder count and fee model, open since the 2026-07-20 order.** The
+- [x] **Feeder count and fee model, resolved 2026-11-12: one feeder per
+      unique line, Basic included.** The €46.75 fits 35 billed parts × $1.53
+      at the same USD/EUR rate as the setup and stencil lines, and does not
+      fit 17 × the Extended-only rate; table and sources in `REV-B.md`
+      "Feeder billing". The "17 × €2.75" reading was a coincidence of
+      division. Basic swaps save no feeder; deleting or merging a line does.
+      Text as written while open: The
       Feeders Loading line billed 17 × ~€2.75 (€46.75, §8) while the BOM had
       16 Extended lines on 2026-07-18 and the BOM tab counted 15 Extended
       lines on 2026-07-20. JLC's live assembly-price page (updated
@@ -204,7 +212,7 @@ a bare total (~€205), which made "did that change?" unanswerable.
 | — Confirm Production file | 0.91 | |
 | **Standard PCBA** | **140.46** | |
 | — Components (35 items) | 49.62 | 37 BOM lines, 35 unique parts — see below |
-| — Feeders Loading | 46.75 | **= 17 × €2.75 exactly**; the feeder question is open in §4 |
+| — Feeders Loading | 46.75 | = 35 billed parts × $1.53; resolved in §4, 2026-11-12 |
 | — Setup Fee | 22.32 | |
 | — X-Ray Inspection | 11.46 | mandatory (U1 shield + U5 LGA); tiered per piece ≈ 2 × 4 × $1.57 |
 | — Stencil | 7.17 | |
