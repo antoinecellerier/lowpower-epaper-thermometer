@@ -235,9 +235,10 @@ PLACE = {
 # SCK at x41.0, DC and CS at x41.8, each 0.65mm or more from the lanes and
 # tracks passing it on both layers. F.Cu runs from each pin east to its via in
 # pin order. GND returns: a stitch at (11.35, 6.9) west of the via row, the
-# J4.8 via north of the field and the J4.17 via and a stitch at x44.2 east of
-# it. West of J4 there is no room for the field: C20.1 and
-# C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
+# J4.8 via north of the field, stitches inside it at (42.05, 14.3) and
+# (41.45, 17.25), 0.83mm from the DC and SCK vias, and the J4.17 via and a
+# stitch at x44.2 east of it. West of J4 there is no room for the field:
+# C20.1 and C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
 # mask dam anywhere in x35..37.
 #
 # I2C (routing plan, not a rule area). SDA/SCL go round the east end of the
@@ -492,6 +493,8 @@ STITCH = [
     # GND returns beside the EPD via groups
     (11.35, 6.9),
     (44.2, 15.5),
+    (42.05, 14.3),
+    (41.45, 17.25),
     # GND return beside the EN via north of U1
     (6.0, 6.6),
     # sensor island: the bridge via on the In1 strip and the hop via
