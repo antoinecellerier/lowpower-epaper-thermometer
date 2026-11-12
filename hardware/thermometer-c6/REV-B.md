@@ -14,7 +14,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | open | gate: 2-layer vs 4-layer quote on the same board |
+| Layer count | open | 4-layer is €15.69 over 2-layer at qty 10, see [quotes](#bare-pcb-quotes-2026-11-12) |
 | Outline | free, minimise area | no fab saving; pursued only while it costs nothing |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay | rails are probed on component pads |
@@ -246,6 +246,46 @@ the panel JLC builds nor its price. The no-via rule on the clock traces puts Y1
 on U1's layer beside pins 12 and 13; rev A has a via in each crystal pad. The
 guidelines' figure marking the recommended module positions was not readable
 as text and still has to be looked at.
+
+## Bare-PCB quotes, 2026-11-12
+
+A 2-layer board without filled vias is €48.80 cheaper per order than rev A's
+build at qty 5, and the filled-via charge is close to flat with quantity. A
+4-layer board costs €15.69 more than that at qty 10.
+
+Conditions: jlcpcb.com quote form, rev A panel gerbers (detected 71×70mm),
+FR-4 1.6mm, white mask, 1oz, 0.3mm via, 3-day build, web price before shipping
+and coupons. Read from the operator's screenshots, which are not archived.
+
+| # | Layers | Finish | Via covering | Qty | Price | Lines |
+|---|---|---|---|---|---|---|
+| 1 | 2 | OSP | tented | 5 | €3.60 | base 3.60 |
+| 2 | 2 | ENIG | tented | 5 | €19.08 | base 3.60, ENIG 15.48 |
+| 3 | 2 | ENIG | epoxy filled & capped | 5 | €67.88 | base 3.60, ENIG 15.48, via covering 45.77, via plating 3.03 |
+| 4 | 2 | ENIG | tented | 10 | €20.43 | base 4.50, ENIG 15.93 |
+| 5 | 2 | ENIG | epoxy filled & capped | 10 | €70.40 | base 4.50, ENIG 15.93, via covering 46.88, via plating 3.09 |
+| 6 | 2 | ENIG | tented | 20 | €29.25 | engineering 3.60, board 8.64, ENIG 17.01 |
+| 7 | 2 | ENIG | epoxy filled & capped | 20 | €81.55 | engineering 3.60, board 8.64, ENIG 17.01, via covering 49.10, via plating 3.20 |
+| 8 | 4 | HASL | plugged | 10 | €20.19 | base 12.60, colour 4.50, via plating 3.09 |
+| 9 | 4 | ENIG | plugged | 10 | €36.12 | base 12.60, ENIG 15.93, colour 4.50, via plating 3.09 |
+
+| Derived | Qty 5 | Qty 10 | Qty 20 |
+|---|---|---|---|
+| Filled vias over tented, 2-layer ENIG | **€48.80** | €49.97 | €52.30 |
+| The same per board | €9.76 | €5.00 | €2.62 |
+| 4-layer over 2-layer, tented or plugged, ENIG | unmeasured | €15.69 | unmeasured |
+
+Filled vias force the "Horizontal Electroless Copper Plating" line. Quote 9
+carries that line too, and whether a 4-layer board needs it is unchecked, so
+the 4-layer premium is €12.60 without it. The 4-layer form greys out "Tented"
+and defaults to "Plugged". It charges €4.50 for white mask, which the 2-layer
+form does not. JLC's via-covering article says a via closer than 0.35mm to a
+pad cannot be plugged with ink.
+
+Open:
+- 4-layer at qty 5 and qty 20;
+- whether "Not Specified" via plating is accepted on 4 layers;
+- what JLC does with a 4-layer via that sits closer than 0.35mm to a pad.
 
 ## Cost reduction (researched 2026-07-22)
 
