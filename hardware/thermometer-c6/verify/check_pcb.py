@@ -12,7 +12,10 @@ guarantee regardless of how pcb.py generated it:
     one exception: In1.Cu's GND fill crosses the north bridge inside
     pcb_layout.BRIDGE_GND, the return path under the three F.Cu tracks, and
     nowhere else in the island region. No In1.Cu track enters the region. The
-    east bridge carries no copper at all.
+    east bridge carries no copper at all. On the two-layer variant no pour
+    reaches the island on F.Cu or B.Cu, and GND crosses the north bridge as
+    one B.Cu track, at least 0.3mm wide, whose copper spans the slot's width
+    inside BRIDGE_GND; every B.Cu track on the bridge is GND.
  4. Every assembled (non-DNP, LCSC-carrying) footprint is on the top side
     (JLCPCB economy assembly is single-sided).
  5. Tracks on the battery-current nets are >= 0.5mm wide, and the +3V3 trunk
@@ -24,7 +27,8 @@ guarantee regardless of how pcb.py generated it:
  7. Both M2 mounting holes exist with 2.2mm drills, and no courtyard enters
     either screw-head circle (the footprint's dia 4.4 Cmts.User marker).
  8. Required silkscreen strings exist (only once SILK is authored).
- 9. J4 and J3 orientation/datum guards; four copper layers.
+ 9. J4 and J3 orientation/datum guards; four copper layers (the committed
+    board), or two for a board passed as the two-layer variant.
 11. No courtyard in the antenna strip or a mounting hole's screw-head circle.
 12. J1's "+" / "-" silk marks sit at the pads the netlist makes positive
     (feeds Q6's drain) and negative (GND).
@@ -38,6 +42,7 @@ guarantee regardless of how pcb.py generated it:
 metric) without failing.
 """
 
+import importlib
 import os
 import sys
 
@@ -216,6 +221,35 @@ def seg_hits_rect(a, b, rect, grow=0.0):
     return True
 
 
+def check_bridge_track_2l(board):
+    """Two-layer variant: GND crosses the north bridge as one B.Cu track. The
+    bridge is the slot's width (x) north of the slot, y up to BRIDGE_GND's
+    south side. Every B.Cu track touching it is GND, and one of them is a
+    straight run at least 0.3mm wide whose copper lies inside BRIDGE_GND's
+    y-range and spans the slot's width."""
+    sx1 = pl.SLOT["leg_x"] - pl.SLOT["width"] / 2
+    sx2 = pl.SLOT["leg_x"] + pl.SLOT["width"] / 2
+    by1, by2 = pl.BRIDGE_GND[1], pl.BRIDGE_GND[3]
+    bridge = (sx1, by1, sx2, by2)
+    spans = 0
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA" or t.GetLayer() != pcbnew.B_Cu:
+            continue
+        (ax, ay), (bx, by) = rel(t.GetStart()), rel(t.GetEnd())
+        hw = t.GetWidth() / 2e6
+        if not seg_hits_rect((ax, ay), (bx, by), bridge, hw):
+            continue
+        if t.GetNetname() != "GND":
+            fail(f"B.Cu track on {t.GetNetname()} crosses the north bridge")
+            continue
+        if (ay == by and by1 <= ay - hw and ay + hw <= by2 and 2 * hw >= 0.3
+                and min(ax, bx) <= sx1 and max(ax, bx) >= sx2):
+            spans += 1
+    if spans != 1:
+        fail(f"{spans} B.Cu GND tracks span the north bridge ({sx1}..{sx2}) "
+             f"inside BRIDGE_GND's y-range {by1}..{by2} at >= 0.3mm, want one")
+
+
 def build_alias():
     exported = load_netlist(NETLIST)
     alias = {}
@@ -292,6 +326,16 @@ def main():
     board = pcbnew.LoadBoard(board_path)
     exported, alias = build_alias()
 
+    # The board's copper layer count selects the pcb_layout variant it is
+    # checked against (PCB_LAYERS). The committed board is always four layers.
+    global pl
+    layers = board.GetCopperLayerCount()
+    if os.path.abspath(board_path) == BOARD_PATH and layers != 4:
+        fail(f"committed board has {layers} copper layers, want 4")
+    if layers in (2, 4) and layers != pl.LAYERS:
+        os.environ["PCB_LAYERS"] = str(layers)
+        pl = importlib.reload(pl)
+
     # 1. pad nets == intent
     want = {}
     for name, pins in exported.items():
@@ -315,6 +359,8 @@ def main():
     # 2-3. rule areas + nothing inside them
     areas = {z.GetZoneName(): z for z in board.Zones() if z.GetIsRuleArea()}
     island_areas = ("U5-sensor", "U5-sensor-in1-east", "U5-sensor-in1-south")
+    if pl.LAYERS == 2:
+        island_areas = ("U5-sensor",)
     for needed in ("antenna", "east-bridge") + island_areas:
         if needed not in areas:
             fail(f"rule area '{needed}' missing")
@@ -366,7 +412,9 @@ def main():
                          f"({inter.Area()/1e12:.3f}mm^2)")
 
     # 3b. the island region is closed to pour on F.Cu, In2.Cu and B.Cu by the
-    #     U5-sensor area, and on In1.Cu everywhere but the BRIDGE_GND box
+    #     U5-sensor area, and on In1.Cu everywhere but the BRIDGE_GND box;
+    #     on two layers the U5-sensor area closes F.Cu and B.Cu and a B.Cu
+    #     track takes BRIDGE_GND's place
     def rect_poly(rect):
         chain = pcbnew.SHAPE_LINE_CHAIN()
         for x, y in ((rect[0], rect[1]), (rect[2], rect[1]),
@@ -378,9 +426,12 @@ def main():
         poly.AddOutline(chain)
         return poly
 
+    island_layers = (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+    if pl.LAYERS == 2:
+        island_layers = (pcbnew.F_Cu, pcbnew.B_Cu)
     if "U5-sensor" in areas:
         got = areas["U5-sensor"].GetLayerSet()
-        for layer in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
+        for layer in island_layers:
             if not got.Contains(layer):
                 fail("rule area U5-sensor does not cover "
                      f"{pcbnew.BOARD.GetStandardLayerName(layer)}")
@@ -392,6 +443,8 @@ def main():
         fail(f"BRIDGE_GND {pl.BRIDGE_GND} is not a box on the north bridge "
              "(west and north sides on ISLAND's, east side <= 41.0, south "
              "side <= 2.0)")
+    if pl.LAYERS == 2:
+        check_bridge_track_2l(board)
     in1_island = 0.0
     for zz in board.Zones():
         if zz.GetIsRuleArea() or not zz.IsFilled():
@@ -408,7 +461,7 @@ def main():
                  f"({stray.Area()/1e12:.3f}mm^2)")
         if zz.GetNetname() != "GND" and inside.Area() > 1e6:
             fail(f"In1.Cu fill on net {zz.GetNetname()} crosses the north bridge")
-    if in1_island < 1.0e12:  # the strip is about 3.6mm^2
+    if pl.LAYERS == 4 and in1_island < 1.0e12:  # the strip is about 3.6mm^2
         fail("In1.Cu GND does not cross the north bridge "
              f"({in1_island/1e12:.3f}mm^2 inside the island region)")
     for t in board.GetTracks():
@@ -608,9 +661,11 @@ def main():
             fail(f"J3 mouth (F.Fab max-y={max(fabmy):.3f}) does not reach the "
                  f"south edge (y={edge}); is the connector flipped mouth-north?")
 
-    # 10. four copper layers (F signal, In1 GND plane, In2 GND, B signal+GND)
-    if board.GetCopperLayerCount() != 4:
-        fail(f"board has {board.GetCopperLayerCount()} copper layers, want 4")
+    # 10. four copper layers (F signal, In1 GND plane, In2 GND, B signal+GND),
+    #     or two (F signal, B signal+GND) for the two-layer variant
+    if board.GetCopperLayerCount() != pl.LAYERS:
+        fail(f"board has {board.GetCopperLayerCount()} copper layers, "
+             f"want {pl.LAYERS}")
 
     # 11. courtyards: none but U1's in the antenna strip, none in a mounting
     #     hole's screw-head circle (the footprint's dia 4.4 Cmts.User marker)
