@@ -46,8 +46,19 @@ since that means un-harvested GUI edits; `make hand FORCE=1` discards them.
 
 ## 2. Route in the GUI
 
-- Targets: whatever the gate reports unrouted. Ignore GND ratsnest —
-  it waits for the M6 pour.
+- Targets: whatever the gate reports unrouted.
+- Layers: F.Cu carries parts and signals; In1.Cu is the solid GND plane;
+  In2.Cu is GND pour plus the EPD and I2C lanes planned in
+  `generator/pcb_layout.py`; B.Cu is GND pour plus short jumps. A GND pad
+  reaches the planes through its own via, which harvests as a `STITCH` via
+  (step 3.5).
+- Through vias only: `extract_tracks.py` refuses a blind, buried or micro
+  via. A signal via may differ from the 0.6/0.3 default; its size is
+  harvested with it.
+- `verify/via_rules.py` (run by `check_pcb.py`) bars vias in pads except
+  U1's GND centre pad, under the J3/SW1/SW2/L1/Y1 bodies, within 0.35mm of a
+  pad mask opening, and on or under the 32k crystal. Place vias with that in
+  mind.
 - Route the NE-gate cluster (`EPD_CS`/`EPD_DC`/`EPD_RST`/`EPD_BUSY`/
   `~EPD_VPP`) in one sitting: the five contend for the same gate, partial
   harvests there invalidate each other.
@@ -60,7 +71,8 @@ since that means un-harvested GUI edits; `make hand FORCE=1` discards them.
 ## 3. Harvest tracks/vias back into the generator
 
 Since M5 the whole board is hand-routed and `pcb_routes.py` is the copper
-source of truth — harvest wholesale:
+source of truth — harvest wholesale. Tracks on all four copper layers come
+back:
 
 ```bash
 python3 generator/extract_tracks.py out/hand/thermometer-c6.kicad_pcb --all \
@@ -117,7 +129,7 @@ hand_diff must exit 0 (fully mirrored) before step 5's gate.
 make check
 python3 verify/hand_diff.py            # exit 0 = every GUI edit mirrored
 python3 verify/drc_summary.py --gate   # REAL=0 required
-python3 verify/check_pcb.py            # trunk width, keep-out intersects
+python3 verify/check_pcb.py            # trunk width, keep-outs, via rules
 ```
 
 Unconnected items must be GND-only (the M6 pour owns GND). Beware stale
