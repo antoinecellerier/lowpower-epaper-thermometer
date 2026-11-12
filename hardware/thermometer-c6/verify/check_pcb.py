@@ -7,7 +7,8 @@ guarantee regardless of how pcb.py generated it:
  1. Every pad carries exactly the net circuit.py intends (via the exported
     netlist, same matching rules as verify/check_netlist.py).
  2. The antenna rule area exists and no copper item intersects it, on any
-    of the four layers, and no courtyard but U1's sits in it.
+    of the four layers, and no courtyard but U1's sits in it. The h1-corner
+    rule area exists and no pour reaches it on In1.Cu, In2.Cu or B.Cu.
  3. The sensor-island rule areas exist and no pour reaches the island, with
     one exception: In1.Cu's GND fill crosses the north bridge inside
     pcb_layout.BRIDGE_GND, the return path under the three F.Cu tracks, and
@@ -382,7 +383,9 @@ def main():
     island_areas = ("U5-sensor", "U5-sensor-in1-east", "U5-sensor-in1-south")
     if pl.LAYERS == 2:
         island_areas = ("U5-sensor",)
-    for needed in ("antenna", "east-bridge") + island_areas:
+    # pour-only keep-outs: tracks, vias and pads are legal inside
+    pour_only = ("h1-corner",)
+    for needed in ("antenna", "east-bridge") + island_areas + pour_only:
         if needed not in areas:
             fail(f"rule area '{needed}' missing")
     rects = {k["name"]: k["rect"] for k in pl.KEEPOUTS}
@@ -393,7 +396,7 @@ def main():
     # the island's own parts (sensor + its decoupling) sit inside by design
     sensor_pads_ok = {"U5", "C12", "C13"}
     track_forbidden = {k["name"]: k.get("tracks", True) for k in pl.KEEPOUTS}
-    for name in ("antenna", "east-bridge") + island_areas:
+    for name in ("antenna", "east-bridge") + island_areas + pour_only:
         if name not in areas or name not in rects:
             continue
         z, rect = areas[name], rects[name]
@@ -410,6 +413,8 @@ def main():
                     fail(f"track on net {t.GetNetname()} intersects the "
                          f"{name} keep-out")
         for fp in board.Footprints():
+            if name in pour_only:
+                break
             for pad in fp.Pads():
                 if name in island_areas and fp.GetReference() in sensor_pads_ok:
                     continue

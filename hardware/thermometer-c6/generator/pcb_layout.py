@@ -582,6 +582,14 @@ KEEPOUTS = [
     dict(name="antenna-margin", layers=ALL_CU,
          rect=(ANTENNA[2], ANTENNA[1], ANTENNA[2] + 1.7, ANTENNA[3]),
          tracks=True, vias=True, fills=False, pads=False),
+    # No plane copper beside the antenna's north end: the mounting-hole
+    # corner (H1's courtyard and the strip south of it down to the antenna
+    # keep-out) is clear on In1.Cu, In2.Cu and B.Cu. It ends 0.3mm west of
+    # SW1's west pads, whose GND via keeps its plane connection. Tracks and
+    # vias stay legal.
+    dict(name="h1-corner", layers=["In1.Cu", "In2.Cu", "B.Cu"],
+         rect=(0.0, 0.0, 4.9, ANTENNA[1]),
+         tracks=False, vias=False, fills=True, pads=False),
     # No copper POUR on the sensor island (Bosch thermal-fidelity guidance;
     # the slot does the rest): F.Cu, In2.Cu and B.Cu over all of ISLAND,
     # In1.Cu over ISLAND less BRIDGE_GND, the GND strip across the north
