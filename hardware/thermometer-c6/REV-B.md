@@ -1,32 +1,63 @@
 # Rev B candidates — proposal register
 
 Proposals for a rev B of thermometer-c6. **None is ordered**; rev A is the
-board in service. A row's observed cell is filled when a measurement lands,
-with a link to the logbook entry that holds it. The supporting research per
-item follows the table, as researched on the dates given.
+board in service. Rev B was scoped on 2026-11-12 and the scope table holds the
+decision per item. A candidate row's observed cell is filled when a measurement
+lands, with a link to the logbook entry that holds it. The supporting research
+per item follows the tables, as researched on the dates given.
+
+## Scope, decided 2026-11-12
+
+Goals: lower cost, a smaller board, and removal of parts rev A did not need.
+No spare parts are on hand, so no item may depend on a bench swap.
+
+| Item | Decision | Note |
+|---|---|---|
+| Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
+| Layer count | open | gate: 2-layer vs 4-layer quote on the same board |
+| Outline | free, minimise area | no fab saving; pursued only while it costs nothing |
+| Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
+| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay | rails are probed on component pads |
+| U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
+| GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
+| D2 | stays SS14 | the part the sleep floor was measured with |
+| D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
+| D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
+| C98192 caps | unchanged | the C440198 swap cannot be validated without spare parts |
+| C10/C11 | stay 20pF | rev A's stray capacitance does not transfer to new copper |
+| D3 | stays | firmware blinks it on an EPD fault |
+| Pin map | rev A by default | matrix-routable signals may swap to remove a crossing |
+| Antenna | module placed per the MINI-1 datasheet | to be looked up before placement |
+| Silkscreen | BOOT/RST sequences beside SW1/SW2 | see [key presses](#key-presses-on-silkscreen) |
+
+Five candidate rows below describe rev A copper that the re-layout replaces:
+board shrink, Q1 to H1, USB symmetry, sensor placement and GND under USB. A
+read-only pcbnew audit on 2026-11-12 disputed several of their figures. The
+disputed figures are noted in each section and were not re-proved.
+
+## Candidates
 
 | Candidate | Gate | Expected | Observed | Date |
 |---|---|---|---|---|
 | [Panel readback (SDO)](#panel-readback-sdo) | probe a T81 with `display_probe_readback()` behind `EPD_PROBE` | per-controller; no board change buys anything | UC8151 answers on the wiring as built (board 2, GDEY0213M21, 2026-08-05); SSD2677 untested; the LUT consequence is fixed in firmware | 2026-08-11 |
-| [Board shrink east, 48×35 → 47×35 or further](#board-shrink-east-4835--4735-or-further) | a placement pass that gives Q1 somewhere to go | no fab saving, 1680 → 1645mm² is the same JLC tier | H1's screw-head keepout would overlap Q1's courtyard by 0.806mm; study in `out/east-shave/` | — |
-| [Q1 to H1 screw-head keepout](#q1-to-h1-screw-head-keepout) | rev B placement pass | — | 0.105mm clearance on rev A | — |
-| [USB connector-segment symmetry](#usb-connector-segment-symmetry) | only if the path ever carries High Speed | 1.90mm of skew removed by swapping USBLC6 channels | +2.31mm (B-row mated) / +5.21mm (A-row) skew, irrelevant at 12 Mbps | — |
+| [Board shrink east, 48×35 → 47×35 or further](#board-shrink-east-4835--4735-or-further) | superseded by the re-layout, 2026-11-12 | no fab saving, 1680 → 1645mm² is the same JLC tier | H1's screw-head keepout would overlap Q1's courtyard by 0.806mm; study in `out/east-shave/` | — |
+| [Q1 to H1 screw-head keepout](#q1-to-h1-screw-head-keepout) | superseded by the re-layout, 2026-11-12 | — | 0.105mm clearance on rev A; disputed, about 0.67mm | — |
+| [USB connector-segment symmetry](#usb-connector-segment-symmetry) | taken in the re-layout, 2026-11-12 | 1.90mm of skew removed by swapping USBLC6 channels | +2.31mm (B-row mated) / +5.21mm (A-row) skew, irrelevant at 12 Mbps | — |
 | [Sensor placement against heat sources](#sensor-placement-against-heat-sources) | a clean equilibrium delta per mode, `BRINGUP.md` Phase 3 | close to a wash thermally (calculated, none measured) | unmeasured; board 1's 33.9°C vs 29.8°C is not evidence | — |
-| [GND reference under the USB path](#gnd-reference-under-the-usb-path) | — | acceptable at full speed | pour coverage 16.8% / 0.0% / 2.4% / 0.0% on the four USB nets vs 28%/40% board-wide | — |
-| [Key presses on silkscreen](#key-presses-on-silkscreen) | — | recovery obvious from the silk | — | — |
-| [POFV removal by re-route](#pofv-removal-by-re-route) | confirm POFV is a flat charge vs qty (quote at 5/10/20) | −€44.07/order, the single largest line | 81 vias in solderable pads, 26 hard-boxed | 2026-07-23 |
-| [Panel-lock BOM collapse](#panel-lock-bom-collapse) | panel choice final | −€3–9/order | no sag on the universal config under LUT 235, board 2 + T81 ([notes.md](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)) | 2026-08-11 |
-| [MBR0530 → B5819W diode swap](#mbr0530--b5819w-diode-swap) | feeder question resolved (`ORDERING.md` §3/§4); the saving assumes per-Extended-line feeder billing | −~€2.75/order | B5819W C8598 Basic tier, 621k stock, $0.029 | 2026-07-23 |
-| [C98192 → C440198 capacitor swap](#c98192--c440198-capacitor-swap) | booster re-validation against a bench board | −~€2.75/order, same feeder caveat as the diode swap | C440198 10µF 50V X5R 0805 Basic, 2.4M stock | 2026-07-23 |
-| [Production-copper trim](#production-copper-trim) | after the rev A first-article campaign | −~€1–6/order, mainly routing room | — | — |
+| [GND reference under the USB path](#gnd-reference-under-the-usb-path) | superseded by the re-layout, 2026-11-12 | acceptable at full speed | pour coverage 16.8% / 0.0% / 2.4% / 0.0% on the four USB nets vs 28%/40% board-wide | — |
+| [Key presses on silkscreen](#key-presses-on-silkscreen) | taken, 2026-11-12 | recovery obvious from the silk | — | — |
+| [POFV removal by re-route](#pofv-removal-by-re-route) | taken, 2026-11-12; the quote at 5/10/20 is still wanted | −€44.07/order, the single largest line | 81 vias in solderable pads, 26 hard-boxed | 2026-07-23 |
+| [Panel-lock BOM collapse](#panel-lock-bom-collapse) | taken with the copper deleted, 2026-11-12 | −€3–9/order | no sag on the universal config under LUT 235, board 2 + T81 ([notes.md](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)) | 2026-08-11 |
+| [MBR0530 → B5819W diode swap](#mbr0530--b5819w-diode-swap) | dropped 2026-11-12: feeders bill per line, Basic included | −~€2.75/order, withdrawn | B5819W C8598 Basic tier, 621k stock, $0.029 | 2026-07-23 |
+| [C98192 → C440198 capacitor swap](#c98192--c440198-capacitor-swap) | dropped 2026-11-12: no spare parts to validate, and no feeder saving | −~€2.75/order, withdrawn | C440198 10µF 50V X5R 0805 Basic, 2.4M stock | 2026-07-23 |
+| [Production-copper trim](#production-copper-trim) | taken, 2026-11-12: all bench copper except SW1/SW2 | −~€1–6/order, mainly routing room | — | — |
 | [Order quantity](#order-quantity) | none | qty 15–20 takes unit cost from ~€51 to ~€20–25 | ~€78/order fixed | 2026-07-22 |
-| [32k load caps](#32k-load-caps) | load-cap bench test on a retired board (`BRINGUP.md`) | re-centre the fleet's shared slow offset | three FC-135 rates all negative, 2026-08-23 ([clock-drift.md](../../docs/clock-drift.md#fc-135-first-record-bias-and-load-cap-hypothesis-2026-08-23)) | 2026-08-23 |
+| [32k load caps](#32k-load-caps) | not taken, 2026-11-12; load-cap bench test on a retired board (`BRINGUP.md`) | re-centre the fleet's shared slow offset | three FC-135 rates all negative, 2026-08-23 ([clock-drift.md](../../docs/clock-drift.md#fc-135-first-record-bias-and-load-cap-hypothesis-2026-08-23)) | 2026-08-23 |
+| [J1 to LDO series drop](#j1-to-ldo-series-drop) | a multimeter reading across the path under load | — | unmeasured | — |
 
-## Candidates
+## Research per candidate
 
-
-Deliberately NOT taken for rev A — each is real but none justifies a respin
-of a board that is otherwise order-ready.
+None of these was taken for rev A.
 
 ### Panel readback (SDO)
 
@@ -55,12 +86,24 @@ re-centring both east corner arcs — the FR4 ring survives at 1.100mm, but H1's
 placement pass that gives Q1 somewhere to go. Study, scripts and renders:
 `out/east-shave/`.
 
+Superseded by the re-layout. Disputed 2026-11-12, not re-proved: C24 at (45.6,
+27.3) has pads reaching x46.325, so copper does exist east of x46.0. The ⌀4.993
+figure is the bounding box of H1's courtyard circle, and the footprint's M2
+head marker is ⌀4.4. The 0.806mm overlap is measured to the bounding box of
+Q1's courtyard; against the courtyard outline the audit read about 0.04mm.
+
 ### Q1 to H1 screw-head keepout
 
 Q1 clears H1's ⌀4.993 screw-head keepout by only 0.105mm on the
 current board (nearest Q1 courtyard corner (43.345, 3.062) is 2.602mm from
 H1's centre). Independent of any shrink; worth a deliberate look in a rev B
 placement pass.
+
+Superseded by the re-layout. Disputed 2026-11-12, not re-proved: (43.345,
+3.062) is a corner of the courtyard's bounding box. The audit read the nearest
+point of the courtyard outline at (43.295, 4.142), 3.170mm from H1's centre,
+which is about 0.67mm clear of the same keepout. Nothing in `verify/` checks a
+courtyard against a mounting-hole keepout, so rev B adds that check.
 
 ### USB connector-segment symmetry
 
@@ -73,6 +116,8 @@ channel carries which polarity. Irrelevant at the C6's 12 Mbps full speed (~31ps
 against an 83,333ps bit period, 4–20ns edges); it would start to matter only if
 this path ever carried High Speed.
 
+Superseded by the re-layout, which takes the channel swap for free.
+
 ### Sensor placement against heat sources
 
 Edge-to-edge courtyard gaps:
@@ -82,6 +127,10 @@ Edge-to-edge courtyard gaps:
 | U1 ESP32-C6 module | 2.25mm | 4.25mm |
 | U2 RT9080 LDO | 4.90mm | 3.00mm |
 | U4 MCP73831 charger | 36.8mm | 38.0mm |
+
+Disputed 2026-11-12, not re-proved: the audit read U5 → U1 at about 0.46mm,
+not 2.25mm, which agrees with the 0.45mm of headroom quoted further down. The
+other five cells agreed within 0.25mm.
 
 Populating U6 instead of U5 gains 2.0mm from the module and gives back 1.9mm
 to the LDO, so as a thermal move it is close to a wash — the obvious "put the
@@ -98,7 +147,7 @@ arithmetic (all figures below are calculated, none measured):
 - **Deployed on battery**: the CPU is awake ~1s per wake, so ~100mW while
   awake time-averages to single-digit mW, and the LDO is sub-mW. Nothing here
   needs fixing — this is the mode the device actually lives in.
-- **Parked on USB** (the new service window, `docs` in `BRINGUP.md` Phase 3):
+- **Parked on USB** (the service window, `BRINGUP.md` Phase 3):
   the CPU is continuously awake, ~100mW at 2.25mm, plus ~50mW at the LDO
   (1.7V drop at ~30mA) 3–5mm away. This is the mode where local placement
   would actually pay, and it is a bench mode, not a deployment one.
@@ -111,6 +160,11 @@ evidence: it mixes bench sun, USB self-heat and the operator's fingers on the
 board (it decayed afterwards). Get a clean equilibrium delta per mode before
 anyone moves a footprint — `BRINGUP.md` Phase 3.
 
+One figure with an ambient reading exists, and it is not an equilibrium delta:
+board 2 read 32.57°C against about 26°C ambient on USB with the pack charging,
+2026-08-11 (`../../docs/notes.md`). Rev B places U4 and U2 at the far end of
+the outline from U5 and isolates the sensor with a slot or a copper neck.
+
 If placement is revisited, the target is a site far from **both** U1 and U2 —
 the south/south-west edge — not U6's slot. Note a literal U5/U6 coordinate
 swap is infeasible anyway: U6's courtyard is 3.5mm square against U5's 2.2mm,
@@ -118,10 +172,13 @@ and the northern slot has 0.45mm of headroom with the antenna keep-out and C12
 boxing it in, so it wants a re-flow of the sensor picket (U5/U6 +
 C12/C13/C26/C27), which is also what would let both move away from the LDO.
 Rev A can still bound the U1-proximity term on its own: the sites are
-populate-exactly-one and the driver reads the chip ID (0x50/0x51), so building
-one of boards 2–4 with U6 gives an A/B on the same rig (confounded by the
-different package and die-to-pad path). Needs a BMP585 (C18184976) in the next
-order.
+populate-exactly-one and the driver reads the chip ID (0x50/0x51), so a board
+built with U6 gives an A/B on the same rig (confounded by the different package
+and die-to-pad path). Boards 1–4 were factory-assembled with U5, so only bare
+board 5 can take U6. Two vias and a trace run under the U6 land
+(`REVIEW-KICAD-HAPPY.md`, deferred row), which Bosch's guidance forbids. Needs
+a BMP585 (C18184976). Rev B deletes the U6 site, so this A/B is a rev A
+exercise only.
 
 ### GND reference under the USB path
 
@@ -131,6 +188,10 @@ in the dense x18–27, y6.7–15 window. The long D+ vertical crosses six foreig
 nets on B.Cu in 4.9mm and the two western signal vias have no GND stitch within
 4mm. Acceptable at full speed and the EPD boost switching nodes are not among
 the crossings, but it is the condition the path runs in.
+
+Superseded by the re-layout. Rev B reports pour coverage under the USB and
+booster nets against these figures, and the layer-count gate exists largely
+because of them.
 
 ### Key presses on silkscreen
 
@@ -147,6 +208,16 @@ pF across one crystal leg on a retired board, re-measure the rate) is a
 is in
 [clock-drift.md](../../docs/clock-drift.md#fc-135-first-record-bias-and-load-cap-hypothesis-2026-08-23).
 The trim is conditional on that test confirming the slope.
+
+Not taken for rev B. The test needs capacitors that are not on hand, and the
+offset depends on rev A's stray capacitance, which new copper changes. C10/C11
+stay 20pF and the rates are re-measured on rev B before any trim.
+
+### J1 to LDO series drop
+
+Unmeasured. The open-items table in `../../docs/notes.md` files it as the
+reason the BOD edge moved 270 mV. The logbook holds any rev B part change on
+this path until the drop is measured. Filed 2026-11-12.
 
 ## Cost reduction (researched 2026-07-22)
 
@@ -176,12 +247,13 @@ copper-jumper pads) — via-in-pad is the board's core 2-layer escape
 strategy.
 ~50 have a legal dog-bone spot against today's copper (FPC-east fanout
 column, central EPD-driver discretes, all GND stitches); **26 are
-hard-boxed** with no clear spot within 1mm — dominated by 12 ESP32-C6 QFN
-pins (0.4mm pads narrower than the 0.6mm via), the 32k crystal pair, the
+hard-boxed** with no clear spot within 1mm — dominated by 12 ESP32-C6 module
+pads (0.4mm pads narrower than the 0.6mm via; U1 is the MINI-1 module, not a
+QFN, and 16 of its pads carry a via per the 2026-11-12 audit), the 32k crystal pair, the
 sensor pins, and the USB-C VBUS/CC joints. J4 (0.5mm FPC) and U5 (LGA)
 are already via-in-pad-free, so nothing is geometrically impossible.
 Opportunity cost: days — grow the outline (free up to JLC's 100×100mm
-tier), re-place the west/QFN cluster, re-route essentially from scratch,
+tier), re-place the west/module cluster, re-route essentially from scratch,
 full-severity DRC again, and a fresh first-article risk. Best bundled
 with the Q1/H1 placement pass above and the production-copper trim below
 (the freed bench-pad corridors are exactly where the dog-bones must go).
@@ -200,7 +272,7 @@ copper-only and can stay. Opportunity cost: the board loses the
 GDEH0576T81-datasheet booster option (47µH + 2.2Ω RESE) and the 3Ω SSD16xx leg —
 fine iff the panel choice is final; the copper jumpers keep a hand-solder escape
 hatch. **The evidence this was waiting on landed 2026-08-11: no sag.** PREVGH
-(C5) +20.031 V and PREVGL (C11) −19.380 V, means repeating to 20 mV and 73 mV
++20.031 V and PREVGL −19.380 V, means repeating to 20 mV and 73 mV
 across refreshes, both flat for the whole ~3.03 s drive of the **LUT 235
 waveform** — the heaviest the T81 can be given — on the factory JP2/JP5 bridges
 with nothing reworked. A pump short of the load would decay across that window;
@@ -208,6 +280,11 @@ neither rail does. With GDEM0154I61, GDEY0213M21 and now the T81 all working on
 the universal config, the datasheet pair is margin nothing has needed. Numbers
 and the two limits (measured ahead of the panel's internal regulation; 10 Hz
 sees nothing under ~100 ms) in `../../docs/notes.md`.
+
+The logbook entry labels the probed pads C5 and C11. Those are DESPI-C02
+designators. On rev A, PREVGH and PREVGL sit on C17 and C18 (TP6 and TP7), C5
+is the VBUS capacitor and C11 a 32k load capacitor. Which pad was probed is not
+recorded.
 
 ### MBR0530 → B5819W diode swap
 
@@ -222,13 +299,19 @@ Standard-PCBA policy ($1.50 × every unique line, Basic included) the
 swap is feeder-neutral and saves only pennies of part cost. Resolve the
 feeder question (ORDERING.md §3/§4) before counting this saving.
 
+Resolved 2026-11-12: the documented policy is the one that billed rev A
+([feeder billing](#feeder-billing-resolved-2026-11-12)). The swap is
+feeder-neutral and is dropped.
+
 ### C98192 → C440198 capacitor swap
 
 C98192 (4.7µF/50V, 9 placements, one Extended line) → C440198 is a
 candidate Basic swap: −~€2.75/order, with the same feeder caveat as the diode
 swap. There is no Basic 4.7µF ≥50V 0805 (verified 2026-07-23; the only Basic 4.7µF
 0805 is 25V), but **C440198 10µF 50V X5R 0805 is Basic** with 2.4M stock.
-Doubling the pump/reservoir caps (C16–C24) and the VBUS-side C5/C6 needs booster
+The nine placements are C5 (VBUS), C6 (VBAT) and the booster's C16–C20, C23
+and C24, per `bom/thermometer-c6-bom.csv`; C21 and C22 are 1µF parts and not in
+the swap. Doubling them needs booster
 re-validation (startup surge, pump timing) — try only with a bench board to
 compare against, and mind X5R DC-bias derating at the ~22V rails is similar for
 both parts.
@@ -240,12 +323,14 @@ all TPs, R9, U6), so they cost nothing at assembly. What a production variant
 can still cut: SW1/SW2 → tweezer-shortable pads (keeps the unbrick path —
 USB-Serial-JTAG download works but the device deep-sleeps ~99% of the time, so a
 physical BOOT-at-power-on path is worth keeping in some form) and D3 (status is
-the EPD's job). Keep D1: CHG_STAT reaches no GPIO, so it is the only charge
-indication. The real value is deleting TP/J5/J2/U6 copper in the same pass — TP7
-alone pinches the B.Cu channel south of the booster to a 0.30mm slot, and the
-bench pads impose 2.1mm HV keepout walls — which is exactly the room the POFV
-dog-bones need. Opportunity cost: the PPK2 bench procedures above stop working
-on that variant; only strip after the rev-A first-article campaign is done.
+the EPD's job). D3 stays on rev B: firmware blinks it on an EPD fault
+(`src/Thermometer.cpp`), the one state the panel cannot report. Keep D1:
+CHG_STAT reaches no GPIO, so it is the only charge indication. The real value is
+deleting TP/J5/J2/U6 copper in the same pass — TP7 alone pinches the B.Cu
+channel south of the booster to a 0.30mm slot, and the bench pads impose 2.1mm
+HV keepout walls — which is exactly the room the POFV dog-bones need.
+Opportunity cost: the PPK2 bench procedures in `README.md` stop working on that
+variant; only strip after the rev-A first-article campaign is done.
 
 ### Order quantity
 
@@ -286,4 +371,25 @@ Ruled out, with reasons (don't re-research):
 
 Net: cheap wins (panel lock + diode swap + production trim) ≈ €15–25/order
 with rev-A-class effort; the POFV rev B adds ~€44/order more but is a real
-re-layout; quantity halves unit cost on its own.
+re-layout; quantity halves unit cost on its own. The diode swap's share of that
+figure is withdrawn, see below.
+
+### Feeder billing, resolved 2026-11-12
+
+Rev A was billed one feeder per unique part line, Basic included. Deleting or
+merging a BOM line saves about €1.34 per order ($1.53 at the quote's rate,
+derived). Moving a line from Extended to
+Basic saves only part cost.
+
+| Model | Lines × rate | Implied USD/EUR against €46.75 |
+|---|---|---|
+| Standard PCBA, every line | 35 × $1.53 | **1.1455** |
+| Economic PCBA, Extended only | 17 × $3.07 | 1.1164 |
+| Setup fee, for reference | $25.56 against €22.32 | 1.1452 |
+| Stencil, for reference | $8.21 against €7.17 | 1.1450 |
+
+Source: USD rates from jlcpcb.com/help/article/pcb-assembly-price, last updated
+2026-10-22, read 2026-11-12. EUR figures and the 35 billed parts from the
+2026-07-20 quote in `ORDERING.md` §8. The check assumes the USD rates did not
+change between the quote and the page. The page gives the fee as "Per system"
+and does not define the unit; per unique line is the reading the quote fits.
