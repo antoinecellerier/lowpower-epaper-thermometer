@@ -243,8 +243,10 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # (boxed in by pins 24/25 and the lane), C20.2 (inside the EPD diagonal),
 # C18.2 (between the I2C climb and the slot), C29.2 (its one spot is where
 # VDIV_EN leaves pin 6), R13.2 (where GDR and RESE reach J4), U3.2 (the USB
-# pair passes south of it) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2,
-# which reach the board only across the north bridge.
+# pair passes south of it), U2.2 (the spots under and south of the LDO are
+# the two paths for the VIN-EN join and LED_STATUS) and the island pads
+# U5.3/U5.8/U5.9/C12.2/C13.2, which reach the board only across the north
+# bridge.
 TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),  # U1.36
     ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.35, 10.15), (7.75, 9.75)]),  # U1.37
@@ -298,7 +300,6 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(24.475, 13.7), (25.525, 13.7)]),  # C1.2
     ('GND', 'F.Cu', 0.3, [(24.15, 11.8), (25.3, 11.8)]),  # C2.2
     ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (24.0, 9.825)]),  # C14.2
-    ('GND', 'F.Cu', 0.3, [(19.55, 12.3375), (19.55, 11.04)]),  # U2.2
     ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.98, 16.9)]),  # C11.2
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (21.98, 20.2)]),  # C10.2
     ('GND', 'F.Cu', 0.3, [(34.75, 11.6), (34.75, 10.25)]),  # C19.2
@@ -306,6 +307,10 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(28.35, 1.2), (29.55, 1.2)]),  # D5.1
     ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.7, 13.75)]),  # J4.8
     ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (39.7, 18.25)]),  # J4.17
+    # sensor island, joined on the island only
+    ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
+    ('GND', 'F.Cu', 0.2, [(42.3625, 3.43), (43.5, 3.43)]),  # U5.8 - C12.2
+    ('GND', 'F.Cu', 0.2, [(42.08, 5.1), (42.08, 4.6), (42.36, 4.32), (42.36, 3.5)]),  # C13.2 - U5.8
 ]
 VIAS = []
 STITCH = [
@@ -353,7 +358,6 @@ STITCH = [
     (25.525, 13.7),
     (25.3, 11.8),
     (24.0, 9.825),
-    (19.55, 11.04),
     (21.98, 16.9),
     (21.98, 20.2),
     (34.75, 10.25),
