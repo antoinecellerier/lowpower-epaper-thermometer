@@ -365,8 +365,9 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # the In1/In2/B.Cu planes through a STITCH via, joined to it by a short F.Cu
 # stub on the pad's outer side where via_rules.py allows one. Pads 1mm or less
 # apart may share a via; no decoupling or booster capacitor shares one with
-# the booster, the charger or the USB shell. U1's GND centre pad carries one
-# via per segment. U1's west column (36..48) cannot take a via on its outer,
+# the booster, the charger or the USB shell. U1's GND centre pad is nine
+# segments: the four corner segments and the middle one carry a via, and a
+# 0.5mm F.Cu grid through the nine centres joins the rest to them. U1's west column (36..48) cannot take a via on its outer,
 # antenna side: its stubs start at x6.7, east of the antenna-margin keep-out,
 # and pair up on vias at x7.75 under the module. J3's GND pads tie to the
 # shell legs, which are plated through-holes. No GND via sits on the EPD
@@ -404,6 +405,13 @@ TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 20.1), (6.7, 18.95)]),  # U1.53
     ('GND', 'F.Cu', 0.25, [(7.35, 20.05), (7.35, 19.35), (7.75, 18.95)]),  # U1.1
     ('GND', 'F.Cu', 0.25, [(8.15, 20.05), (8.15, 19.35), (7.75, 18.95)]),  # U1.2
+    # U1.49: the nine centre-pad segments, three rows and three columns
+    ('GND', 'F.Cu', 0.5, [(9.375, 12.175), (11.35, 12.175), (13.325, 12.175)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 14.15), (11.35, 14.15), (13.325, 14.15)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 16.125), (11.35, 16.125), (13.325, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 12.175), (9.375, 14.15), (9.375, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(11.35, 12.175), (11.35, 14.15), (11.35, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(13.325, 12.175), (13.325, 14.15), (13.325, 16.125)]),
     ('GND', 'F.Cu', 0.25, [(16.25, 17.35), (15.2, 17.35)]),  # U1.14
     ('GND', 'F.Cu', 0.25, [(15.35, 20.05), (15.2, 20.05), (15.2, 19.0)]),  # U1.11
     ('GND', 'F.Cu', 0.25, [(16.3, 20.1), (15.2, 19.0)]),  # U1.52
@@ -469,13 +477,9 @@ TRACKS = [
 VIAS = []
 STITCH = [
     (9.375, 12.175),
-    (9.375, 14.15),
     (9.375, 16.125),
-    (11.35, 12.175),
     (11.35, 14.15),
-    (11.35, 16.125),
     (13.325, 12.175),
-    (13.325, 14.15),
     (13.325, 16.125),
     (7.75, 9.75),
     (7.75, 11.35),
