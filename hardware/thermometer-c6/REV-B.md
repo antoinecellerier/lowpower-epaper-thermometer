@@ -14,7 +14,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | open | 4-layer is €15.69 over 2-layer at qty 10, see [quotes](#bare-pcb-quotes-2026-11-12) |
+| Layer count | 4 layers, if the order can stay under €150 | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
 | Outline | free, minimise area | no fab saving; pursued only while it costs nothing |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay | rails are probed on component pads |
@@ -294,6 +294,39 @@ Open:
 - 4-layer at qty 5 and qty 20;
 - whether "Not Specified" via plating is accepted on 4 layers;
 - what JLC does with a 4-layer via that sits closer than 0.35mm to a pad.
+
+## Order estimate against the €150 threshold, 2026-11-12
+
+Estimate, not a quote: neither layer count fits under €150 at 4 assembled
+boards before a coupon. Assembly overhead decides it, not the layer count.
+
+Basis: the 2026-07-20 itemised quote (`ORDERING.md` §8) for the assembly lines,
+with feeders rescaled to 32 parts at €1.336, and today's bare-PCB quotes. The
+4-layer qty 5 price is taken as the qty 10 price. Components are held at the
+rev A €49.62; the three deleted parts are worth cents. The rev B rows include
+the €2.58 depanel line, which the rev A quote total left out.
+
+| Build, 5 PCBs | PCB | Assembly + depanel | Total |
+|---|---|---|---|
+| Rev A as quoted, 4 assembled, without depanel | 64.49 | 140.46 | 204.94 |
+| 2-layer tented, 4 assembled | 19.08 | 139.04 | 158 |
+| 4-layer white, 4 assembled | 36.12 | 139.04 | **175** |
+| 4-layer white, 3 assembled | 36.12 | 123.77 | 160 |
+| 4-layer white, 2 assembled | 36.12 | 108.50 | 145 |
+
+Each assembled board carries about €12.41 of components and €2.87 of X-ray.
+Levers on a 4-layer order, each an estimate: green mask −€4.50, no
+electroless-plating line −€3.09 if the form accepts it, no confirm fees −€1.30.
+Rev A used a €17.46 coupon, and the quote form showed €27 and €18 coupons on
+2026-11-12 with their conditions unread.
+
+Open:
+- whether JLC measures the threshold before or after a coupon, and in which
+  currency: `ORDERING.md` records the cheap shipping line as capped at $150
+  and the import rule at €150;
+- whether JLC collects VAT at checkout under the threshold. `ORDERING.md` says
+  so of LCSC and DigiKey, not of JLC;
+- a real 4-layer quote at qty 5 with the assembly dialog.
 
 ## Cost reduction (researched 2026-07-22)
 
