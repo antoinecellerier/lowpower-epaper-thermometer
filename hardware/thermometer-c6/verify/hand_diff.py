@@ -442,7 +442,8 @@ def check_signal_copper(board, padctr, routes, alias, rep):
             continue
         brd_by_net.setdefault(net, set()).add((layer, w, pts))
 
-    # vias: position and (dia, drill); VIAS entries without a size are
+    # vias: position to 0.1 um (a 3-decimal round splits a x.xxx5 coordinate
+    # two ways) and (dia, drill); VIAS entries without a size are
     # DEFAULT_VIA, as pcb.py renders them
     dflt = (round(pl.DEFAULT_VIA["diameter"], 3), round(pl.DEFAULT_VIA["drill"], 3))
     auth_via, brd_via = {}, {}
@@ -450,7 +451,7 @@ def check_signal_copper(board, padctr, routes, alias, rep):
         net = alias.get(entry[0], entry[0])
         size = tuple(round(v, 3) for v in entry[3:5]) if len(entry) > 3 else dflt
         auth_via.setdefault(net, set()).add(
-            (round(entry[1], 3), round(entry[2], 3)) + size)
+            (round(entry[1], 4), round(entry[2], 4)) + size)
     lines = []
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA" and t.GetNetname() not in ("GND", ""):
@@ -459,7 +460,7 @@ def check_signal_copper(board, padctr, routes, alias, rep):
                 lines.append(f"{t.GetNetname()}: via at ({fmt3(x)}, {fmt3(y)}) is "
                              f"not a through via (extract_tracks refuses it)")
             brd_via.setdefault(t.GetNetname(), set()).add(
-                (round(x, 3), round(y, 3), round(t.GetWidth(pcbnew.F_Cu) / 1e6, 3),
+                (round(x, 4), round(y, 4), round(t.GetWidth(pcbnew.F_Cu) / 1e6, 3),
                  round(t.GetDrillValue() / 1e6, 3)))
 
     for net in sorted(set(auth_by_net) | set(brd_by_net) | set(auth_via) | set(brd_via)):
