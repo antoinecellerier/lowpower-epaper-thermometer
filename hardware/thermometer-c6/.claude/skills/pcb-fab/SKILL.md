@@ -32,6 +32,8 @@ Then: gerbers + drill → `generator/fab_cpl.py` (CPL + rotation checklist) → 
 copy → zip → `verify/check_fab.py`, which re-derives the same verdict
 independently from the shipped bundle.
 
+Quote-only zips, unstamped and ungated: `make gerbers4` (`out/4layer/`) and `make gerbers2` for the 2-layer pricing variant (`PCB_LAYERS=2`; `make pcb2`/`drc2`, `out/2layer/`).
+
 ## The gate is stricter than `make drc`
 
 `--gate-fab` passes **iff REAL=0 AND DEFERRED=0**. Every remaining violation must

@@ -11,7 +11,8 @@ FAB_STAMP = $(GITHASH) $(TODAY)
 REV       = $(shell python3 -c 'import sys; sys.path.insert(0,"generator"); import circuit; print(circuit.REV)')
 FABPCB   := $(FAB)/board/$(PCB)
 
-.PHONY: all gen erc netlist check invariants pdf svg fab clean pcb route route-pf freeroute drc pcb-img hand
+.PHONY: all gen erc netlist check invariants pdf svg fab clean pcb route route-pf freeroute drc pcb-img hand \
+	pcb2 drc2 gerbers2 gerbers4
 
 all: check pdf
 
@@ -114,6 +115,53 @@ fab: check
 	cd $(FAB)/gerbers && python3 -m zipfile -c ../thermometer-c6-gerbers-$(GITHASH)-$(TODAY).zip *
 	PYTHONDONTWRITEBYTECODE=1 python3 verify/check_fab.py $(FAB) --stamp "$(FAB_STAMP)"
 	@echo "FAB EXPORT OK: $(FAB) (stamp: rev $(REV) $(FAB_STAMP))"
+
+# Quote bundles: gerbers + drill for the 4-layer board and the 2-layer pricing
+# variant, zipped for a fab quote form. Same export flags as `fab`, unstamped
+# and ungated: for pricing only, never for an order (`make fab` is the order).
+# The 2-layer variant (PCB_LAYERS=2, pcb_layout.LAYERS) renders into out/2layer/
+# and never touches the committed board.
+L2       := $(OUT)/2layer
+L2PCB    := $(L2)/$(PCB)
+L4       := $(OUT)/4layer
+GBR_2L   := Edge.Cuts,F.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste
+GBR_4L   := Edge.Cuts,F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste
+
+# $(call gerbers,LAYERS,BOARD,DIR,ZIP): export into DIR/gerbers/, zip as ZIP
+define gerbers
+	rm -rf $(3)/gerbers $(4)
+	mkdir -p $(3)/gerbers
+	kicad-cli pcb export gerbers --layers $(1) \
+	  --subtract-soldermask --check-zones -o $(3)/gerbers/ $(2)
+	kicad-cli pcb export drill --format excellon --excellon-units mm \
+	  --excellon-zeros-format decimal --excellon-oval-format alternate \
+	  --drill-origin absolute --generate-map --map-format gerberx2 \
+	  -o $(3)/gerbers/ $(2)
+	cd $(3)/gerbers && python3 -m zipfile -c $(abspath $(4)) *
+	@echo "GERBERS: $(4)"
+endef
+
+# The project file carries the board's design rules and DRC severities; a
+# PCB_OUT_DIR render does not write one, so the variant gets a copy.
+pcb2: netlist
+	mkdir -p $(L2)
+	cp thermometer-c6.kicad_pro $(L2)/
+	PYTHONDONTWRITEBYTECODE=1 PCB_LAYERS=2 PCB_OUT_DIR=$(L2) python3 generator/pcb.py
+	cp $(SCH) $(L2)/
+
+drc2: pcb2 | $(OUT)
+	kicad-cli pcb drc --severity-all --exit-code-violations --schematic-parity --refill-zones \
+		--format json -o $(OUT)/drc2.json $(L2PCB) \
+		|| (python3 -c "import json;d=json.load(open('$(OUT)/drc2.json'));\
+[print(v['severity'],v['type'],'-',v['description'],[i.get('description') for i in v.get('items',[])]) \
+for k in ('violations','unconnected_items','schematic_parity') for v in d.get(k,[])]" | head -80; exit 1)
+	@echo "DRC2: clean"
+
+gerbers2: pcb2
+	$(call gerbers,$(GBR_2L),$(L2PCB),$(L2),$(L2)/thermometer-c6-2layer-gerbers.zip)
+
+gerbers4: pcb
+	$(call gerbers,$(GBR_4L),$(PCB),$(L4),$(L4)/thermometer-c6-4layer-gerbers.zip)
 
 # GUI hand-routing copy (HAND-ROUTING.md step 1). Run `make pcb` first.
 #

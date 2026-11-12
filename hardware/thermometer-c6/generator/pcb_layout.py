@@ -47,7 +47,17 @@ Rev B floorplan (45x32, 4 layers, every part on the top side):
   9 VBUS_SENSE, 10 IO5, 11 GND.
 """
 
+import os as _os
+
 from circuit import REV  # board revision letter; single source of truth
+
+# Copper layer count. 4 (default) is the board; PCB_LAYERS=2 renders the
+# two-layer pricing variant: F.Cu and B.Cu only, no inner zones or inner rule
+# areas, plus the variant-only copper TRACKS_2L / STITCH_2L at the end of this
+# file. Placement, outline and F.Cu/B.Cu signal copper are the same in both.
+LAYERS = int(_os.environ.get("PCB_LAYERS", "4"))
+if LAYERS not in (2, 4):
+    raise SystemExit(f"pcb_layout: PCB_LAYERS={LAYERS}, want 2 or 4")
 
 # corner_r rounds all four corners with arcs centred on each corner's
 # (corner_r, corner_r) inset point. H1 (NW) and H2 (SE) sit exactly on two of
@@ -520,6 +530,9 @@ COPPER_ZONES = [
 ]
 
 ALL_CU = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
+if LAYERS == 2:
+    ALL_CU = ["F.Cu", "B.Cu"]
+    COPPER_ZONES = [z for z in COPPER_ZONES if z[1] in ALL_CU]
 KEEPOUTS = [
     # marker area (no restrictions): HV clearance relaxes to 0.18mm here so
     # the 0.5mm-pitch FPC escape routing is legal (see pcb.py .kicad_dru)
@@ -555,6 +568,11 @@ KEEPOUTS = [
     dict(name="east-bridge", layers=ALL_CU, rect=EAST_BRIDGE,
          tracks=True, vias=True, fills=True, pads=True),
 ]
+if LAYERS == 2:
+    # no inner layers: the In1.Cu island areas go, the rest keep their outer
+    # layers
+    KEEPOUTS = [dict(k, layers=[l for l in k["layers"] if l in ALL_CU])
+                for k in KEEPOUTS if set(k["layers"]) & set(ALL_CU)]
 
 # Reference-designator overrides for the refs kept on F.SilkS (J1/U5 per
 # add_footprints' KEEP_SILK_REFS). Tuple is (x, y, size_mm, angle_deg),
@@ -687,7 +705,6 @@ SILK_SHAPES = [
 # board's copper once a GUI routing pass is harvested (HAND_ROUTED sentinel:
 # harvested verbatim, no dogleg expansion in pcb.py; route.py refuses to
 # overwrite it). Hand-tweaks there are fine (same data format).
-import os as _os
 HAND_ROUTED = False
 if not _os.environ.get("PCB_NO_ROUTES"):
     try:

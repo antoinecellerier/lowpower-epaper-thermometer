@@ -62,8 +62,9 @@ LAYER = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu, "In2.Cu": pcbnew.In2_Cu,
          "F.SilkS": pcbnew.F_SilkS, "B.SilkS": pcbnew.B_SilkS}
 
 # F.Cu signal + parts / In1.Cu solid GND / In2.Cu GND, overflow tracks only /
-# B.Cu second signal layer + GND pour (pcb_layout.COPPER_ZONES)
-COPPER_LAYERS = 4
+# B.Cu second signal layer + GND pour (pcb_layout.COPPER_ZONES); PCB_LAYERS=2
+# drops the two inner layers (pcb_layout.LAYERS)
+COPPER_LAYERS = pl.LAYERS
 
 # Nets that see the EPD booster's +/-20V-class rails -> 0.3mm clearance rule
 HV_NETS = ["EPD_PREVGH", "EPD_PREVGL", "~EPD_VGH", "~EPD_VGL",
@@ -631,6 +632,16 @@ STACKUP = [
     ("dielectric 3", "prepreg", 0.2104, "7628", 4.4),
     ("B.Cu", "copper", 0.035, None, None),
 ]
+# Two-layer variant (PCB_LAYERS=2): 1oz copper both sides on one FR4 core,
+# 1.6mm board. The core thickness is the remainder of 1.6mm, and Dk 4.5 is a
+# generic FR4 figure; neither is a JLC figure.
+STACKUP_2L = [
+    ("F.Cu", "copper", 0.035, None, None),
+    ("dielectric 1", "core", 1.53, "FR4", 4.5),
+    ("B.Cu", "copper", 0.035, None, None),
+]
+if COPPER_LAYERS == 2:
+    STACKUP = STACKUP_2L
 
 
 def stackup_sexpr():
