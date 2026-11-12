@@ -30,7 +30,7 @@ C25744 10k stocks in and out — in stock 2026-07-20; fallback YAGEO C60490.
 #
 # Bump only when cutting a respin, and never retroactively: the silk stamp is
 # physically on boards already built, and archive/order-*/ describes them.
-REV = "A"
+REV = "B"
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"
 R0805 = "Resistor_SMD:R_0805_2012Metric"
@@ -39,27 +39,14 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
-TP = "TestPoint:TestPoint_Pad_D1.5mm"
 
 COMPONENTS = [
-    # ---- A: Battery input + PPK2 measurement break ----
+    # ---- A: Battery input ----
     dict(ref="J1", lib_id="Connector_Generic:Conn_01x02", value="JST-PH-2 BAT",
          footprint="Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
-         lcsc="C295747", zone="A: Battery + PPK2 break"),
+         lcsc="C295747", zone="A: Battery input"),
     dict(ref="Q6", lib_id="Transistor_FET:AO3401A", value="AO3401A", footprint=SOT23,
-         lcsc="C15127", zone="A: Battery + PPK2 break"),  # reverse-battery protect
-    dict(ref="JP1", lib_id="Jumper:SolderJumper_2_Bridged", value="MEAS",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm",
-         lcsc="", zone="A: Battery + PPK2 break"),
-    dict(ref="J2", lib_id="Connector_Generic:Conn_01x02", value="MEAS_HDR",
-         footprint="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-         lcsc="", dnp=True, zone="A: Battery + PPK2 break"),
-    dict(ref="TP1", lib_id="Connector:TestPoint", value="VBAT", footprint=TP,
-         lcsc="", zone="A: Battery + PPK2 break"),
-    dict(ref="TP2", lib_id="Connector:TestPoint", value="GND", footprint=TP,
-         lcsc="", zone="A: Battery + PPK2 break"),
-    dict(ref="TP3", lib_id="Connector:TestPoint", value="GND", footprint=TP,
-         lcsc="", zone="A: Battery + PPK2 break"),
+         lcsc="C15127", zone="A: Battery input"),  # reverse-battery protect
 
     # ---- B: LDO ----
     dict(ref="U2", lib_id="local:RT9080-33", value="RT9080-33GJ5",
@@ -73,8 +60,6 @@ COMPONENTS = [
          lcsc="C19702", zone="B: 3V3 LDO"),
     dict(ref="C4", lib_id="Device:C", value="100nF", footprint=C0402,
          lcsc="C1525", zone="B: 3V3 LDO"),
-    dict(ref="TP4", lib_id="Connector:TestPoint", value="3V3", footprint=TP,
-         lcsc="", zone="B: 3V3 LDO"),
 
     # ---- C: USB-C + charger + load sharing ----
     dict(ref="J3", lib_id="Connector:USB_C_Receptacle_USB2.0_16P", value="USB-C",
@@ -135,6 +120,8 @@ COMPONENTS = [
          footprint="local:SW_TS-1187A", lcsc="C318884", zone="D: ESP32-C6"),
     dict(ref="R7", lib_id="Device:R", value="10k", footprint=R0402,
          lcsc="C25744", zone="D: ESP32-C6"),  # GPIO9 pull-up
+    dict(ref="R25", lib_id="Device:R", value="10k", footprint=R0402,
+         lcsc="C25744", zone="D: ESP32-C6"),  # GPIO8 pull-up: strap high for download boot
     dict(ref="D3", lib_id="Device:LED", value="STATUS white", footprint=LED0603,
          lcsc="C2290", zone="D: ESP32-C6"),  # basic part (green 0603 has no basic option)
     dict(ref="R8", lib_id="Device:R", value="1k", footprint=R0402,
@@ -162,17 +149,6 @@ COMPONENTS = [
          lcsc="C1525", zone="E: BMP581"),  # VDD
     dict(ref="C13", lib_id="Device:C", value="100nF", footprint=C0402,
          lcsc="C1525", zone="E: BMP581"),  # VDDIO
-    # Alternate sensor: BMP585 (media-resistant, LGA-9 3.25mm). Same LP I2C
-    # bus, same addr 0x47 strapping, same register map (chip-ID differs;
-    # firmware BMP58x driver handles both). POPULATE EXACTLY ONE of U5/U6 —
-    # both strap SDO high, so populating both collides at 0x47.
-    dict(ref="U6", lib_id="local:BMP585", value="BMP585",
-         footprint="local:Bosch_LGA-9_3.25x3.25mm", lcsc="C18184976",
-         dnp=True, zone="E: BMP581"),
-    dict(ref="C26", lib_id="Device:C", value="100nF", footprint=C0402,
-         lcsc="C1525", dnp=True, zone="E: BMP581"),  # U6 VDD
-    dict(ref="C27", lib_id="Device:C", value="100nF", footprint=C0402,
-         lcsc="C1525", dnp=True, zone="E: BMP581"),  # U6 VDDIO
 
     # ---- F: EPD power gate ----
     dict(ref="Q2", lib_id="Transistor_FET:AO3401A", value="AO3401A", footprint=SOT23,
@@ -187,22 +163,11 @@ COMPONENTS = [
          lcsc="C19702", zone="F: EPD power gate"),
     dict(ref="C15", lib_id="Device:C", value="100nF", footprint=C0402,
          lcsc="C1525", zone="F: EPD power gate"),
-    dict(ref="TP5", lib_id="Connector:TestPoint", value="EPD_VCC", footprint=TP,
-         lcsc="", zone="F: EPD power gate"),
 
     # ---- G: EPD booster (DESPI-C02 reference, on gated EPD_VCC) ----
     dict(ref="L1", lib_id="Device:L", value="10uH SWPA4030S",
          footprint="Inductor_SMD:L_Sunlord_SWPA4030S", lcsc="C38117",
          zone="G: EPD booster"),
-    dict(ref="L2", lib_id="Device:L", value="47uH SWPA4030S",
-         footprint="Inductor_SMD:L_Sunlord_SWPA4030S", lcsc="C54731",
-         zone="G: EPD booster"),  # GDEH0576T81 datasheet pairing (with 2.2R RESE)
-    dict(ref="JP5", lib_id="Jumper:SolderJumper_2_Bridged", value="L 10uH",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm",
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="JP6", lib_id="Jumper:SolderJumper_2_Open", value="L 47uH",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-         lcsc="", zone="G: EPD booster"),
     dict(ref="Q3", lib_id="local:Si1308EDL", value="Si1308EDL",
          footprint="Package_TO_SOT_SMD:SOT-323_SC-70", lcsc="C469327",
          zone="G: EPD booster"),
@@ -210,19 +175,6 @@ COMPONENTS = [
          lcsc="C25744", zone="G: EPD booster"),  # GDR bleed
     dict(ref="R14", lib_id="Device:R", value="0.47R 1%", footprint=R0805,
          lcsc="C2930220", zone="G: EPD booster"),
-    dict(ref="R15", lib_id="Device:R", value="2.2R 1%", footprint=R0805,
-         lcsc="C17521", zone="G: EPD booster"),
-    dict(ref="R16", lib_id="Device:R", value="3.0R 1%", footprint=R0805,
-         lcsc="C17660", zone="G: EPD booster"),
-    dict(ref="JP2", lib_id="Jumper:SolderJumper_2_Bridged", value="0.47R",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm",
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="JP3", lib_id="Jumper:SolderJumper_2_Open", value="2.2R",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="JP4", lib_id="Jumper:SolderJumper_2_Open", value="3R",
-         footprint="Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm",
-         lcsc="", zone="G: EPD booster"),
     dict(ref="D4", lib_id="Diode:MBR0530", value="MBR0530",
          footprint="Diode_SMD:D_SOD-123", lcsc="C5204746", zone="G: EPD booster"),
     dict(ref="D5", lib_id="Diode:MBR0530", value="MBR0530",
@@ -235,14 +187,6 @@ COMPONENTS = [
          lcsc="C98192", zone="G: EPD booster"),  # PREVGH
     dict(ref="C18", lib_id="Device:C", value="4.7uF/50V", footprint=C0805,
          lcsc="C98192", zone="G: EPD booster"),  # PREVGL
-    dict(ref="TP6", lib_id="Connector:TestPoint", value="PREVGH", footprint=TP,
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="TP7", lib_id="Connector:TestPoint", value="PREVGL", footprint=TP,
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="TP8", lib_id="Connector:TestPoint", value="GDR", footprint=TP,
-         lcsc="", zone="G: EPD booster"),
-    dict(ref="TP9", lib_id="Connector:TestPoint", value="RESE", footprint=TP,
-         lcsc="", zone="G: EPD booster"),
 
     # ---- H: FPC connector + panel-side caps (DESPI C1/C2/C6..C12 roles) ----
     dict(ref="J4", lib_id="Connector_Generic:Conn_01x24", value="EPD FPC24 0.5mm",
@@ -264,8 +208,6 @@ COMPONENTS = [
          lcsc="C28323", zone="H: EPD FPC"),  # VCOM
     dict(ref="R17", lib_id="Device:R", value="10k", footprint=R0402,
          lcsc="C25744", zone="H: EPD FPC"),  # panel RST pull-up to EPD_VCC
-    dict(ref="TP10", lib_id="Connector:TestPoint", value="VCOM", footprint=TP,
-         lcsc="", zone="H: EPD FPC"),
 
     # ---- I: Battery sense (high-side switched divider) ----
     dict(ref="Q4", lib_id="Transistor_FET:AO3401A", value="AO3401A", footprint=SOT23,
@@ -282,21 +224,16 @@ COMPONENTS = [
          lcsc="C25741", zone="I: Battery sense"),  # divider bottom
     dict(ref="C29", lib_id="Device:C", value="10nF", footprint=C0402,
          lcsc="C15195", dnp=False, zone="I: Battery sense"),  # ADC reservoir, populated; enable divider ~5ms before reading (10nF 0402 X7R, JLC Basic — re-verify stock at order)
-    dict(ref="TP11", lib_id="Connector:TestPoint", value="VBAT_ADC", footprint=TP,
-         lcsc="", zone="I: Battery sense"),
 
-    # ---- J: Debug header ----
-    dict(ref="J5", lib_id="Connector_Generic:Conn_01x10", value="DEBUG",
-         footprint="Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
-         lcsc="", dnp=True, zone="J: Debug"),  # 2x5 = 12.7mm vs 25.4mm inline (board is pouch-sized); same pin numbers
+    # ---- J: Mounting holes ----
     # M2 mounting holes (NPTH, no pad) — on the schematic so the PCB stays in
     # exact schematic parity (no board-only footprints)
     dict(ref="H1", lib_id="Mechanical:MountingHole", value="M2",
          footprint="MountingHole:MountingHole_2.2mm_M2",
-         lcsc="", zone="J: Debug"),
+         lcsc="", zone="J: Mounting holes"),
     dict(ref="H2", lib_id="Mechanical:MountingHole", value="M2",
          footprint="MountingHole:MountingHole_2.2mm_M2",
-         lcsc="", zone="J: Debug"),
+         lcsc="", zone="J: Mounting holes"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -307,21 +244,18 @@ NETS = {
     # power tree
     # reverse battery: body diode blocks, Vgs goes positive -> FET off
     "~BAT_IN": [("J1", 1), ("Q6", 3)],
-    "~VBAT_RAW": [("Q6", 2), ("JP1", 1), ("J2", 1)],
-    "VBAT": [("JP1", 2), ("J2", 2), ("U4", 3), ("C6", 1), ("Q1", 3),
-             ("Q4", 2), ("R18", 1), ("TP1", 1)],
+    "VBAT": [("Q6", 2), ("U4", 3), ("C6", 1), ("Q1", 3),
+             ("Q4", 2), ("R18", 1)],
     "VSYS": [("D2", 1), ("Q1", 2), ("U2", 1), ("U2", 3), ("C1", 1), ("C2", 1)],
-    "+3V3": [("U2", 5), ("C3", 1), ("C4", 1), ("TP4", 1),
-             ("U1", 3), ("C7", 1), ("C8", 1), ("R6", 1), ("R7", 1),
+    "+3V3": [("U2", 5), ("C3", 1), ("C4", 1),
+             ("U1", 3), ("C7", 1), ("C8", 1), ("R6", 1), ("R7", 1), ("R25", 1),
              ("U5", 1), ("U5", 10), ("U5", 5), ("U5", 6),
-             ("U6", 3), ("U6", 4), ("U6", 7), ("U6", 8),
              ("R10", 1), ("R11", 1), ("C12", 1), ("C13", 1),
-             ("C26", 1), ("C27", 1),
-             ("Q2", 2), ("R12", 1), ("C28", 1), ("J5", 2)],
+             ("Q2", 2), ("R12", 1), ("C28", 1)],
     "VBUS": [("J3", "A4"), ("J3", "B4"), ("J3", "A9"), ("J3", "B9"),
              ("U3", 5), ("U4", 4), ("C5", 1), ("R4", 1), ("D2", 2),
              ("Q1", 1), ("R5", 1), ("R22", 1), ("D7", 1)],
-    "GND": ([("J1", 2), ("TP2", 1), ("TP3", 1),
+    "GND": ([("J1", 2),
              ("U2", 2), ("C1", 2), ("C2", 2), ("C3", 2), ("C4", 2),
              ("J3", "A1"), ("J3", "B1"), ("J3", "A12"), ("J3", "B12"), ("J3", "SH"),
              ("R1", 2), ("R2", 2), ("U3", 2), ("C5", 2), ("U4", 2), ("C6", 2),
@@ -329,16 +263,14 @@ NETS = {
              ("C7", 2), ("C8", 2), ("C9", 2), ("SW1", 2), ("SW2", 2),
              ("C10", 2), ("C11", 2), ("D3", 1),
              ("U5", 3), ("U5", 8), ("U5", 9), ("C12", 2), ("C13", 2),
-             ("U6", 6), ("C26", 2), ("C27", 2),
              ("C14", 2), ("C15", 2),
-             ("R13", 2), ("JP2", 2), ("JP3", 2), ("JP4", 2), ("D5", 1),
+             ("R13", 2), ("R14", 2), ("D5", 1),
              ("C17", 2), ("C18", 2),
              ("J4", 8), ("J4", 17),
              ("C19", 2), ("C20", 2), ("C21", 2), ("C22", 2), ("C23", 2),
              ("C24", 2), ("C25", 2),
              ("Q5", 2), ("R19", 2), ("R21", 2), ("Q6", 1), ("R23", 2),
-             ("C29", 2), ("D7", 2),
-             ("J5", 1), ("J5", 9), ("J5", 10)]
+             ("C29", 2), ("D7", 2)]
             + [("U1", n) for n in _MINI_GND_PINS]),
 
     # USB
@@ -358,51 +290,40 @@ NETS = {
     "~CHG_PROG": [("U4", 5), ("R3", 1)],
 
     # MCU support
-    "EN": [("U1", 8), ("R6", 2), ("C9", 1), ("SW1", 1), ("J5", 3)],
+    "EN": [("U1", 8), ("R6", 2), ("C9", 1), ("SW1", 1)],
     "BOOT": [("U1", 23), ("R7", 2), ("SW2", 1)],
+    "GPIO8": [("U1", 22), ("R25", 2)],
     "XTAL_32K_P": [("U1", 12), ("Y1", 1), ("C10", 1), ("R9", 1)],
     "XTAL_32K_N": [("U1", 13), ("Y1", 2), ("C11", 1), ("R9", 2)],
     "LED_STATUS": [("U1", 20), ("R8", 1)],
     "~LED_A": [("R8", 2), ("D3", 2)],
 
     # sensor (LP I2C — GPIO6/7 fixed by silicon)
-    "SDA": [("U1", 15), ("U5", 4), ("U6", 2), ("R10", 2)],
-    "SCL": [("U1", 16), ("U5", 2), ("U6", 1), ("R11", 2)],
+    "SDA": [("U1", 15), ("U5", 4), ("R10", 2)],
+    "SCL": [("U1", 16), ("U5", 2), ("R11", 2)],
 
     # battery sense
-    "VBAT_ADC": [("U1", 5), ("R20", 2), ("R21", 1), ("TP11", 1), ("C29", 1)],
+    "VBAT_ADC": [("U1", 5), ("R20", 2), ("R21", 1), ("C29", 1)],
     "VDIV_EN": [("U1", 6), ("Q5", 1), ("R19", 1)],
     "~VDIV_TOP": [("Q4", 3), ("R20", 1)],
     "~VDIV_PGATE": [("Q4", 1), ("R18", 2), ("Q5", 3)],
 
-    # debug header spares + UART
-    "DBG_TX": [("U1", 31), ("J5", 4)],
-    "DBG_RX": [("U1", 30), ("J5", 5)],
-    "VBUS_SENSE": [("U1", 9), ("R22", 2), ("R23", 1), ("J5", 6)],
-    "DBG_IO5": [("U1", 10), ("J5", 7)],
-    "DBG_IO8": [("U1", 22), ("J5", 8)],
+    # USB presence
+    "VBUS_SENSE": [("U1", 9), ("R22", 2), ("R23", 1)],
 
     # EPD power gate
     "EPD_PWR_EN": [("U1", 19), ("R24", 2)],
     "~EPD_GATE": [("Q2", 1), ("R12", 2), ("C28", 2), ("R24", 1)],
-    "EPD_VCC": [("Q2", 3), ("C14", 1), ("C15", 1), ("TP5", 1),
-                ("L1", 1), ("L2", 1), ("J4", 15), ("J4", 16), ("R17", 1)],
+    "EPD_VCC": [("Q2", 3), ("C14", 1), ("C15", 1),
+                ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1)],
 
     # EPD booster (DESPI-C02 topology)
-    # jumpers on the switch-node side: the unselected coil idles on the DC
-    # rail instead of dangling from the switching node
-    "~SW_10U": [("L1", 2), ("JP5", 1)],
-    "~SW_47U": [("L2", 2), ("JP6", 1)],
-    "EPD_SW": [("JP5", 2), ("JP6", 2), ("Q3", 3), ("D4", 2), ("C16", 1)],
-    "EPD_GDR": [("Q3", 1), ("R13", 1), ("J4", 2), ("TP8", 1)],
-    "EPD_RESE": [("Q3", 2), ("J4", 3), ("R14", 1), ("R15", 1), ("R16", 1),
-                 ("TP9", 1)],
-    "~RESE_A": [("R14", 2), ("JP2", 1)],
-    "~RESE_B": [("R15", 2), ("JP3", 1)],
-    "~RESE_C": [("R16", 2), ("JP4", 1)],
+    "EPD_SW": [("L1", 2), ("Q3", 3), ("D4", 2), ("C16", 1)],
+    "EPD_GDR": [("Q3", 1), ("R13", 1), ("J4", 2)],
+    "EPD_RESE": [("Q3", 2), ("J4", 3), ("R14", 1)],
     "~EPD_PUMP": [("C16", 2), ("D5", 2), ("D6", 1)],
-    "EPD_PREVGH": [("D4", 1), ("C17", 1), ("J4", 21), ("TP6", 1)],
-    "EPD_PREVGL": [("D6", 2), ("C18", 1), ("J4", 23), ("TP7", 1)],
+    "EPD_PREVGH": [("D4", 1), ("C17", 1), ("J4", 21)],
+    "EPD_PREVGL": [("D6", 2), ("C18", 1), ("J4", 23)],
 
     # EPD control (SPI pins are in the C6 SDIO strap group: they idle on weak
     # pull-ups at reset and may toggle until firmware claims them — panel is
@@ -421,18 +342,19 @@ NETS = {
     "~EPD_VPP": [("J4", 19), ("C22", 1)],
     "~EPD_VSH": [("J4", 20), ("C23", 1)],
     "~EPD_VSL": [("J4", 22), ("C24", 1)],
-    "~EPD_VCOM": [("J4", 24), ("C25", 1), ("TP10", 1)],
+    "~EPD_VCOM": [("J4", 24), ("C25", 1)],
 }
 
 NC = [
     # MINI-1 NC pins
     ("U1", 4), ("U1", 7), ("U1", 21), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
+    # GPIO5, RXD0 (GPIO17) and TXD0 (GPIO16): unused; flashing and the console
+    # run over USB Serial/JTAG
+    ("U1", 10), ("U1", 30), ("U1", 31),
     # BMP58x INT pins unconnected: firmware must set int_en=1, int_od=0,
     # pad_int_drv=0 per datasheet (protects against future int_en=push-pull
     # into a hard short that a grounded pad would have been)
-    ("U5", 7), ("U6", 5),
-    # BMP585 laser-mark pad (solder-resist covered, no connection possible)
-    ("U6", 9),
+    ("U5", 7),
     # LDO pin 4
     ("U2", 4),
     # USB SBU

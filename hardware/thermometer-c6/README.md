@@ -46,6 +46,10 @@ zip, git-hash+date stamped, gated by `verify/check_fab.py`). Pre-order
 schematic sign-off, requirements proven against primary sources, findings with
 dispositions: [`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md).
 
+The generator describes the rev B circuit ([`REV-B.md`](REV-B.md) scope).
+The rev B PCB is not yet laid out, so `thermometer-c6.kicad_pcb` still holds
+rev A copper.
+
 ## Why these choices (measurement rationale)
 
 | Decision | Measurement behind it |
@@ -58,7 +62,7 @@ dispositions: [`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md).
 | Reverse-battery P-FET (Q6) | JST vs Adafruit pigtail polarity is a real supply-chain trap; MCP73831 abs-max is −0.3V — one AO3401A makes it survivable |
 | EPD gate soft-start (R24/C28) | GPIO14 slamming Q2 on charge-shares 10µF against the rail faster than the LDO loop — ~100µs ramp kills the brownout risk |
 | VBUS sense (R22/R23 → GPIO4) | Firmware needs to know USB is present: VBAT_ADC reads the charger CV node while charging, and SoC logic must ignore it; zero draw with USB absent |
-| Jumper-selected inductor (JP5/JP6) | 10µH proven on all panels; 47µH per the GDEH0576T81 datasheet (with 2.2Ω RESE) — jumpers sit on the switch-node side so the unselected coil idles on the DC rail |
+| Fixed booster values (L1 10µH, R14 0.47Ω) | The universal config showed no rail sag under LUT 235 on board 2 + T81 ([notes.md 2026-08-11](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)); rev A's jumper-selected alternatives are deleted |
 | 32.768kHz crystal | C6 on internal RC runs hours fast over weeks (memory: project_c6_clock_drift) |
 
 ## Reference transcription: DESPI-C02 V1.0 (Good Display, 2018-07-06)
@@ -88,8 +92,8 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 - L1 10µH/1A: 3.3V → SW node
 - Q1 Si1308EDL N-FET: gate=GDR (R1 10k bleed to GND), drain=SW, source=RESE
 - RESE → Rsense → GND. DESPI: slide switch selects R3 0.47Ω or R2 3Ω.
-  **This board: three parallel legs, each Rsense in series with a solder
-  jumper: 0.47Ω (default-bridged) / 2.2Ω / 3Ω.**
+  **This board: R14 0.47Ω wired direct.** Rev A selects 0.47Ω / 2.2Ω / 3Ω
+  with solder jumpers (tables below).
 - D3: anode=SW, cathode=PREVGH (boost rectifier)
 - Negative charge pump: SW → C3 4.7µF/25V → X node; D2 anode=X, cathode=GND;
   D1 anode=PREVGL, cathode=X
@@ -106,14 +110,14 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 2 | VBAT_ADC (ADC1_CH2) | sense node of switched divider; 0V when divider off |
 | 3 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep |
 | 4 | VBUS_SENSE (100k/100k from VBUS) | USB-presence detect, suppresses the SoC shutdown on USB; divider is dead (0V, zero drain) with USB unplugged |
-| 5 | spare → J5 debug header | strap-adjacent (SDIO clock-edge only at default eFuses) — keep high-Z |
+| 5 | NC | strap-adjacent (SDIO clock-edge only at default eFuses); rev A routes it to J5 |
 | 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3 |
-| 8 | spare → J5 | STRAP: must be free to pull high for download boot — header only |
+| 8 | 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | EPD_PWR_EN (P-FET gate) | chosen because it is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975); 10k pull-up → panel off at reset/sleep |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | UART0 TX / RX → J5 | module pins TXD0/RXD0 |
+| 16 / 17 | UART0 TX / RX, NC | module pins TXD0/RXD0; console and flashing use USB-Serial-JTAG; rev A routes them to J5 |
 | 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
@@ -124,10 +128,10 @@ amplifier runs at very low gm, so startup margin depends on crystal ESR spread
 checklist) gives the inverter a DC feedback path if a given board or batch
 won't start.
 
-## Debug header J5 (2×5, DNP — GND-first, no VBAT)
+## Debug header J5 (rev A only; 2×5, DNP, GND-first, no VBAT)
 
-The silk carries only a `DBG` marker (no room for a per-pin legend at ≥0.8mm),
-so the pinout lives here. Standard 2×5 numbering, pin 1 = the marked corner:
+Rev B has no debug header. On rev A the silk carries only a `DBG` marker, so the
+pinout lives here. Standard 2×5 numbering, pin 1 = the marked corner:
 
 | Pin | Signal | | Pin | Signal |
 |---|---|---|---|---|
@@ -149,14 +153,19 @@ charger float-cycles the cell between ~3.95V and 4.2V indefinitely.
 Firmware should also refuse to advertise "charge OK" below 0°C using the
 BMP58x temperature (belt and braces; it cannot stop the charger).
 
-## Inductor solder jumpers (JP5/JP6) — bridge exactly one
+## Booster solder jumpers (rev A only)
+
+Rev B wires L1 10µH and R14 0.47Ω direct, with no jumpers. Rev A boards select
+both with solder jumpers.
+
+### Inductor solder jumpers (JP5/JP6), bridge exactly one
 
 | Bridge | L | Pair with |
 |---|---|---|
 | JP5 (default) | L1 10µH | RESE 0.47Ω or 3Ω — the proven DESPI-C02 config for all six panels |
 | JP6 | L2 47µH | RESE 2.2Ω (JP3) — the GDEH0576T81 datasheet booster spec |
 
-## RESE solder jumpers (JP2/JP3/JP4) — bridge exactly one
+### RESE solder jumpers (JP2/JP3/JP4), bridge exactly one
 
 | Bridge | Rsense | Panel family |
 |---|---|---|
@@ -167,22 +176,24 @@ BMP58x temperature (belt and braces; it cannot stop the charger).
 ## Bench procedures
 
 - **PPK2 source-mode power, deployment path (used for all published board-1
-  figures)**: feed J1 through a Dupont-into-JST harness, JP1 untouched. Q6
-  and the MCP73831 VBAT-pin leakage are in the measurement by construction —
-  true battery-terminal figures. `tools/ppk2.py` rail id: `reva-j1` (also
-  what `ppk2.py sweep` sweeps for the battery-floor regime map).
-- **IBAT break — battery-current (series) measurement**: cut JP1 open and
-  insert a PPK2 (or any ammeter) across J2 (the 2-pin header silk-labelled
-  `IBAT`, DNP by default — solder one in). Battery in JST as usual. JP1
-  ships as a factory copper bridge: knife-cut it the first time, re-close
-  with solder afterwards (wicking only applies to a soldered re-bridge).
-- **PPK2 source-mode at J2**: feed J2 pin 2 + GND, JST empty, JP1 open.
-  Pin 2 is VBAT — the charger output node, not VSYS (VSYS has no TP or
-  header; probe D2's cathode pad). Powers the LDO tree + charger but
+  figures)**: feed J1 through a Dupont-into-JST harness (rev A: JP1
+  untouched). Q6 and the MCP73831 VBAT-pin leakage are in the measurement by
+  construction — true battery-terminal figures. `tools/ppk2.py` rail id:
+  `reva-j1` (also what `ppk2.py sweep` sweeps for the battery-floor regime
+  map).
+- **IBAT break (rev A only) — battery-current (series) measurement**: cut
+  JP1 open and insert a PPK2 (or any ammeter) across J2 (the 2-pin header
+  silk-labelled `IBAT`, DNP by default — solder one in). Battery in JST as
+  usual. JP1 ships as a factory copper bridge: knife-cut it the first time,
+  re-close with solder afterwards (wicking only applies to a soldered
+  re-bridge).
+- **PPK2 source-mode at J2 (rev A only)**: feed J2 pin 2 + GND, JST empty,
+  JP1 open. Pin 2 is VBAT — the charger output node, not VSYS (VSYS has no
+  TP or header; probe D2's cathode pad). Powers the LDO tree + charger but
   excludes Q6. `tools/ppk2.py` rail id: `reva-j2`.
-- **Do NOT back-feed the 3V3 test pad**: RT9080 abs-max forbids VOUT > VIN
-  + 0.3V, and its EN=0 active-discharge (~80Ω) would fight the source.
-  TP4 (3V3) is probe-only.
+- **Do NOT back-feed 3V3**: RT9080 abs-max forbids VOUT > VIN + 0.3V, and
+  its EN=0 active-discharge (~80Ω) would fight the source.
+  3V3 is probe-only: TP4 on rev A, a component pad on rev B.
 - Charge current: R3 10k → 100mA (0.25C for a 400–500mAh pouch). 4.99k →
   200mA if a bigger pack is fitted.
 - C29 (10nF ADC reservoir on VBAT_ADC) is populated by default: enable the
@@ -218,7 +229,7 @@ Re-verify stock at order time for every line. Notable parts:
 | FPC-05FB-24PH20 dual-contact | C2856831 | the bottom-contact-only FPC-05F-24PH20 C2856805 must NOT be substituted |
 | SWPA4030S100MT | C38117 | |
 | FC-135 | C32346 | |
-| BMP581 | C5362283 | restocked at LCSC as of 2026-07-17 (3,675 pcs); the fab BOM populates U5 by default |
+| BMP581 | C5362283 | restocked at LCSC as of 2026-07-17 (3,675 pcs); U5 is the only sensor site, so there is no on-board fallback |
 
 ### FPC socket, a measured requirement
 
@@ -256,17 +267,17 @@ not margin.
   DESPI "P1" silk next to the pin-24 marker is the connector refdes, not
   pin 1.
 
-## Alternate sensor: BMP585 (U6, DNP by default)
+## Alternate sensor: BMP585 (rev A only; U6, DNP)
 
-The board carries footprints for BOTH BMP581 (U5, LGA-10 2×2) and BMP585 (U6,
-LGA-9 3.25×3.25, media-resistant — suitable for outdoor/weather-exposed builds;
-gel-protected port under the metal lid, keep the Ø2.2mm opening unobstructed in
-the enclosure). Same LP I2C bus, same 0x47 strapping (CSB+SDO→VDDIO), same
-register map — the firmware BMP58x driver reads the chip-ID (0x50=581, 0x51=585)
-and works with either unchanged. **Populate exactly one**: both strap to address
-0x47. BMP585 = LCSC C18184976. Its datasheet requires a 10Ω supply series
-resistor only for supply ramps <10µs — not applicable here (always-on 3V3 rail,
-never GPIO-gated).
+Rev B has no U6 site. Rev A carries footprints for BOTH BMP581 (U5, LGA-10 2×2)
+and BMP585 (U6, LGA-9 3.25×3.25, media-resistant — suitable for
+outdoor/weather-exposed builds; gel-protected port under the metal lid, keep the
+Ø2.2mm opening unobstructed in the enclosure). Same LP I2C bus, same 0x47
+strapping (CSB+SDO→VDDIO), same register map — the firmware BMP58x driver reads
+the chip-ID (0x50=581, 0x51=585) and works with either unchanged. **Populate
+exactly one**: both strap to address 0x47. BMP585 = LCSC C18184976. Its
+datasheet requires a 10Ω supply series resistor only for supply ramps <10µs —
+not applicable here (always-on 3V3 rail, never GPIO-gated).
 
 ## Regenerating
 
@@ -290,7 +301,7 @@ Sign-off items and follow-up phases, all dispositioned. The bench queue is
 
 | Item | Disposition | Date |
 |---|---|---|
-| BMP581 sourcing | Restocked at LCSC (3,675 pcs); the ordered boards populate U5 BMP581. The BMP585 (C18184976) remains the U6 populate-one alternate for outdoor/media-resistant builds, or if the 581 dries up again | 2026-07-17 |
+| BMP581 sourcing | Restocked at LCSC (3,675 pcs); the ordered boards populate U5 BMP581. Rev A keeps the BMP585 (C18184976) U6 populate-one alternate site; rev B deletes it | 2026-07-17 |
 | Si1308EDL stock thin | Resolved by the order: C469327 is on the boards; the fallback Si1304BDL clone C7419947 was never needed | — |
 | Reverse-polarity protection | Q6 AO3401A P-FET at the JST ("Why these choices") blocks a reversed cell; keyed JST + silk stay the first line of defense; body diode 0.4259V diode-mode pass on board 1 (Phase 0) | — |
 | EPD SPI/control series resistors omitted | Closed by construction: boards fabbed without them, firmware floats the pins when the panel is gated off (src/Display.cpp), first render passed on board 1 (Phase 2); see SCHEMATIC-VERIFICATION.md | — |

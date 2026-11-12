@@ -50,11 +50,10 @@ def main():
         return n is None or n.startswith("unconnected-")
 
     # --- power tree -----------------------------------------------------
-    check("Reverse-battery P-FET: JST+ on drain, system on source, gate grounded",
-          N("J1", 1) == N("Q6", 3) and N("Q6", 2) == N("JP1", 1)
-          and N("Q6", 1) == "GND" and N("J1", 1) != N("JP1", 1))
-    check("PPK2 break: protected battery reaches system VBAT only through JP1/J2",
-          N("Q6", 2) != N("JP1", 2) and N("Q6", 2) == N("JP1", 1) == N("J2", 1))
+    check("Reverse-battery P-FET: JST+ on drain, system VBAT on source, gate "
+          "grounded",
+          N("J1", 1) == N("Q6", 3) and N("Q6", 2) == N("U4", 3)
+          and N("Q6", 1) == "GND" and N("J1", 1) != N("Q6", 2))
     check("LDO input is VSYS (load-share node), not raw battery",
           N("U2", 1) == N("Q1", 2) == N("D2", 1) and N("U2", 1) != N("J1", 1))
     check("LDO EN tied to VIN", N("U2", 3) == N("U2", 1))
@@ -65,8 +64,8 @@ def main():
           N("R5", 1) == N("Q1", 1) and N("R5", 2) == "GND")
     check("Schottky D2: anode on VBUS, cathode on VSYS",
           N("D2", 2) == N("U4", 4) and N("D2", 1) == N("U2", 1))
-    check("Charger BAT pin and its 4.7uF sit on system-side VBAT with divider + TP",
-          N("U4", 3) == N("C6", 1) == N("Q4", 2) == N("TP1", 1))
+    check("Charger BAT pin and its 4.7uF sit on system-side VBAT with divider",
+          N("U4", 3) == N("C6", 1) == N("Q4", 2))
     check("Charger PROG: U4 pin 5 through R3 to GND, nothing else on the node",
           nets.get(N("U4", 5), set()) == {("U4", "5"), ("R3", "1")}
           and N("R3", 2) == "GND")
@@ -92,10 +91,11 @@ def main():
           and N("U3", 4) == N("U1", 18) and N("U3", 3) != N("U3", 4))
     check("Charge LED powered from VBUS (not battery)",
           N("R4", 1) == N("J3", "A4") and N("D1", 1) == N("U4", 1))
-    check("VBUS sense: 100k/100k from VBUS to GPIO4 (pin 9) and debug header, "
-          "zero drain with USB absent",
-          N("R22", 1) == N("J3", "A4") and N("R22", 2) == N("R23", 1) == N("U1", 9)
-          and N("U1", 9) == N("J5", 6) and N("R23", 2) == "GND")
+    check("VBUS sense: 100k/100k from VBUS to GPIO4 (pin 9), nothing else on "
+          "the tap, zero drain with USB absent",
+          N("R22", 1) == N("J3", "A4")
+          and nets.get(N("U1", 9), set()) == {("U1", "9"), ("R22", "2"), ("R23", "1")}
+          and N("R23", 2) == "GND")
     check("VBUS TVS (DNP) clamps VBUS to GND",
           N("D7", 1) == N("J3", "A4") and N("D7", 2) == "GND")
 
@@ -113,8 +113,14 @@ def main():
     check("Status LED on GPIO15 (pin 20) — NOT on strap GPIO8/GPIO9 (pins 22/23)",
           N("R8", 1) == N("U1", 20) and N("D3", 2) == N("R8", 2)
           and N("D3", 1) == "GND")
-    check("GPIO8 (pin 22) carries nothing but the high-Z debug header",
-          nets.get(N("U1", 22), set()) == {("U1", "22"), ("J5", "8")})
+    check("GPIO8 (pin 22) carries nothing but a 10k pull-up to 3V3 (strap high "
+          "so BOOT-held reset enters download mode)",
+          nets.get(N("U1", 22), set()) == {("U1", "22"), ("R25", "2")}
+          and N("R25", 1) == "+3V3")
+    check("UART0 TXD0/RXD0 (pins 31/30) and GPIO5 (pin 10) unconnected "
+          "(console and flashing over USB Serial/JTAG)",
+          unconnected("U1", 31) and unconnected("U1", 30)
+          and unconnected("U1", 10))
 
     # --- sensor ---------------------------------------------------------
     check("BMP581 on LP I2C: SDA=GPIO6 (pin 15), SCL=GPIO7 (pin 16)",
@@ -128,21 +134,18 @@ def main():
           unconnected("U5", 7))
     check("BMP581 supplies on always-on 3V3 (LP core reads during deep sleep)",
           N("U5", 1) == "+3V3" and N("U5", 10) == "+3V3")
-    check("BMP585 alternate shares the LP I2C bus: SDX=GPIO6, SCX=GPIO7",
-          N("U6", 2) == N("U1", 15) and N("U6", 1) == N("U1", 16))
-    check("BMP585 straps for 0x47 like the 581: SDO and CSB to VDDIO rail",
-          N("U6", 3) == "+3V3" and N("U6", 7) == "+3V3")
-    check("BMP585 supplies on 3V3, VSS on GND, INT unconnected",
-          N("U6", 4) == "+3V3" and N("U6", 8) == "+3V3"
-          and unconnected("U6", 5) and N("U6", 6) == "GND")
+    check("One sensor on the LP I2C bus: SDA/SCL carry only GPIO, BMP581 and "
+          "pull-up",
+          nets.get(N("U1", 15), set()) == {("U1", "15"), ("U5", "4"), ("R10", "2")}
+          and nets.get(N("U1", 16), set()) == {("U1", "16"), ("U5", "2"), ("R11", "2")})
 
     # --- battery sense (high-side switched) ------------------------------
     check("Divider is high-side switched: P-FET source on VBAT, drain feeds top 100k",
           N("Q4", 2) == N("U4", 3) and N("Q4", 3) == N("R20", 1))
-    check("Sense node: top 100k + bottom 100k + GPIO2 (pin 5) + TP + "
+    check("Sense node: top 100k + bottom 100k + GPIO2 (pin 5) + "
           "sampling cap, nothing else",
           nets.get(N("U1", 5), set()) ==
-          {("U1", "5"), ("R20", "2"), ("R21", "1"), ("TP11", "1"), ("C29", "1")})
+          {("U1", "5"), ("R20", "2"), ("R21", "1"), ("C29", "1")})
     check("Bottom 100k grounds the divider directly (pin at 0V when off)",
           N("R21", 2) == "GND")
     check("P-gate pulled to VBAT (off) and pulled low by 2N7002 drain",
@@ -163,22 +166,17 @@ def main():
     check("Panel RST pull-up goes to EPD_VCC, NOT 3V3",
           N("R17", 1) == N("Q2", 3) and N("R17", 2) == N("J4", 10)
           and N("R17", 1) != "+3V3")
-    check("Booster runs from gated EPD_VCC: both inductors + panel VDDIO/VCI",
-          N("L1", 1) == N("L2", 1) == N("J4", 15) == N("J4", 16) == N("Q2", 3))
-    check("Inductor select: each coil through its own solder jumper onto the "
-          "switch node (10uH default-bridged, 47uH open)",
-          N("L1", 2) == N("JP5", 1) and N("L2", 2) == N("JP6", 1)
-          and N("JP5", 2) == N("JP6", 2) == N("Q3", 3))
-    check("Boost switch: FET drain on SW node with jumpers, D4 anode, pump cap",
-          N("Q3", 3) == N("D4", 2) == N("C16", 1))
+    check("Booster runs from gated EPD_VCC: inductor + panel VDDIO/VCI",
+          N("L1", 1) == N("J4", 15) == N("J4", 16) == N("Q2", 3))
+    check("Boost switch: FET drain on SW node with the inductor wired direct, "
+          "D4 anode, pump cap",
+          N("Q3", 3) == N("L1", 2) == N("D4", 2) == N("C16", 1))
     check("GDR drives boost FET gate, 10k bleed to GND, panel pin 2",
           N("Q3", 1) == N("J4", 2) == N("R13", 1) and N("R13", 2) == "GND")
-    check("RESE: FET source to panel pin 3 and three jumpered legs",
-          N("Q3", 2) == N("J4", 3) == N("R14", 1) == N("R15", 1) == N("R16", 1))
-    check("Each RESE leg: resistor -> its own jumper -> GND",
-          N("R14", 2) == N("JP2", 1) and N("R15", 2) == N("JP3", 1)
-          and N("R16", 2) == N("JP4", 1)
-          and N("JP2", 2) == "GND" and N("JP3", 2) == "GND" and N("JP4", 2) == "GND")
+    check("RESE: FET source to panel pin 3, one sense resistor wired direct to "
+          "GND",
+          N("Q3", 2) == N("J4", 3) == N("R14", 1) and N("R14", 2) == "GND"
+          and nets.get(N("Q3", 2), set()) == {("Q3", "2"), ("J4", "3"), ("R14", "1")})
     check("PREVGH: D4 cathode + storage cap + panel pin 21",
           N("D4", 1) == N("C17", 1) == N("J4", 21) and N("C17", 2) == "GND")
     check("Negative pump: SW -> C16 -> node with D5 anode (clamp to GND) + D6 cathode",
@@ -202,20 +200,13 @@ def main():
           N("J4", 17) == "GND" and unconnected("J4", 1)
           and unconnected("J4", 6) and unconnected("J4", 7))
 
-    # --- debug header -----------------------------------------------------
-    check("Debug header: GND,3V3,EN,TXD0,RXD0,IO4,IO5,IO8,GND,GND — no VBAT "
-          "next to 3V3 (one-pin-offset plug must not back-drive the LDO)",
-          N("J5", 1) == "GND" and N("J5", 2) == "+3V3"
-          and N("J5", 3) == N("U1", 8) and N("J5", 4) == N("U1", 31)
-          and N("J5", 5) == N("U1", 30) and N("J5", 6) == N("U1", 9)
-          and N("J5", 7) == N("U1", 10) and N("J5", 8) == N("U1", 22)
-          and N("J5", 9) == "GND" and N("J5", 10) == "GND")
-
     # --- component values (datasheet-derived, read from the exported -------
     # --- netlist's components section, not from circuit.py) ----------------
     check("EN reset RC = 10k + 1uF (Espressif C6 HDG CHIP_PU recommendation)",
           V("R6") == "10k" and V("C9") == "1uF")
     check("BOOT pull-up R7 = 10k", V("R7") == "10k")
+    check("GPIO8 pull-up R25 = 10k, same part as R7",
+          V("R25") == "10k" and comps["R25"]["lcsc"] == comps["R7"]["lcsc"])
     check("32k load caps = 20pF each (FC-135 CL 12.5pF, 2*(CL-~2.5pF stray))",
           V("C10") == "20pF" and V("C11") == "20pF")
     check("I2C pull-ups = 4.7k to the always-on rail",
@@ -229,24 +220,18 @@ def main():
           and V("R22") == "100k" and V("R23") == "100k" and V("R5") == "100k")
     check("EPD gate: 10k pull-up, 10k series + 10nF soft-start (~100us ramp)",
           V("R12") == "10k" and V("R24") == "10k" and V("C28") == "10nF")
-    check("RESE ladder = 0.47R / 2.2R / 3.0R at 1% (DESPI-C02 + GDEH0576T81 "
-          "datasheet options)",
-          V("R14") == "0.47R 1%" and V("R15") == "2.2R 1%"
-          and V("R16") == "3.0R 1%")
-    check("Boost inductors: L1 = 10uH (proven default), L2 = 47uH (T81 pairing)",
-          V("L1").startswith("10uH") and V("L2").startswith("47uH"))
+    check("RESE = 0.47R 1% (DESPI-C02 value)",
+          V("R14") == "0.47R 1%")
+    check("Boost inductor L1 = 10uH (DESPI-C02 value)",
+          V("L1").startswith("10uH"))
     check("Every cap that can see boost rails is 50V-rated "
           "(VGH/VGL reach ~±20V; DESPI reference used 25V)",
           all(V(r) == "4.7uF/50V" for r in
               ("C16", "C17", "C18", "C19", "C20", "C23", "C24"))
           and all(V(r) == "1uF/50V" for r in ("C21", "C22", "C25")))
-    check("Populate-exactly-one sensor: U5 BMP581 fitted, U6 BMP585 (+ its "
-          "caps) DNP — both strap I2C 0x47",
-          not dnp("U5") and dnp("U6") and dnp("C26") and dnp("C27"))
-    check("DNP roster: J2 MEAS header, J5 debug header, R9 crystal bias, "
-          "D7 VBUS TVS — everything else populated",
-          {r for r, c in comps.items() if c["dnp"]}
-          == {"J2", "J5", "R9", "D7", "U6", "C26", "C27"})
+    check("Sensor U5 BMP581 fitted", not dnp("U5"))
+    check("DNP roster: R9 crystal bias, D7 VBUS TVS — everything else populated",
+          {r for r, c in comps.items() if c["dnp"]} == {"R9", "D7"})
 
     print()
     if FAIL:
