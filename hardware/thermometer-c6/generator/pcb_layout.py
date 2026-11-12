@@ -123,7 +123,7 @@ PLACE = {
     # charger, load share and VBUS sense in the SW strip, as far from U5 as the
     # outline allows
     "U4": (4.95, 30.1, 180),
-    "C6": (6.3, 27.1, 0),
+    "C6": (6.3, 26.85, 0),
     "R3": (2.2, 30.1, 90),
     "Q1": (4.85, 23.75, 270),
     "R5": (3.6, 26.55, 90),
@@ -136,17 +136,17 @@ PLACE = {
     "C10": (20.6, 20.2, 0),
     "R9": (20.6, 18.55, 90),
 
-    # status LED on U1's east flank
-    "D3": (19.35, 15.5, 0),
-    "R8": (19.4, 13.65, 270),
+    # status LED above the LDO block
+    "D3": (21.75, 6.25, 270),
+    "R8": (21.85, 8.45, 0),
 
     # LDO on U1's north-east flank (>= 20mm from U5), VSYS caps at its input
     # pins
-    "U2": (19.85, 10.15, 90),
-    "C1": (23.4, 11.45, 0),
-    "C2": (23.05, 13.4, 0),
-    "C3": (20.95, 6.9, 0),
-    "C4": (18.8, 6.95, 90),
+    "U2": (19.55, 11.2, 90),
+    "C1": (23.7, 13.7, 0),
+    "C2": (23.2, 11.8, 0),
+    "C3": (20.0, 7.45, 90),
+    "C4": (18.6, 8.05, 90),
 
     # VBUS to VSYS diode and VBUS bulk cap between the LDO and USB-C
     "D2": (26.1, 16.45, 0),
@@ -167,7 +167,7 @@ PLACE = {
 
     # EPD gate
     "Q2": (24.4, 4.45, 270),
-    "R24": (22.3, 9.6, 270),
+    "R24": (22.4, 10.1, 180),
     "R12": (23.15, 6.55, 270),
     "C28": (26.55, 2.45, 270),
     "C15": (26.1, 6.65, 0),
@@ -177,12 +177,12 @@ PLACE = {
     # booster: hot loop L1/Q3/D4/C17, charge pump north of it
     "L1": (28.5, 9.9, 0),
     "Q3": (33.7, 8.05, 180),
-    "R13": (36.6, 9.45, 90),
+    "R13": (36.35, 9.45, 0),
     "R14": (36.3, 6.6, 90),
     "D4": (32.35, 11.8, 90),
     "C17": (29.25, 13.35, 180),
     "C16": (30.55, 6.45, 180),
-    "D5": (29.6, 1.55, 0),
+    "D5": (28.35, 2.85, 270),
     "D6": (32.0, 4.1, 0),
     "C18": (36.3, 3.7, 0),
 
@@ -193,13 +193,13 @@ PLACE = {
     "C21": (35.7, 17.6, 180),
     "C22": (35.7, 19.65, 180),
     "C23": (35.7, 22.05, 180),
-    "C24": (38.45, 26.45, 270),
-    "C25": (41.55, 25.75, 0),
+    "C24": (41.55, 25.75, 0),
+    "C25": (38.45, 26.45, 270),
 
     # sensor island (U5 escapes toward the north bridge) and its I2C pull-ups
     # west of the bridge
     "U5": (41.6, 3.0, 270),
-    "C12": (43.5, 3.2, 90),
+    "C12": (43.5, 2.95, 270),
     "C13": (41.6, 5.1, 0),
     "R10": (36.05, 1.6, 270),
     "R11": (37.65, 0.65, 0),
@@ -214,7 +214,8 @@ PLACE = {
 # I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane:
 # U1's bus pins sit north of pins 15/16 and the bus ends south of the island.
 # They drop to In2.Cu through vias beside pins 15/16, run north under the LDO
-# along x~18.2..18.9 to y~8.3, cross the lane on a ~3mm F.Cu hop to y~5.2,
+# to y~8.3, cross the lane on a ~3mm F.Cu hop at x~17.4..18.1 (between
+# MOSI's escape and C4's pads, room for exactly two 0.2mm tracks) to y~5.2,
 # run east on In2.Cu along y~4.5 under the north strip to x~36, and come up
 # beside R10/R11 to cross the north bridge on F.Cu with +3V3 and GND. Keep
 # that path free of other vias.
@@ -367,7 +368,7 @@ SILK = [
     ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
     ("RST:restart BOOT+RST:flash", 9.4, 6.475, 0.8, 0),  # S of both
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
-    ("STATUS", 22.0, 16.4, 0.8, 90),    # E of D3 (status LED)
+    ("STATUS", 22.0, 16.4, 0.8, 90),    # status LED label; D3 sits above the LDO block
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
