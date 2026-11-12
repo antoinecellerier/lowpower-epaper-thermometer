@@ -143,11 +143,15 @@ endef
 
 # The project file carries the board's design rules and DRC severities; a
 # PCB_OUT_DIR render does not write one, so the variant gets a copy.
+# The schematic and a local.3dmodels symlink ride along, as in `hand`, so the
+# GUI's DRC parity test and 3D viewer work there; pcb.py writes the
+# fp-lib-table itself.
 pcb2: netlist
 	mkdir -p $(L2)
 	cp thermometer-c6.kicad_pro $(L2)/
 	PYTHONDONTWRITEBYTECODE=1 PCB_LAYERS=2 PCB_OUT_DIR=$(L2) python3 generator/pcb.py
 	cp $(SCH) $(L2)/
+	ln -sfn ../../local.3dmodels $(L2)/local.3dmodels
 
 drc2: pcb2 | $(OUT)
 	kicad-cli pcb drc --severity-all --exit-code-violations --schematic-parity --refill-zones \
