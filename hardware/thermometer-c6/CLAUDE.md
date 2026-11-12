@@ -19,9 +19,8 @@
 (`archive/order-2026-07-20/`), first article passed 2026-07-29, boards 1, 2 and
 4 off soak since 2026-08-23. **Current phase: `BRINGUP.md` Phase 3, open items.**
 
-**rev B is in layout**: circuit and placement are committed, routing is in
-progress (`REV-B.md` scope table). The generator on master describes rev B;
-rev A is tag `rev-a` plus `archive/order-2026-07-20/`.
+**rev B is in layout** and is what the generator on master describes
+(`REV-B.md` scope table). rev A is tag `rev-a`.
 
 | Doc | For |
 |---|---|
@@ -31,7 +30,6 @@ rev A is tag `rev-a` plus `archive/order-2026-07-20/`.
 | `REV-B.md` | rev B scope, decisions and the research behind them |
 | `HAND-ROUTING.md` | the GUI → generator harvest loop |
 | `EE-PRIMER.md`, `SCHEMATIC-VERIFICATION.md`, `REVIEW-KICAD-HAPPY.md` | background and review records |
-| `LAYOUT-PLAN.md`, `ROUTER-NOTES.md`, `PATHFINDER-NOTES.md` | **completed phases — historical** |
 
 Skills in `.claude/skills/`: **`pcb-edit`** (board edits, DRC, geometry traps,
 `verify/` tools) and **`pcb-fab`** (`make fab` → JLCPCB bundle).
@@ -49,7 +47,7 @@ Three files are generated; editing them is silently undone by the next `make`.
 Copper changes happen in the KiCad GUI on a copy and are harvested back
 (`HAND-ROUTING.md`), or by editing the polyline data in `pcb_routes.py` directly
 for small mechanical tweaks — both are legitimate, and DRC is the gate either
-way. `make route` is retired: it aborts on the `HAND_ROUTED` sentinel.
+way.
 
 ## The gate
 
@@ -104,12 +102,9 @@ stamp on a physical board names an exact commit (`pcb-fab` skill). **Never bump
 - Don't "simplify" the transform/field-rotation code in `generator/generate.py`
   without re-running a netlist probe; KiCad rotates property text with the
   symbol and mirrors justification at effective 180°.
-- rev A only, populate-exactly-one pairs: U5/U6 sensors (both addr 0x47); one
-  RESE jumper (JP2/3/4); one inductor jumper (JP5/6). rev B has none of them.
 - **Never back-feed 3V3** — RT9080 forbids VOUT > VIN + 0.3V. Inject bench
   power on the battery side: J2/JP1 on rev A, J1 on rev B.
-- Re-verify LCSC stock at order time (thin: MINI-1, Si1308EDL, BMP581; only
-  rev A has the U6 BMP585 fallback site).
+- Re-verify LCSC stock at order time (thin: MINI-1, Si1308EDL, BMP581).
 
 ## Settled decisions — don't re-ask
 
@@ -117,11 +112,10 @@ The reasoning lives in the cited file; this list exists to stop re-litigation.
 
 - **Standard PCBA, top side only**, ENIG. U1 + U5 are Standard-only parts, so
   Economy is impossible (`ORDERING.md`).
-- rev A: 2 layers, via-in-pad, POFV (epoxy filled & capped) via covering.
-- rev B: 4 layers (F.Cu signals, In1/In2 GND, B.Cu second signal layer),
-  plugged vias, no via in a pad except U1's GND centre pad, no test points
+- 4 layers (F.Cu signals, In1/In2 GND, B.Cu second signal layer), plugged
+  vias, no via in a pad except U1's GND centre pad, no test points
   (`REV-B.md`, `verify/via_rules.py`).
-- **No order mark** — JLC support confirmed 2026-07-20 that the
-  order-number-at-a-specified-position service is discontinued (`ORDERING.md`).
+- **No order mark** — JLC discontinued the order-number-at-a-specified-position
+  service (`ORDERING.md`).
 - LDO not buck; 100mA charge; indoor-only charging 0–45°C (silkscreen)
   (`README.md`).
