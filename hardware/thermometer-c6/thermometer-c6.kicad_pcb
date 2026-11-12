@@ -6620,7 +6620,7 @@
 	(footprint "Diode_SMD:D_SOD-123F"
 		(layer "F.Cu")
 		(uuid "d2215c56-2f58-59d5-87b5-68e752d1a9ae")
-		(at 131.1 121.1 -90)
+		(at 131.1 120.7 -90)
 		(descr "D_SOD-123F")
 		(tags "D_SOD-123F")
 		(property "Reference" "D7"
@@ -10121,7 +10121,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23-6"
 		(layer "F.Cu")
 		(uuid "8bfa0473-3024-5c73-8d4d-9e94be0ef335")
-		(at 128.05 120.8 90)
+		(at 128.1 120.8 90)
 		(descr "SOT, 6 Pin (JEDEC MO-178 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=MO-178)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "U3"
@@ -18723,15 +18723,15 @@
 	)
 	(segment
 		(start 131.1 117.6)
-		(end 131.1 119.7)
+		(end 131.1 119.3)
 		(width 0.5)
 		(layer "F.Cu")
 		(net "VBUS")
 		(uuid "78d11bb4-9df5-5aed-ae74-6d6e681c43ef")
 	)
 	(segment
-		(start 131.1 122.5)
-		(end 131.1 121.35)
+		(start 131.1 122.1)
+		(end 131.1 120.95)
 		(width 0.3)
 		(layer "F.Cu")
 		(net "GND")
@@ -19634,7 +19634,7 @@
 		(uuid "6bf1f069-94a5-5872-87b9-d94b8fe4aefa")
 	)
 	(via
-		(at 131.1 121.35)
+		(at 131.1 120.95)
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
