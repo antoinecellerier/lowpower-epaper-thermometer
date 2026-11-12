@@ -558,6 +558,10 @@ COPPER_ZONES = [
     ("GND", "B.Cu", _FULL),
 ]
 
+# Pour-to-copper clearance of the GND zones, equal to the Default netclass
+# clearance: plane copper stays between signal vias 1mm apart.
+ZONE_CLEARANCE = 0.2
+
 ALL_CU = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"]
 if LAYERS == 2:
     ALL_CU = ["F.Cu", "B.Cu"]

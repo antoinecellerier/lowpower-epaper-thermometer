@@ -435,6 +435,11 @@ def add_zones(board, netinfo, alias):
         chain.SetClosed(True)
         z.Outline().AddOutline(chain)
         z.SetMinThickness(FromMM(0.2))
+        # pcbnew's default zone clearance is 0.5mm, which merges the antipads
+        # of vias on a 1mm pitch into one slot in the planes. 0.2mm is the
+        # Default netclass clearance; the .kicad_dru rules (HV nets) and the
+        # edge clearance still apply on top.
+        z.SetLocalClearance(FromMM(pl.ZONE_CLEARANCE))
         z.SetAssignedPriority(prio)
         board.Add(z)
 
