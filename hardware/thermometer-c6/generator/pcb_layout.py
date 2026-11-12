@@ -277,8 +277,10 @@ PLACE = {
 # (21.6, 18.55) and runs east under D2: D+ along y17.7 to a via between D2's
 # pads, D- along y18.35 (with a length bump) to U3.6. D+ hops VBUS on B.Cu
 # to a via at (29.05, 18.35) above U3.4.
-# Left open: U1's east pins 19/20 reach the R8/R24 pocket only through the
-# gap between U2's pad rows (y11.2), which holds one track.
+# Left open: LED_STATUS (U1.20 -> R8.1) and EPD_PWR_EN (U1.19 -> R24.2).
+# R8 and R24 sit in a pocket closed by the +3V3 trunk, U2, C2.1 and the Q2
+# gate track; its one F.Cu entrance, the gap between U2's pad rows, carries
+# U2.2's ground, and no 0.6mm via clears the mask dam between R8 and R24.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -298,12 +300,13 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # shell legs, which are plated through-holes. No GND via sits on the EPD
 # lanes or on the I2C and PREVGH paths planned above.
 #
-# GND pads with no via yet: C3.2, D3.1 and C15.2 (no legal spot clears the
-# EPD lanes and the +3V3 trunk), C4.2 (its one spot is in the corridor where
-# BOOT and GPIO8 leave U1 northward), U1.51 (boxed in by pins 24/25, MOSI's
-# escape and the via row), C18.2 (its one spot is beside the north bridge),
-# U2.2 (the VIN-EN join runs south of the LDO at y13.5 and the gap between
-# its pad rows is the one F.Cu path left for an east-row signal) and the
+# C4.2 and C3.2 have no via spot between the EPD lanes, the +3V3 trunk and
+# BOOT/GPIO8: C4.2 links to C3.2 and C3.2 to SW2.2's east pad, whose via
+# serves all three. U2.2 leaves through the gap between U2's pad rows to a
+# via east of the LDO at (21.3, 11.2).
+# GND pads with no via yet: D3.1 and C15.2 (no legal spot clears the EPD
+# lanes and the +3V3 trunk), U1.51 (boxed in by pins 24/25, MOSI's escape
+# and the via row), C18.2 (its one spot is beside the north bridge) and the
 # island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
 # reach the board only across the north bridge. C20.2 has no spot of its own
 # (the EPD diagonal runs under it) and shares C19.2's via, 0.8mm away.
@@ -361,6 +364,9 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(28.3, 13.35), (27.2, 13.35)]),  # C17.2
     ('GND', 'F.Cu', 0.3, [(24.475, 13.7), (25.525, 13.7)]),  # C1.2
     ('GND', 'F.Cu', 0.3, [(24.45, 11.8), (25.6, 11.8)]),  # C2.2
+    ('GND', 'F.Cu', 0.3, [(19.55, 12.338), (19.55, 11.2), (21.3, 11.2)]),  # U2.2, between U2's pad rows
+    ('GND', 'F.Cu', 0.3, [(18.6, 7.57), (19.495, 6.675), (19.9, 6.675)]),  # C4.2 -> C3.2
+    ('GND', 'F.Cu', 0.3, [(19.9, 6.675), (19.9, 5.075), (19.6, 4.775)]),  # C3.2 -> SW2.2 east
     ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (24.0, 9.825)]),  # C14.2
     ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.6, 17.42), (21.6, 18.55)]),  # C11.2, east of R9, west of the USB pair
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (21.98, 20.2)]),  # C10.2
@@ -425,6 +431,7 @@ STITCH = [
     (27.2, 13.35),
     (25.525, 13.7),
     (25.6, 11.8),
+    (21.3, 11.2),
     (24.0, 9.825),
     (21.6, 18.55),
     (21.98, 20.2),
