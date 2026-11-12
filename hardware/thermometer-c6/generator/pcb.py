@@ -614,6 +614,58 @@ def write_dru(alias):
                 "  (constraint track_width (min 0.25mm)))\n")
 
 
+# JLCPCB's standard 4-layer 1.6mm stackup, JLC04161H-7628: 1oz outer and
+# 0.5oz inner copper, one 7628 prepreg sheet each side of a 1.065mm core.
+# Thicknesses and Dk from https://jlcpcb.com/impedance, read 2026-11-12. The
+# page gives no loss tangent and no solder-mask thickness, so neither is set
+# here; the saved board carries pcbnew's defaults for both (loss tangent 0.02,
+# mask 0.01mm), which are not JLC figures. Copper and dielectric sum to
+# 1.5862mm against the 1.6mm board thickness ordered.
+# (layer, type, thickness_mm, material, epsilon_r)
+STACKUP = [
+    ("F.Cu", "copper", 0.035, None, None),
+    ("dielectric 1", "prepreg", 0.2104, "7628", 4.4),
+    ("In1.Cu", "copper", 0.0152, None, None),
+    ("dielectric 2", "core", 1.065, "FR4", 4.6),
+    ("In2.Cu", "copper", 0.0152, None, None),
+    ("dielectric 3", "prepreg", 0.2104, "7628", 4.4),
+    ("B.Cu", "copper", 0.035, None, None),
+]
+
+
+def stackup_sexpr():
+    """The (stackup ...) block for STACKUP, ENIG finish (ORDERING.md)."""
+    out = ['\t\t(stackup',
+           '\t\t\t(layer "F.SilkS" (type "Top Silk Screen"))',
+           '\t\t\t(layer "F.Paste" (type "Top Solder Paste"))',
+           '\t\t\t(layer "F.Mask" (type "Top Solder Mask"))']
+    for name, kind, t, material, er in STACKUP:
+        item = f'\t\t\t(layer "{name}" (type "{kind}") (thickness {t})'
+        if material:
+            item += f' (material "{material}") (epsilon_r {er})'
+        out.append(item + ")")
+    out += ['\t\t\t(layer "B.Mask" (type "Bottom Solder Mask"))',
+            '\t\t\t(layer "B.Paste" (type "Bottom Solder Paste"))',
+            '\t\t\t(layer "B.SilkS" (type "Bottom Silk Screen"))',
+            '\t\t\t(copper_finish "ENIG")',
+            '\t\t\t(dielectric_constraints no)',
+            '\t\t)']
+    return "\n".join(out) + "\n"
+
+
+def insert_stackup(path):
+    """pcbnew's python API does not expose the board stackup, so write it into
+    the saved file's (setup); the LoadBoard/SaveBoard that follows parses it
+    and re-emits it in pcbnew's own format."""
+    text = open(path).read()
+    if "(stackup" in text:
+        raise SystemExit("pcb: board already carries a stackup")
+    head = "\t(setup\n"
+    if text.count(head) != 1:
+        raise SystemExit("pcb: no unique (setup block to hold the stackup")
+    open(path, "w").write(text.replace(head, head + stackup_sexpr()))
+
+
 def write_fp_lib_table():
     """For a PCB_OUT_DIR export, emit an fp-lib-table so the standalone
     mini-project resolves the project-local footprint library under DRC.
@@ -758,6 +810,7 @@ def main():
     write_dru(alias)
     write_fp_lib_table()
     pcbnew.SaveBoard(BOARD_PATH, board)
+    insert_stackup(BOARD_PATH)
 
     # Fill zones on a re-loaded board (see module docstring: ZONE_FILLER
     # crashes without a project attached).
