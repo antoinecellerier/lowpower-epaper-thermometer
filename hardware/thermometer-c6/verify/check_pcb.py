@@ -37,6 +37,11 @@ guarantee regardless of how pcb.py generated it:
     nothing foreign on or under the 32k crystal.
 14. Track rules (verify/track_rules.py): a track end in a pad sits on the pad
     centre, no micron slivers, no width change at a joint outside a pad.
+15. Bench pads: the board carries exactly the eight test points of
+    TEST_POINTS and no other. Each is one bare round pad of at least 1.5mm
+    on the stated side and net, out of the BOM and the placement file, and
+    its silk label is on the same side. Pads on one side sit at least 2.0mm
+    apart centre to centre. The mounting holes carry no net.
 
 --report additionally prints the per-net ratsnest MST total (placement
 metric) without failing.
@@ -67,6 +72,22 @@ POWER_NETS = {"VBAT", "VSYS", "EPD_VCC"}
 # the panel load switch; the rest of the net is pull-ups and sensor stubs.
 TRUNK_3V3 = [("U2", "5"), ("U1", "3"), ("Q2", "2")]
 REQUIRED_SILK = ["CHARGE INDOORS", "rev "]
+
+# The bench pads (user decision 2026-11-12): ref -> (net, side, silk label).
+# TP1/TP2 GND anchors, TP3..TP7 the panel bus less RES, TP8 UART0 TXD0.
+TEST_POINTS = {
+    "TP1": ("GND", "F", "GND"),
+    "TP2": ("GND", "B", "GND"),
+    "TP3": ("EPD_BUSY", "B", "BSY"),
+    "TP4": ("EPD_DC", "B", "DC"),
+    "TP5": ("EPD_CS", "B", "CS"),
+    "TP6": ("EPD_SCK", "B", "SCK"),
+    "TP7": ("EPD_MOSI", "B", "SDI"),
+    "TP8": ("UART_TX", "B", "TX"),
+}
+TP_MIN_DIA = 1.5    # mm
+TP_MIN_PITCH = 2.0  # mm, centre to centre on one side
+TP_LABEL_REACH = 2.5  # mm, label centre to pad centre
 
 ORIGIN = tuple(pl.BOARD["origin"])
 
@@ -730,6 +751,64 @@ def main():
     # 14. track hygiene rules
     for line in track_rules.check(board):
         fail(f"track rule {line}")
+
+    # 15. bench pads
+    tps = {fp.GetReference(): fp for fp in board.Footprints()
+           if fp.GetReference().startswith("TP")}
+    if set(tps) != set(TEST_POINTS):
+        fail(f"test points on the board {sorted(tps)} != {sorted(TEST_POINTS)}")
+    texts = [t for t in board.Drawings() if isinstance(t, pcbnew.PCB_TEXT)]
+    centres = {}
+    for ref, (net, side, label) in TEST_POINTS.items():
+        fp = tps.get(ref)
+        if fp is None:
+            continue
+        cu, silk = ((pcbnew.F_Cu, pcbnew.F_SilkS) if side == "F"
+                    else (pcbnew.B_Cu, pcbnew.B_SilkS))
+        pads = list(fp.Pads())
+        if len(pads) != 1:
+            fail(f"{ref} has {len(pads)} pads, want one")
+            continue
+        pad = pads[0]
+        if pad.GetNetname() != net:
+            fail(f"{ref} is on net '{pad.GetNetname()}', want '{net}'")
+        if fp.GetLayer() != cu or not pad.IsOnLayer(cu) \
+                or pad.GetLayerSet().CuStack().size() != 1:
+            fail(f"{ref} is not a single-layer pad on the {side} side")
+        bb = pad.GetBoundingBox()
+        dia = min(bb.GetWidth(), bb.GetHeight()) / 1e6
+        if pad.GetShape(cu) != pcbnew.PAD_SHAPE_CIRCLE or dia < TP_MIN_DIA - 1e-6:
+            fail(f"{ref} pad is not a round pad of >= {TP_MIN_DIA}mm ({dia:.2f})")
+        if pad.GetDrillSize().x:
+            fail(f"{ref} pad is drilled")
+        mask = pcbnew.F_Mask if side == "F" else pcbnew.B_Mask
+        paste = pcbnew.F_Paste if side == "F" else pcbnew.B_Paste
+        if not pad.IsOnLayer(mask) or pad.IsOnLayer(paste):
+            fail(f"{ref} pad must be open in the mask and carry no paste")
+        if not fp.IsExcludedFromBOM() or not fp.IsExcludedFromPosFiles():
+            fail(f"{ref} must be excluded from the BOM and the position file")
+        c = rel(pad.GetPosition())
+        centres[ref] = (side, c)
+        near = [t for t in texts if t.GetText() == label and t.GetLayer() == silk
+                and ((rel(t.GetPosition())[0] - c[0]) ** 2
+                     + (rel(t.GetPosition())[1] - c[1]) ** 2) ** 0.5
+                <= TP_LABEL_REACH]
+        if len(near) != 1:
+            fail(f"{ref}: {len(near)} '{label}' silk labels on its side within "
+                 f"{TP_LABEL_REACH}mm, want one")
+    refs = sorted(centres)
+    for i, a in enumerate(refs):
+        for b in refs[i + 1:]:
+            (sa, ca), (sb, cb) = centres[a], centres[b]
+            d = ((ca[0] - cb[0]) ** 2 + (ca[1] - cb[1]) ** 2) ** 0.5
+            if sa == sb and d < TP_MIN_PITCH - 1e-6:
+                fail(f"{a} and {b} are {d:.2f}mm apart, want >= {TP_MIN_PITCH}")
+    for fp in board.Footprints():
+        if fp.GetReference().startswith("H"):
+            for pad in fp.Pads():
+                if pad.GetNetname():
+                    fail(f"{fp.GetReference()} is on net {pad.GetNetname()}; "
+                         f"the mounting holes stay unconnected")
 
     if report:
         pts = {}
