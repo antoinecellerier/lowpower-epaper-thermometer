@@ -205,20 +205,36 @@ PLACE = {
     "R11": (37.65, 0.65, 0),
 }
 
-# EPD lane (routing plan, not a rule area). The six EPD lines leave U1 pins
-# 29..24 in the order J4 pins 9..14 receive them. They drop through vias in
-# U1's north fan-out ring (y~6.7, x 12..16.3), run on B.Cu east along y~6.7
-# to x~27, then diagonally to a via field at x~37.2, y 14.25..16.75, inside
-# the band west of J4's pads. Keep that band free of other vias.
+# EPD lane. The six EPD lines leave U1 pins 29..24 in the order J4 pins 9..14
+# receive them (BUSY, RST, DC, CS, SCK, MOSI). Pins 29..25 drop straight north
+# on F.Cu to a row of 0.6/0.3 vias at y6.9 (x12.15..15.35, 0.8mm pitch; the
+# 0.35mm mask dam allows y5.8..7.2 there); MOSI leaves pin 24 east, climbs at
+# x17.0 and drops at (16.15, 6.95). On B.Cu each line rises north of the row
+# to its lane, BUSY outermost: lanes at y4.7/5.1/5.5/5.9/6.3/6.95 run east,
+# turn 45 degrees at x25.8..26.7 onto the diagonals x - y = 22.0 (BUSY) ..
+# 18.82 (MOSI), and turn east again at x35.8..36.3 onto y13.8/14.45/15.1/
+# 15.9/16.55/17.2. The via field sits east of J4's pads, under the connector
+# body (J4 is not a metal body for via_rules): BUSY and MOSI at x40.2, RST and
+# SCK at x41.0, DC and CS at x41.8, each 0.65mm or more from the lanes and
+# tracks passing it on both layers. F.Cu runs from each pin east to its via in
+# pin order. GND returns: a stitch at (11.35, 6.9) west of the via row, the
+# J4.8 and J4.17 vias north and south of the field and a stitch at (42.65,
+# 15.5) east of it. West of J4 there is no room for the field: C20.1 and
+# C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
+# mask dam anywhere in x35..37.
 #
-# I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane:
-# U1's bus pins sit north of pins 15/16 and the bus ends south of the island.
-# They drop to B.Cu through vias beside pins 15/16, run north under the LDO
-# to y~8.3, cross the lane on a ~3mm F.Cu hop at x~17.4..18.1 (between
-# MOSI's escape and C4's pads, room for exactly two 0.2mm tracks) to y~5.2,
-# run east on B.Cu along y~4.5 under the north strip to x~36, and come up
-# beside R10/R11 to cross the north bridge on F.Cu with +3V3 and GND. Keep
-# that path free of other vias.
+# I2C plan (routing plan, not a rule area). SDA/SCL must cross the EPD lane,
+# and they cross it on the diagonal, in the F.Cu corridor between D4 (HV, x
+# up to 32.95) and the C19/C20 GND pads (x from 34.25). They leave pins 15/16
+# east, drop to B.Cu and run east south of the lane, come up through vias at
+# (33.4, 16.75) SDA and (34.05, 16.2) SCL, hop north on F.Cu (SDA at x33.4,
+# SCL at x33.8) to vias at (33.4, 9.36) and (34.2, 9.6), and run north on
+# B.Cu, north-east of the lane, to R10/R11, where they cross the north bridge
+# on F.Cu with +3V3 and GND. The hop vias and tracks pass DRC and via_rules
+# with the EPD lane in place. Near U1 there is no crossing: SW2's metal body
+# (y up to 5.5) bars vias north of the lane at x14..19.2, and the corridor
+# between U1.51 and C4 holds one via. Keep the hop corridor free of other
+# copper.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -305,7 +321,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(34.75, 11.6), (34.75, 10.25)]),  # C19.2
     ('GND', 'F.Cu', 0.3, [(36.3, 5.69), (37.6, 5.69)]),  # R14.2
     ('GND', 'F.Cu', 0.3, [(28.35, 1.2), (29.55, 1.2)]),  # D5.1
-    ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.7, 13.75)]),  # J4.8
+    ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.3, 13.75), (39.7, 13.35), (39.7, 12.95)]),  # J4.8
     ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (39.7, 18.25)]),  # J4.17
     # sensor island, joined on the island only
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
@@ -363,7 +379,7 @@ STITCH = [
     (34.75, 10.25),
     (37.6, 5.69),
     (29.55, 1.2),
-    (39.7, 13.75),
+    (39.7, 12.95),
     (39.7, 18.25),
 ]
 
