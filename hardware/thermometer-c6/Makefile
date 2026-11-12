@@ -128,8 +128,14 @@ fab: check
 # without duplicating the files or baking an absolute path into the board.
 #
 # Refuses if the existing copy is newer than the generated board, since that
-# means un-harvested GUI edits. FORCE=1 discards them.
+# means un-harvested GUI edits. FORCE=1 discards them. Refuses outright while
+# KiCad holds a lock file in the copy's directory: the GUI has it open.
 hand: | $(OUT)
+	@if ls -A $(OUT)/hand 2>/dev/null | grep -q '\.lck$$'; then \
+	  echo "REFUSING: KiCad has $(OUT)/hand open (lock file present)."; \
+	  echo "  Save and close it there first; FORCE does not override this."; \
+	  exit 1; \
+	fi
 	@if [ -e $(OUT)/hand/$(PCB) ] && [ $(OUT)/hand/$(PCB) -nt $(PCB) ] && [ -z "$(FORCE)" ]; then \
 	  echo "REFUSING: $(OUT)/hand/$(PCB) is newer than $(PCB)."; \
 	  echo "  It may hold un-harvested GUI edits, which this would overwrite."; \

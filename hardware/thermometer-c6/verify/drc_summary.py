@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Compact text digest of out/drc.json (kicad-cli pcb drc --format json).
 
+Reading the default report exits 2 when the board or a generator source is
+newer than it: run `make drc` first.
+
 Usage: python3 verify/drc_summary.py [out/drc.json] [--top N] [--gate|--gate-fab]
 
 Default: one summary line + up to N items per non-empty category (type,
@@ -75,6 +78,19 @@ def waive_reason(v):
     return "later-milestone waiver (M6 GND pour / M7 silk)"
 
 
+def stale_against(report):
+    """Name of a board source newer than the report, else None. The default
+    report describes whatever board `make drc` last saw, so a later render or
+    generator edit makes it a verdict on a different board."""
+    t = os.path.getmtime(report)
+    for rel in ("thermometer-c6.kicad_pcb", "generator/pcb_layout.py",
+                "generator/pcb_routes.py", "generator/pcb.py"):
+        p = os.path.join(PROJECT, rel)
+        if os.path.exists(p) and os.path.getmtime(p) > t:
+            return rel
+    return None
+
+
 def main():
     args = list(sys.argv[1:])
     top = 5
@@ -94,6 +110,11 @@ def main():
             d = json.load(f)
     except OSError as e:
         print(f"DRC: no report ({e})")
+        return 2
+    newer = stale_against(path) if not args else None
+    if newer:
+        print(f"DRC: {os.path.relpath(path, PROJECT)} is older than {newer}; "
+              "run `make drc` first")
         return 2
 
     if gate or gate_fab:
