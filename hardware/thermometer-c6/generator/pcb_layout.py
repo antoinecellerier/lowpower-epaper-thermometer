@@ -141,9 +141,10 @@ PLACE = {
     "C10": (20.6, 20.2, 0),
     "R9": (20.6, 18.55, 90),
 
-    # status LED above the LDO block
-    "D3": (21.85, 6.35, 270),
-    "R8": (21.85, 8.45, 0),
+    # status LED and its resistor north-east of the LDO, south of the EPD
+    # lanes, where LED_STATUS and the cathode can each take a via
+    "D3": (22.4, 9.2, 90),
+    "R8": (23.7, 8.6, 90),
 
     # LDO on U1's north-east flank (>= 20mm from U5), VSYS caps at its input
     # pins
@@ -170,12 +171,13 @@ PLACE = {
     "D1": (24.55, 26.7, 90),
     "R4": (25.1, 24.05, 270),
 
-    # EPD gate
+    # EPD gate: R24 west of the gate column (its EPD_PWR_EN pad faces south),
+    # C15 at Q2's drain with its GND pad north, beside the one via spot
     "Q2": (24.4, 4.45, 270),
-    "R24": (22.4, 10.1, 180),
+    "R24": (21.9, 6.0, 270),
     "R12": (23.3, 6.55, 270),
     "C28": (26.55, 2.45, 270),
-    "C15": (26.1, 6.65, 0),
+    "C15": (26.65, 5.3, 90),
     "C14": (25.1, 9.05, 270),
     "R17": (35.75, 15.8, 0),
 
@@ -202,12 +204,12 @@ PLACE = {
     "C25": (38.45, 26.45, 270),
 
     # sensor island (U5 escapes toward the north bridge) and its I2C pull-ups
-    # west of the bridge
+    # west of the bridge, +3V3 pads north
     "U5": (41.6, 3.0, 270),
     "C12": (43.5, 2.95, 270),
-    "C13": (41.6, 5.1, 0),
-    "R10": (36.05, 1.6, 270),
-    "R11": (37.65, 0.65, 0),
+    "C13": (41.6, 4.9, 0),
+    "R10": (35.15, 1.24, 270),
+    "R11": (36.2, 1.24, 270),
 }
 
 # EPD lane. The six EPD lines leave U1 pins 29..24 in the order J4 pins 9..14
@@ -279,15 +281,14 @@ PLACE = {
 # to a via at (29.05, 18.35) above U3.4.
 # Q2's gate and +3V3 both cross the EPD lanes on F.Cu, and Q2.1 sits behind
 # Q2.2 (+3V3) and Q2.3 (EPD_VCC), whose corners leave 0.53mm. The gate climbs
-# x22.65 between D3 and R12 to a via at (22.8, 1.75) and hops on B.Cu to a
+# x22.65 between R24 and R12 to a via at (22.8, 1.75) and hops on B.Cu to a
 # via at (25.35, 2.0) above Q2.1. The trunk stops at R25.1; +3V3 goes on
 # through R7.1 to a y0.95 line along the north edge that drops into Q2.2
 # (which feeds R12.1 below it) and ends on C28.1, the hand-over point for
 # the sensor island's +3V3.
 # Left open: LED_STATUS (U1.20 -> R8.1) and EPD_PWR_EN (U1.19 -> R24.2).
-# R8 and R24 sit in a pocket closed by the +3V3 trunk, U2, C2.1 and the Q2
-# gate track; its one F.Cu entrance, the gap between U2's pad rows, carries
-# U2.2's ground, and no 0.6mm via clears the mask dam between R8 and R24.
+# Pins 19/20 face a pocket closed on F.Cu by GPIO8, U2.1 and USB D+; both
+# nets cross under U2 on B.Cu to vias beside R24 and R8.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -311,13 +312,12 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # BOOT/GPIO8: C4.2 links to C3.2 and C3.2 to SW2.2's east pad, whose via
 # serves all three. U2.2 leaves through the gap between U2's pad rows to a
 # via east of the LDO at (21.3, 11.2).
-# GND pads with no via yet: D3.1 (boxed by the +3V3 trunk, the Q2 gate
-# column and the EPD lanes), C15.2 (no legal spot clears the EPD lanes; an
-# F.Cu link north to D5.1 would cut the island's +3V3 path east of C28), U1.51 (boxed in by pins 24/25, MOSI's escape
-# and the via row), C18.2 (its one spot is beside the north bridge) and the
-# island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
-# reach the board only across the north bridge. C20.2 has no spot of its own
-# (the EPD diagonal runs under it) and shares C19.2's via, 0.8mm away.
+# GND pads with no via yet: D3.1, C15.2, U1.51 (boxed in by pins 24/25,
+# MOSI's escape and the via row), C18.2 (its one spot is beside the north
+# bridge) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which reach the
+# board only across the north bridge. C14.2's via at (25.75, 10.95) leaves
+# the pad's west side to R8. C20.2 has no spot of its own (the EPD diagonal
+# runs under it) and shares C19.2's via, 0.8mm away.
 TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),  # U1.36
     ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.35, 10.15), (7.75, 9.75)]),  # U1.37
@@ -375,7 +375,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(19.55, 12.338), (19.55, 11.2), (21.3, 11.2)]),  # U2.2, between U2's pad rows
     ('GND', 'F.Cu', 0.3, [(18.6, 7.57), (19.495, 6.675), (19.9, 6.675)]),  # C4.2 -> C3.2
     ('GND', 'F.Cu', 0.3, [(19.9, 6.675), (19.9, 5.075), (19.6, 4.775)]),  # C3.2 -> SW2.2 east
-    ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (24.0, 9.825)]),  # C14.2
+    ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (25.1, 10.3), (25.75, 10.95)]),  # C14.2
     ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.6, 17.42), (21.6, 18.55)]),  # C11.2, east of R9, west of the USB pair
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (21.98, 20.2)]),  # C10.2
     ('GND', 'F.Cu', 0.3, [(34.75, 11.6), (34.75, 10.25)]),  # C19.2
@@ -388,7 +388,7 @@ TRACKS = [
     # sensor island, joined on the island only
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
     ('GND', 'F.Cu', 0.2, [(42.3625, 3.5), (42.3625, 3.43), (43.5, 3.43)]),  # U5.8 - C12.2
-    ('GND', 'F.Cu', 0.2, [(42.08, 5.1), (42.08, 4.6), (42.36, 4.32), (42.3625, 3.5)]),  # C13.2 - U5.8
+    ('GND', 'F.Cu', 0.2, [(42.08, 4.9), (42.08, 4.6), (42.3625, 4.3175), (42.3625, 3.5)]),  # C13.2 - U5.8
 ]
 VIAS = []
 STITCH = [
@@ -440,7 +440,7 @@ STITCH = [
     (25.525, 13.7),
     (25.6, 11.8),
     (21.3, 11.2),
-    (24.0, 9.825),
+    (25.75, 10.95),
     (21.6, 18.55),
     (21.98, 20.2),
     (34.75, 10.25),
