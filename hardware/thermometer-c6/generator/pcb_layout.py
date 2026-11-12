@@ -133,12 +133,15 @@ PLACE = {
     "R20": (9.1, 24.95, 90),
 
     # charger, load share and VBUS sense in the SW strip, as far from U5 as the
-    # outline allows
+    # outline allows. Q1 faces its VBAT drain north so the gate (pin 1) sits
+    # on the west side with R5.1 and U4.4: VBUS joins all three on F.Cu from
+    # one via at (3.7, 28.1), and VBAT runs between Q1's gate and source pads
+    # down to C6.1 and U4.3.
     "U4": (4.95, 30.1, 180),
     "C6": (6.3, 26.85, 0),
     "R3": (2.2, 30.1, 90),
-    "Q1": (4.85, 23.75, 270),
-    "R5": (3.6, 26.55, 90),
+    "Q1": (4.85, 23.75, 90),
+    "R5": (2.55, 26.55, 270),
     "R22": (13.8, 26.55, 90),
     "R23": (13.65, 23.85, 90),
 
@@ -279,8 +282,8 @@ PLACE = {
 # pass under that F.Cu stub. EN goes from a via at (12.95, 17.9) west along
 # y19.6 and north at x7.0, between the antenna margin (x6.55) and the x7.75
 # stitch column, to a via at (7.0, 6.6) for R6 and SW1. VSYS leaves Q1.2
-# north on F.Cu, drops at (6.4, 21.2) just south of the keep-out, runs east
-# along y21.2 below the south row, north at x14.26 between the centre-pad
+# east to a via at (6.8, 24.69), climbs 45 degrees under C7 to y21.2, runs
+# east below the south row, north at x14.26 between the centre-pad
 # vias (x13.325) and the east-side stitches (x15.2), and east along y13.5 to
 # a via at (21.6, 13.5) between U2 and C1. On F.Cu it feeds U2.1 and U2.3
 # along y13.5 and C1.1, and C1.1 drops straight to D2.1.
@@ -372,7 +375,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(8.9, 22.68), (9.85, 22.68)]),  # C8.2
     ('GND', 'F.Cu', 0.3, [(7.5, 23.575), (8.6, 23.575)]),  # C7.2
     ('GND', 'F.Cu', 0.3, [(7.25, 26.85), (7.25, 25.5)]),  # C6.2
-    ('GND', 'F.Cu', 0.3, [(3.6, 26.04), (3.6, 25.14)]),  # R5.2
+    ('GND', 'F.Cu', 0.3, [(2.55, 27.06), (1.55, 27.06)]),  # R5.2
     ('GND', 'F.Cu', 0.3, [(2.2, 29.59), (2.2, 28.69)]),  # R3.2
     ('GND', 'F.Cu', 0.3, [(6.0875, 30.1), (4.79, 30.1)]),  # U4.2
     ('GND', 'F.Cu', 0.3, [(11.44, 24.6), (11.44, 25.75)]),  # R19.2
@@ -450,7 +453,7 @@ STITCH = [
     (9.85, 22.68),
     (8.6, 23.575),
     (7.25, 25.5),
-    (3.6, 25.14),
+    (1.55, 27.06),
     (2.2, 28.69),
     (4.79, 30.1),
     (11.44, 25.75),
