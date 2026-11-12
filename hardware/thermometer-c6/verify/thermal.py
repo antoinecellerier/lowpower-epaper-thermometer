@@ -28,11 +28,23 @@ Usage: python3 verify/thermal.py [BOARD] [options]
   --kfr4 K           in-plane FR4 conductivity, W/mK (default 0.8)
   --no-edge          no film loss on the board edges and slot walls
   --png OUT          heat map (needs matplotlib)
+  --transient S      also simulate S seconds of warm-up from ambient with the
+                     sources switched on at t = 0; prints the rise of the
+                     probe, of each --also part and of the board mean over
+                     time, and the time each takes to reach 50% and 90% of
+                     its steady-state rise
+  --also REF         extra part to report in --transient; repeatable
+  --mass REF=JK      lumped heat capacity in J/K added over REF's pad box
+                     (a module can, a connector shell); repeatable
 Edits apply in the order given, before the solve, to the in-memory raster
 only; the board file is never written.
 
 DEFAULT_SOURCES is the rev A "USB host attached, pack charging" operating
 point. Every figure in it is an ESTIMATE, nothing was measured in that mode.
+
+The transient uses the heat capacity of the laminate and its copper only,
+from handbook densities; parts add none unless given with --mass, so the
+times it prints are lower bounds for a populated board.
 
 Limits: one sheet, so no through-thickness gradient (copper on any layer is
 treated as tied to every other layer in the same cell; a track over a plane
@@ -56,6 +68,8 @@ from geom import DEFAULT_BOARD, load, rel
 
 K_CU = 385.0     # W/mK, handbook value for copper foil
 K_FR4 = 0.8      # W/mK in-plane, handbook estimate (through-plane is ~0.3)
+RHOC_CU = 3.45e6   # J/m3K, handbook: 8960 kg/m3 x 385 J/kgK
+RHOC_FR4 = 2.0e6   # J/m3K, handbook estimate: ~1850 kg/m3 x ~1100 J/kgK
 T_CU_DEFAULT = 0.035  # mm, 1 oz, for a board file without a stackup block
 SUPERSAMPLE = 4
 
@@ -221,9 +235,8 @@ class Model:
         out = {l: float(c[m].sum() * self.d) for l, c in self.cov.items()}
         return out, float(m.sum() * self.d)
 
-    def solve(self, h, sources, edge=True):
-        """Temperature rise over ambient (K) per cell, NaN off the board.
-        Returns (T, balance) with balance = (power in, power lost)."""
+    def system(self, h, sources, edge=True):
+        """The linear system A T = q over board cells: (A, q, loss, mask)."""
         mask = self.board >= 0.5
         d = self.d * 1e-3
         sheet = np.full(mask.shape, self.k_fr4 * self.t_board * 1e-3)
@@ -269,10 +282,46 @@ class Model:
         a = scipy.sparse.csc_matrix(
             (np.concatenate(vals), (np.concatenate(rows),
                                     np.concatenate(cols))), shape=(n, n))
-        t = scipy.sparse.linalg.spsolve(a, q[mask])
+        return a, q[mask], loss, mask
+
+    def solve(self, h, sources, edge=True):
+        """Temperature rise over ambient (K) per cell, NaN off the board.
+        Returns (T, balance) with balance = (power in, power lost)."""
+        a, q, loss, mask = self.system(h, sources, edge)
+        t = scipy.sparse.linalg.spsolve(a, q)
         out = np.full(mask.shape, np.nan)
         out[mask] = t
         return out, (float(q.sum()), float((loss * t).sum()))
+
+    def transient(self, h, sources, seconds, probes, masses, edge=True):
+        """Warm-up from ambient with the sources switched on at t = 0, by
+        implicit Euler. Returns (times, {name: rise per time}) for each part
+        in PROBES and for "board" (the board mean). MASSES adds a lumped heat
+        capacity in J/K over a part's pad box."""
+        a, q, _, mask = self.system(h, sources, edge)
+        d = self.d * 1e-3
+        cap = np.full(mask.shape, RHOC_FR4 * self.t_board * 1e-3)
+        for l, c in self.cov.items():
+            cap += (RHOC_CU - RHOC_FR4) * self.t_cu[l] * 1e-3 * c
+        cap *= d * d
+        for ref, jk in masses.items():
+            m = self.cells(self.parts[ref])
+            cap[m] += jk / m.sum()
+        cap = cap[mask]
+        steps = 600
+        dt = seconds / steps
+        lu = scipy.sparse.linalg.splu(
+            (a + scipy.sparse.diags(cap / dt)).tocsc())
+        sel = {r: self.cells(self.parts[r])[mask] for r in probes}
+        t = np.zeros(len(q))
+        times = dt * np.arange(steps + 1)
+        curves = {r: [0.0] for r in list(sel) + ["board"]}
+        for _ in range(steps):
+            t = lu.solve(cap / dt * t + q)
+            for r, m in sel.items():
+                curves[r].append(float(t[m].mean()))
+            curves["board"].append(float(t.mean()))
+        return times, {r: np.array(v) for r, v in curves.items()}
 
     def rise(self, t, ref):
         return float(np.nanmean(t[self.cells(self.parts[ref])]))
@@ -322,6 +371,7 @@ def main():
     path, h, fit, probe, grid, k_fr4 = None, 10.0, None, "U5", 0.15, K_FR4
     edge, png, defaults = True, None, True
     overrides, edits, sections = {}, [], []
+    transient, also, masses = None, [], {}
     i = 0
 
     def take(n=1):
@@ -346,6 +396,13 @@ def main():
             k_fr4 = float(take())
         elif a == "--png":
             png = take()
+        elif a == "--transient":
+            transient = float(take())
+        elif a == "--also":
+            also.append(take())
+        elif a == "--mass":
+            ref, jk = take().split("=")
+            masses[ref] = float(jk)
         elif a == "--no-edge":
             edge = False
         elif a == "--no-default":
@@ -406,6 +463,26 @@ def main():
           f"max {np.nanmax(t):.2f} K at ({m.x0+(jx+.5)*grid:.1f}, "
           f"{m.y0+(jy+.5)*grid:.1f})")
     print(f"  {probe} rise over ambient: {m.rise(t, probe):.2f} K")
+    if transient:
+        times, curves = m.transient(h, sources, transient, [probe] + also,
+                                    masses, edge)
+        final = {r: (np.nanmean(t) if r == "board" else m.rise(t, r))
+                 for r in curves}
+        marks = [x for x in (10, 30, 60, 120, 180, 300, 600, 900, 1800, 3600)
+                 if x <= transient]
+        print(f"  warm-up over {transient:.0f} s"
+              + (", masses " + ", ".join(f"{r} {v} J/K" for r, v in masses.items())
+                 if masses else ", laminate and copper heat capacity only"))
+        print("    t (s)   " + "".join(f"{r:>9s}" for r in curves))
+        for x in marks:
+            k = int(np.argmin(np.abs(times - x)))
+            print(f"    {x:6d}  " + "".join(f"{curves[r][k]:9.2f}" for r in curves))
+        for r, c in curves.items():
+            def reach(frac):
+                k = np.nonzero(c >= frac * final[r])[0]
+                return f"{times[k[0]]:.0f} s" if len(k) else f">{transient:.0f} s"
+            print(f"    {r}: steady {final[r]:.2f} K, 50% at {reach(0.5)}, "
+                  f"90% at {reach(0.9)}")
     if png:
         m.png(t, png, sources, probe,
               f"{os.path.basename(m.path)}  h={h:.1f} W/m2K  "
