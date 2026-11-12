@@ -266,9 +266,12 @@ PLACE = {
 # a via at (21.6, 13.5) between U2 and C1. On F.Cu it feeds U2.1 and U2.3
 # along y13.5 and C1.1, and C1.1 drops straight to D2.1.
 #
-# Left open for the nets still to route: U1's east pins 19..23 reach north
-# through the F.Cu gap x16.95..18.0 between U1 and U2 and through the gap
-# between U2's pad rows (y11.2); USB D+/D- leave pins 18/17 east along
+# BOOT and GPIO8 leave pins 23/22 north on F.Cu at x17.5 and x17.9, in the
+# gap between MOSI's stub and C4. BOOT joins SW2's two pin-1 pads along y1.025
+# and climbs x20.99 to R7.2; GPIO8 passes north of the SW2.2 via along y3.0.
+# Left open for the nets still to route: U1's east pins 19/20 reach the
+# R8/R24 pocket through the gap between U2's pad rows (y11.2); USB D+/D- leave
+# pins 18/17 east along
 # y14.15/14.95 between the VSYS join (south edge y13.75) and C11 (y16.59),
 # and the planned I2C vias at (17.35, 15.95) and (17.45, 15.0) stay clear.
 # The C1.1-D2.1 link closes F.Cu between C1 and D2, so the USB pair turns
