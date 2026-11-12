@@ -264,10 +264,9 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # EPD lanes and the +3V3 trunk), C4.2 (its one spot is in the corridor where
 # BOOT and GPIO8 leave U1 northward), U1.51 (boxed in by pins 24/25, MOSI's
 # escape and the via row), C20.2 (inside the EPD diagonal), C18.2 (its one
-# spot is beside the north bridge), C29.2 (its one spot is where
-# VDIV_EN leaves pin 6), R13.2 (where GDR and RESE reach J4), U2.2 (the
-# spots under and south of the LDO are the two paths for the VIN-EN join
-# and LED_STATUS) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
+# spot is beside the north bridge), R13.2 (where GDR and RESE reach J4),
+# U2.2 (the spots under and south of the LDO are the two paths for the
+# VIN-EN join and LED_STATUS) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
 # reach the board only across the north bridge.
 TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),  # U1.36
@@ -303,6 +302,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(11.44, 24.6), (11.44, 25.75)]),  # R19.2
     ('GND', 'F.Cu', 0.3, [(10.3, 24.56), (10.3, 24.6), (11.44, 24.6)]),  # R21.2
     ('GND', 'F.Cu', 0.3, [(10.45, 26.2625), (10.45, 25.75), (11.44, 25.75)]),  # Q5.2
+    ('GND', 'F.Cu', 0.3, [(11.78, 22.15), (12.1, 21.83), (12.1, 21.15)]),  # C29.2
     ('GND', 'F.Cu', 0.3, [(13.83, 22.15), (14.15, 22.15), (14.75, 22.75)]),  # C9.2
     ('GND', 'F.Cu', 0.3, [(13.65, 23.34), (14.16, 23.34), (14.75, 22.75)]),  # R23.2
     ('GND', 'F.Cu', 0.5, [(20.0, 24.15), (21.15, 24.15)]),  # J1.2
@@ -366,6 +366,7 @@ STITCH = [
     (2.2, 28.69),
     (4.79, 30.1),
     (11.44, 25.75),
+    (12.1, 21.15),
     (14.75, 22.75),
     (21.15, 24.15),
     (25.5, 22.35),
