@@ -277,6 +277,13 @@ PLACE = {
 # (21.6, 18.55) and runs east under D2: D+ along y17.7 to a via between D2's
 # pads, D- along y18.35 (with a length bump) to U3.6. D+ hops VBUS on B.Cu
 # to a via at (29.05, 18.35) above U3.4.
+# Q2's gate and +3V3 both cross the EPD lanes on F.Cu, and Q2.1 sits behind
+# Q2.2 (+3V3) and Q2.3 (EPD_VCC), whose corners leave 0.53mm. The gate climbs
+# x22.65 between D3 and R12 to a via at (22.8, 1.75) and hops on B.Cu to a
+# via at (25.35, 2.0) above Q2.1. The trunk stops at R25.1; +3V3 goes on
+# through R7.1 to a y0.95 line along the north edge that drops into Q2.2
+# (which feeds R12.1 below it) and ends on C28.1, the hand-over point for
+# the sensor island's +3V3.
 # Left open: LED_STATUS (U1.20 -> R8.1) and EPD_PWR_EN (U1.19 -> R24.2).
 # R8 and R24 sit in a pocket closed by the +3V3 trunk, U2, C2.1 and the Q2
 # gate track; its one F.Cu entrance, the gap between U2's pad rows, carries
@@ -304,8 +311,9 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # BOOT/GPIO8: C4.2 links to C3.2 and C3.2 to SW2.2's east pad, whose via
 # serves all three. U2.2 leaves through the gap between U2's pad rows to a
 # via east of the LDO at (21.3, 11.2).
-# GND pads with no via yet: D3.1 and C15.2 (no legal spot clears the EPD
-# lanes and the +3V3 trunk), U1.51 (boxed in by pins 24/25, MOSI's escape
+# GND pads with no via yet: D3.1 (boxed by the +3V3 trunk, the Q2 gate
+# column and the EPD lanes), C15.2 (no legal spot clears the EPD lanes; an
+# F.Cu link north to D5.1 would cut the island's +3V3 path east of C28), U1.51 (boxed in by pins 24/25, MOSI's escape
 # and the via row), C18.2 (its one spot is beside the north bridge) and the
 # island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
 # reach the board only across the north bridge. C20.2 has no spot of its own
