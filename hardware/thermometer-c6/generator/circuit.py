@@ -87,6 +87,8 @@ COMPONENTS = [
          lcsc="C25744", zone="C: USB-C + charger"),  # PROG: 100mA
     dict(ref="C6", lib_id="Device:C", value="4.7uF/50V", footprint=C0805,
          lcsc="C98192", zone="C: USB-C + charger"),
+    dict(ref="C30", lib_id="Device:C", value="4.7uF/50V", footprint=C0805,
+         lcsc="C98192", zone="C: USB-C + charger"),  # charger VDD input cap, at U4.4
     dict(ref="R4", lib_id="Device:R", value="1k", footprint=R0402,
          lcsc="C11702", zone="C: USB-C + charger"),
     dict(ref="D1", lib_id="Device:LED", value="CHG red", footprint=LED0603,
@@ -278,12 +280,13 @@ NETS = {
              ("R10", 1), ("R11", 1), ("C12", 1), ("C13", 1),
              ("Q2", 2), ("R12", 1), ("C28", 1)],
     "VBUS": [("J3", "A4"), ("J3", "B4"), ("J3", "A9"), ("J3", "B9"),
-             ("U3", 5), ("U4", 4), ("C5", 1), ("R4", 1), ("D2", 2),
+             ("U3", 5), ("U4", 4), ("C5", 1), ("C30", 1), ("R4", 1), ("D2", 2),
              ("Q1", 1), ("R5", 1), ("R22", 1), ("D7", 1)],
     "GND": ([("J1", 2),
              ("U2", 2), ("C1", 2), ("C2", 2), ("C3", 2), ("C4", 2),
              ("J3", "A1"), ("J3", "B1"), ("J3", "A12"), ("J3", "B12"), ("J3", "SH"),
              ("R1", 2), ("R2", 2), ("U3", 2), ("C5", 2), ("U4", 2), ("C6", 2),
+             ("C30", 2),
              ("R3", 2), ("R5", 2),
              ("C7", 2), ("C8", 2), ("C9", 2), ("SW1", 2), ("SW2", 2),
              ("C10", 2), ("C11", 2), ("D3", 1),

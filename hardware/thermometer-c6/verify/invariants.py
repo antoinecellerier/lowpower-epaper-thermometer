@@ -66,6 +66,12 @@ def main():
           N("D2", 2) == N("U4", 4) and N("D2", 1) == N("U2", 1))
     check("Charger BAT pin and its 4.7uF sit on system-side VBAT with divider",
           N("U4", 3) == N("C6", 1) == N("Q4", 2))
+    check("Charger VDD pin has its own 4.7uF to GND (C30), same part as the "
+          "VBUS bulk cap C5",
+          N("C30", 1) == N("U4", 4) == N("J3", "A4") and N("C30", 2) == "GND"
+          and V("C30") == "4.7uF/50V" == V("C5")
+          and comps["C30"]["lcsc"] == comps["C5"]["lcsc"] == "C98192"
+          and comps["C30"]["footprint"] == comps["C5"]["footprint"])
     check("Charger PROG: U4 pin 5 through R3 to GND, nothing else on the node",
           nets.get(N("U4", 5), set()) == {("U4", "5"), ("R3", "1")}
           and N("R3", 2) == "GND")

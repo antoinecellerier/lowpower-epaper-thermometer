@@ -7531,25 +7531,25 @@
   )
   (wire
     (pts
-      (xy 146.05 78.74)
-      (xy 167.64 78.74)
+      (xy 146.05 86.36)
+      (xy 167.64 86.36)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "07ae6e8d-50a1-572f-af29-a1c0e037499e")
+    (uuid "5d01051f-df6f-5a65-8caf-94f60bc14f04")
   )
   (wire
     (pts
-      (xy 165.1 82.55)
-      (xy 165.1 78.74)
+      (xy 165.1 90.17)
+      (xy 165.1 86.36)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "3d54059e-44c1-55d0-89e2-88719b231763")
+    (uuid "e085bb91-df01-5e42-9a9a-cfb4149d4f6e")
   )
   (wire
     (pts
@@ -7575,36 +7575,69 @@
   )
   (wire
     (pts
-      (xy 146.05 83.82)
-      (xy 149.86 83.82)
+      (xy 146.05 91.44)
+      (xy 149.86 91.44)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "7ca58475-e7f3-58ec-807a-27692ff191ae")
+    (uuid "3c60fdb3-7ef8-5a84-b0b4-b9ee343a5887")
   )
   (wire
     (pts
+      (xy 125.73 91.44)
+      (xy 120.65 91.44)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "a73a5ea8-b40d-5fc1-8f97-49fd676c3d9e")
+  )
+  (wire
+    (pts
+      (xy 120.65 91.44)
+      (xy 120.65 93.98)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "0486e0c0-c762-5881-be37-4a4e33d79827")
+  )
+  (wire
+    (pts
+      (xy 135.89 81.28)
+      (xy 135.89 71.12)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "e4d66fb3-1ff3-5a40-b5e8-bdff325eeb4b")
+  )
+  (wire
+    (pts
+      (xy 125.73 74.93)
+      (xy 135.89 74.93)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "7f48d08f-1420-5842-a64f-4de134fe6f47")
+  )
+  (wire
+    (pts
+      (xy 125.73 82.55)
       (xy 125.73 83.82)
-      (xy 120.65 83.82)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "e8810ae7-fc62-524c-8d82-f7742919ca1b")
-  )
-  (wire
-    (pts
-      (xy 120.65 83.82)
-      (xy 120.65 86.36)
-    )
-    (stroke
-      (width 0)
-      (type default)
-    )
-    (uuid "e268a7b0-ae42-5c0d-8714-5b1753e6f6c8")
+    (uuid "369dadfe-b2fd-59fb-8521-fde4041a5488")
   )
   (wire
     (pts
@@ -9126,36 +9159,36 @@
   )
   (wire
     (pts
-      (xy 135.89 88.9)
-      (xy 135.89 92.71)
+      (xy 135.89 96.52)
+      (xy 135.89 100.33)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "d72f85a1-e6a7-584a-a495-1fd710b0f743")
+    (uuid "a36753be-6ffd-5a5f-b330-06082f79461a")
   )
   (wire
     (pts
-      (xy 165.1 90.17)
-      (xy 165.1 93.98)
+      (xy 165.1 97.79)
+      (xy 165.1 101.6)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "f4a608a1-b3cf-5776-9b45-fdfc091b4372")
+    (uuid "30bf4b0c-471b-5a86-87dc-9444efba582a")
   )
   (wire
     (pts
-      (xy 120.65 93.98)
-      (xy 120.65 97.79)
+      (xy 120.65 101.6)
+      (xy 120.65 105.41)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "8fc0600f-a921-5fe4-acf2-fa7190893cb6")
+    (uuid "386f0c80-5cb8-5c2a-90c3-891de7b6eff5")
   )
   (wire
     (pts
@@ -9577,17 +9610,6 @@
   )
   (wire
     (pts
-      (xy 135.89 73.66)
-      (xy 135.89 69.85)
-    )
-    (stroke
-      (width 0)
-      (type default)
-    )
-    (uuid "a88d238f-c609-5296-b38e-6374b71f35de")
-  )
-  (wire
-    (pts
       (xy 186.69 36.83)
       (xy 186.69 33.02)
     )
@@ -9767,6 +9789,12 @@
     (uuid "e88f8799-2725-55fd-b0ec-13fcdb47b213")
   )
   (junction
+    (at 135.89 74.93)
+    (diameter 0)
+    (color 0 0 0 0)
+    (uuid "3459a3b3-88bf-5c47-9e2b-cbb2fc52ca35")
+  )
+  (junction
     (at 148.59 208.28)
     (diameter 0)
     (color 0 0 0 0)
@@ -9785,10 +9813,10 @@
     (uuid "ba5646fd-ccd5-57fe-a9b6-e7349e53aa71")
   )
   (junction
-    (at 165.1 78.74)
+    (at 165.1 86.36)
     (diameter 0)
     (color 0 0 0 0)
-    (uuid "5a052ef8-0c07-5d10-83c2-a77dc30af926")
+    (uuid "62382255-e647-5a68-b6cb-2a754bfb3c20")
   )
   (junction
     (at 165.1 208.28)
@@ -10523,25 +10551,25 @@
   )
   (global_label "CHG_STAT"
     (shape input)
-    (at 149.86 83.82 0)
+    (at 149.86 91.44 0)
     (effects
       (font
         (size 1.27 1.27)
       )
       (justify left)
     )
-    (uuid "05a0e6e8-13f1-5340-a857-0bf79733938b")
+    (uuid "bbb69830-4711-5cc5-bb46-22171fcb9a42")
   )
   (global_label "VBAT"
     (shape input)
-    (at 167.64 78.74 0)
+    (at 167.64 86.36 0)
     (effects
       (font
         (size 1.27 1.27)
       )
       (justify left)
     )
-    (uuid "702ba88c-9e00-5b27-98ff-f1a0aeb86cd3")
+    (uuid "2d133825-a5d6-5495-b359-a908fb810777")
   )
   (global_label "EN"
     (shape input)
@@ -11010,6 +11038,118 @@
     )
   )
   (symbol
+    (lib_id "power:VBUS")
+    (at 135.89 71.12 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "2c0ec945-a7d6-5892-b219-015d9230ae7f")
+    (property "Reference" "#PWR005"
+      (at 135.89 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "VBUS"
+      (at 135.89 66.72 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 135.89 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 135.89 71.12 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "150c894c-ac6d-5274-82ca-6d9c2c04b361")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR005")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 125.73 83.82 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "1dd769ec-567d-57eb-8570-bff58b5ae727")
+    (property "Reference" "#PWR006"
+      (at 125.73 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "GND"
+      (at 125.73 88.22 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 125.73 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 125.73 83.82 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "a43e6c74-87e6-5cea-b797-812cadaab2f7")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR006")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
     (lib_id "power:+3V3")
     (at 294.64 148.59 0)
     (unit 1)
@@ -11018,7 +11158,7 @@
     (on_board yes)
     (dnp no)
     (uuid "bf3e824d-a4cb-594f-bb66-882b173d32e5")
-    (property "Reference" "#PWR005"
+    (property "Reference" "#PWR007"
       (at 294.64 148.59 0)
       (effects
         (font
@@ -11059,7 +11199,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR005")
+          (reference "#PWR007")
           (unit 1)
         )
       )
@@ -11074,7 +11214,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f3e3ceda-bb0e-58de-ba06-97de46f511d5")
-    (property "Reference" "#PWR006"
+    (property "Reference" "#PWR008"
       (at 311.15 177.8 0)
       (effects
         (font
@@ -11115,7 +11255,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR006")
+          (reference "#PWR008")
           (unit 1)
         )
       )
@@ -11130,7 +11270,7 @@
     (on_board yes)
     (dnp no)
     (uuid "7d49ad36-9fe8-5b55-b365-5c4723e7487e")
-    (property "Reference" "#PWR007"
+    (property "Reference" "#PWR009"
       (at 176.53 156.21 0)
       (effects
         (font
@@ -11171,7 +11311,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR007")
+          (reference "#PWR009")
           (unit 1)
         )
       )
@@ -11186,7 +11326,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f650c899-35fb-5137-9d1b-a5ea963a5f16")
-    (property "Reference" "#PWR008"
+    (property "Reference" "#PWR010"
       (at 129.54 208.28 0)
       (effects
         (font
@@ -11227,7 +11367,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR008")
+          (reference "#PWR010")
           (unit 1)
         )
       )
@@ -11242,7 +11382,7 @@
     (on_board yes)
     (dnp no)
     (uuid "bc31e49e-5dcf-5d47-b5f5-50c5411bc509")
-    (property "Reference" "#PWR009"
+    (property "Reference" "#PWR011"
       (at 259.08 138.43 0)
       (effects
         (font
@@ -11283,7 +11423,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR009")
+          (reference "#PWR011")
           (unit 1)
         )
       )
@@ -11298,7 +11438,7 @@
     (on_board yes)
     (dnp no)
     (uuid "2889cc84-84a3-54f8-813a-58b5c105987c")
-    (property "Reference" "#PWR010"
+    (property "Reference" "#PWR012"
       (at 275.59 25.4 0)
       (effects
         (font
@@ -11339,7 +11479,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR010")
+          (reference "#PWR012")
           (unit 1)
         )
       )
@@ -11354,7 +11494,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ae1e9d92-e844-5421-bf63-6c703edb28b4")
-    (property "Reference" "#PWR011"
+    (property "Reference" "#PWR013"
       (at 295.91 90.17 0)
       (effects
         (font
@@ -11395,7 +11535,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR011")
+          (reference "#PWR013")
           (unit 1)
         )
       )
@@ -11410,7 +11550,7 @@
     (on_board yes)
     (dnp no)
     (uuid "02a8416b-affc-5536-86e5-d897f4c31312")
-    (property "Reference" "#PWR012"
+    (property "Reference" "#PWR014"
       (at 302.26 90.17 0)
       (effects
         (font
@@ -11451,7 +11591,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR012")
+          (reference "#PWR014")
           (unit 1)
         )
       )
@@ -11466,7 +11606,7 @@
     (on_board yes)
     (dnp no)
     (uuid "317adb60-09e5-5c63-82fa-e27ba495ecda")
-    (property "Reference" "#PWR013"
+    (property "Reference" "#PWR015"
       (at 328.93 25.4 0)
       (effects
         (font
@@ -11507,7 +11647,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR013")
+          (reference "#PWR015")
           (unit 1)
         )
       )
@@ -11522,7 +11662,7 @@
     (on_board yes)
     (dnp no)
     (uuid "dcf058c6-c69a-514d-bc5b-6a1b8e292ba3")
-    (property "Reference" "#PWR014"
+    (property "Reference" "#PWR016"
       (at 328.93 57.15 0)
       (effects
         (font
@@ -11563,7 +11703,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR014")
+          (reference "#PWR016")
           (unit 1)
         )
       )
@@ -11578,7 +11718,7 @@
     (on_board yes)
     (dnp no)
     (uuid "4f4a012a-4258-5acb-bd46-005fb1ad1d4d")
-    (property "Reference" "#PWR015"
+    (property "Reference" "#PWR017"
       (at 354.33 57.15 0)
       (effects
         (font
@@ -11619,7 +11759,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR015")
+          (reference "#PWR017")
           (unit 1)
         )
       )
@@ -11634,7 +11774,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6be2701b-16a8-5719-9c23-0db654fd8076")
-    (property "Reference" "#PWR016"
+    (property "Reference" "#PWR018"
       (at 341.63 137.16 0)
       (effects
         (font
@@ -11675,7 +11815,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR016")
+          (reference "#PWR018")
           (unit 1)
         )
       )
@@ -11690,7 +11830,7 @@
     (on_board yes)
     (dnp no)
     (uuid "1f0eec88-fa4a-50d3-8359-07d4b1dd5411")
-    (property "Reference" "#PWR017"
+    (property "Reference" "#PWR019"
       (at 334.01 137.16 0)
       (effects
         (font
@@ -11731,7 +11871,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR017")
+          (reference "#PWR019")
           (unit 1)
         )
       )
@@ -11746,7 +11886,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a8779d54-9440-5a65-a3db-8d24e7e45e39")
-    (property "Reference" "#PWR018"
+    (property "Reference" "#PWR020"
       (at 303.53 179.07 0)
       (effects
         (font
@@ -11787,7 +11927,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR018")
+          (reference "#PWR020")
           (unit 1)
         )
       )
@@ -11802,7 +11942,7 @@
     (on_board yes)
     (dnp no)
     (uuid "33727de4-7ab1-5d8f-ad01-52b0fe09a0cc")
-    (property "Reference" "#PWR019"
+    (property "Reference" "#PWR021"
       (at 318.77 179.07 0)
       (effects
         (font
@@ -11843,7 +11983,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR019")
+          (reference "#PWR021")
           (unit 1)
         )
       )
@@ -11858,7 +11998,7 @@
     (on_board yes)
     (dnp no)
     (uuid "5ad07dc7-292d-5023-bf9c-d842d0c558b5")
-    (property "Reference" "#PWR020"
+    (property "Reference" "#PWR022"
       (at 238.76 138.43 0)
       (effects
         (font
@@ -11899,7 +12039,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR020")
+          (reference "#PWR022")
           (unit 1)
         )
       )
@@ -11914,7 +12054,7 @@
     (on_board yes)
     (dnp no)
     (uuid "587fb622-3f67-55bc-ae35-252e7d4dcca5")
-    (property "Reference" "#PWR021"
+    (property "Reference" "#PWR023"
       (at 50.8 86.36 0)
       (effects
         (font
@@ -11955,7 +12095,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR021")
+          (reference "#PWR023")
           (unit 1)
         )
       )
@@ -11970,7 +12110,7 @@
     (on_board yes)
     (dnp no)
     (uuid "16c29397-5689-542c-b831-69e8272c6c1c")
-    (property "Reference" "#PWR022"
+    (property "Reference" "#PWR024"
       (at 26.67 87.63 0)
       (effects
         (font
@@ -12011,7 +12151,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR022")
+          (reference "#PWR024")
           (unit 1)
         )
       )
@@ -12026,7 +12166,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a52addd8-ca4a-518e-a523-53fdebba8dd5")
-    (property "Reference" "#PWR023"
+    (property "Reference" "#PWR025"
       (at 33.02 87.63 0)
       (effects
         (font
@@ -12067,7 +12207,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR023")
+          (reference "#PWR025")
           (unit 1)
         )
       )
@@ -12082,7 +12222,7 @@
     (on_board yes)
     (dnp no)
     (uuid "e353b2d5-9765-5802-ab37-835e3b396848")
-    (property "Reference" "#PWR024"
+    (property "Reference" "#PWR026"
       (at 66.04 87.63 0)
       (effects
         (font
@@ -12123,7 +12263,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR024")
+          (reference "#PWR026")
           (unit 1)
         )
       )
@@ -12138,7 +12278,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a9471988-52f0-5806-bdf7-0e8863133ddf")
-    (property "Reference" "#PWR025"
+    (property "Reference" "#PWR027"
       (at 76.2 87.63 0)
       (effects
         (font
@@ -12179,7 +12319,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR025")
+          (reference "#PWR027")
           (unit 1)
         )
       )
@@ -12194,7 +12334,7 @@
     (on_board yes)
     (dnp no)
     (uuid "c21b7de1-927f-55a6-ba2e-7367dec75aea")
-    (property "Reference" "#PWR026"
+    (property "Reference" "#PWR028"
       (at 105.41 85.09 0)
       (effects
         (font
@@ -12235,7 +12375,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR026")
+          (reference "#PWR028")
           (unit 1)
         )
       )
@@ -12250,7 +12390,7 @@
     (on_board yes)
     (dnp no)
     (uuid "58446c74-af3a-53ed-af4e-599b7eaeb511")
-    (property "Reference" "#PWR027"
+    (property "Reference" "#PWR029"
       (at 97.79 85.09 0)
       (effects
         (font
@@ -12291,7 +12431,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR027")
+          (reference "#PWR029")
           (unit 1)
         )
       )
@@ -12306,7 +12446,7 @@
     (on_board yes)
     (dnp no)
     (uuid "c8ec183b-b432-5478-bbd2-a932b0f4184c")
-    (property "Reference" "#PWR028"
+    (property "Reference" "#PWR030"
       (at 133.35 31.75 0)
       (effects
         (font
@@ -12347,7 +12487,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR028")
+          (reference "#PWR030")
           (unit 1)
         )
       )
@@ -12362,7 +12502,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ccabffbd-a532-593a-ba05-31d8b2c1ba15")
-    (property "Reference" "#PWR029"
+    (property "Reference" "#PWR031"
       (at 138.43 31.75 0)
       (effects
         (font
@@ -12403,7 +12543,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR029")
+          (reference "#PWR031")
           (unit 1)
         )
       )
@@ -12418,7 +12558,7 @@
     (on_board yes)
     (dnp no)
     (uuid "815d2927-2d0c-5eae-83c9-0304e89376f4")
-    (property "Reference" "#PWR030"
+    (property "Reference" "#PWR032"
       (at 143.51 67.31 0)
       (effects
         (font
@@ -12459,7 +12599,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR030")
+          (reference "#PWR032")
           (unit 1)
         )
       )
@@ -12474,7 +12614,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f9796ac5-5fd5-5905-94d9-e50cadb17633")
-    (property "Reference" "#PWR031"
+    (property "Reference" "#PWR033"
       (at 199.39 48.26 0)
       (effects
         (font
@@ -12515,118 +12655,6 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR031")
-          (unit 1)
-        )
-      )
-    )
-  )
-  (symbol
-    (lib_id "power:GND")
-    (at 135.89 92.71 0)
-    (unit 1)
-    (exclude_from_sim no)
-    (in_bom no)
-    (on_board yes)
-    (dnp no)
-    (uuid "ff322902-e957-50bf-b65b-f37bee81b9a9")
-    (property "Reference" "#PWR032"
-      (at 135.89 92.71 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Value" "GND"
-      (at 135.89 97.11 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-      )
-    )
-    (property "Footprint" ""
-      (at 135.89 92.71 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Datasheet" ""
-      (at 135.89 92.71 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (pin "1"
-      (uuid "c930cd9d-ff66-5e32-a84f-f847e59d34f2")
-    )
-    (instances
-      (project "thermometer-c6"
-        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR032")
-          (unit 1)
-        )
-      )
-    )
-  )
-  (symbol
-    (lib_id "power:GND")
-    (at 165.1 93.98 0)
-    (unit 1)
-    (exclude_from_sim no)
-    (in_bom no)
-    (on_board yes)
-    (dnp no)
-    (uuid "e7338139-f68a-5935-bc04-9b90aec9b7c6")
-    (property "Reference" "#PWR033"
-      (at 165.1 93.98 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Value" "GND"
-      (at 165.1 98.38 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-      )
-    )
-    (property "Footprint" ""
-      (at 165.1 93.98 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Datasheet" ""
-      (at 165.1 93.98 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (pin "1"
-      (uuid "301cc674-6985-54b2-8669-f2633c642d1f")
-    )
-    (instances
-      (project "thermometer-c6"
-        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
           (reference "#PWR033")
           (unit 1)
         )
@@ -12635,15 +12663,15 @@
   )
   (symbol
     (lib_id "power:GND")
-    (at 120.65 97.79 0)
+    (at 135.89 100.33 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom no)
     (on_board yes)
     (dnp no)
-    (uuid "5fb9f303-42e9-5242-9af1-d086156cd866")
+    (uuid "a7876207-be4c-5c93-9e91-3e2b11c1afb2")
     (property "Reference" "#PWR034"
-      (at 120.65 97.79 0)
+      (at 135.89 100.33 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -12652,7 +12680,7 @@
       )
     )
     (property "Value" "GND"
-      (at 120.65 102.19 0)
+      (at 135.89 104.73 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -12660,7 +12688,7 @@
       )
     )
     (property "Footprint" ""
-      (at 120.65 97.79 0)
+      (at 135.89 100.33 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -12669,7 +12697,7 @@
       )
     )
     (property "Datasheet" ""
-      (at 120.65 97.79 0)
+      (at 135.89 100.33 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -12678,12 +12706,124 @@
       )
     )
     (pin "1"
-      (uuid "ff13ac29-2b78-53de-870e-0e06a243cd87")
+      (uuid "08e49a91-d7dc-57d7-b5a7-cd4bca5b749d")
     )
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
           (reference "#PWR034")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 165.1 101.6 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "ba5116bf-03a1-5e26-b528-e686658c5665")
+    (property "Reference" "#PWR035"
+      (at 165.1 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "GND"
+      (at 165.1 106 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 165.1 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 165.1 101.6 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "41eaa94f-ba54-5cee-9e81-56cae3c985d3")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR035")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 120.65 105.41 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "4ef05f8b-8896-5c62-9ab9-32f3dd3599bf")
+    (property "Reference" "#PWR036"
+      (at 120.65 105.41 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "GND"
+      (at 120.65 109.81 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 120.65 105.41 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 120.65 105.41 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "d2d17d7c-a500-507a-873a-479ac60ed0c3")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR036")
           (unit 1)
         )
       )
@@ -12698,7 +12838,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ed485ae5-5e65-501a-a105-313a0e7cc627")
-    (property "Reference" "#PWR035"
+    (property "Reference" "#PWR037"
       (at 167.64 69.85 0)
       (effects
         (font
@@ -12739,7 +12879,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR035")
+          (reference "#PWR037")
           (unit 1)
         )
       )
@@ -12754,7 +12894,7 @@
     (on_board yes)
     (dnp no)
     (uuid "c3b5f4f8-cc01-5b76-b07a-e919d77e79e3")
-    (property "Reference" "#PWR036"
+    (property "Reference" "#PWR038"
       (at 295.91 105.41 0)
       (effects
         (font
@@ -12795,7 +12935,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR036")
+          (reference "#PWR038")
           (unit 1)
         )
       )
@@ -12810,7 +12950,7 @@
     (on_board yes)
     (dnp no)
     (uuid "1b811f8f-6a72-5ac1-a42e-81366b39f379")
-    (property "Reference" "#PWR037"
+    (property "Reference" "#PWR039"
       (at 302.26 105.41 0)
       (effects
         (font
@@ -12851,7 +12991,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR037")
+          (reference "#PWR039")
           (unit 1)
         )
       )
@@ -12866,7 +13006,7 @@
     (on_board yes)
     (dnp no)
     (uuid "14ccf4b1-71c4-5c79-8a7e-250fb9135816")
-    (property "Reference" "#PWR038"
+    (property "Reference" "#PWR040"
       (at 335.28 53.34 0)
       (effects
         (font
@@ -12907,7 +13047,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR038")
+          (reference "#PWR040")
           (unit 1)
         )
       )
@@ -12922,7 +13062,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8e03c609-a24d-51c0-a8d6-3f3bfab971bd")
-    (property "Reference" "#PWR039"
+    (property "Reference" "#PWR041"
       (at 341.63 54.61 0)
       (effects
         (font
@@ -12963,7 +13103,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR039")
+          (reference "#PWR041")
           (unit 1)
         )
       )
@@ -12978,7 +13118,7 @@
     (on_board yes)
     (dnp no)
     (uuid "a7362794-ed10-5d68-91a7-19eff6ec9649")
-    (property "Reference" "#PWR040"
+    (property "Reference" "#PWR042"
       (at 341.63 86.36 0)
       (effects
         (font
@@ -13019,7 +13159,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR040")
+          (reference "#PWR042")
           (unit 1)
         )
       )
@@ -13034,7 +13174,7 @@
     (on_board yes)
     (dnp no)
     (uuid "afced5aa-900d-52fc-866f-9b6b681e4da9")
-    (property "Reference" "#PWR041"
+    (property "Reference" "#PWR043"
       (at 250.19 113.03 0)
       (effects
         (font
@@ -13075,7 +13215,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR041")
+          (reference "#PWR043")
           (unit 1)
         )
       )
@@ -13090,7 +13230,7 @@
     (on_board yes)
     (dnp no)
     (uuid "f4d4c048-e8d1-5b44-b4cf-2ed471ec411f")
-    (property "Reference" "#PWR042"
+    (property "Reference" "#PWR044"
       (at 280.67 113.03 0)
       (effects
         (font
@@ -13131,7 +13271,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR042")
+          (reference "#PWR044")
           (unit 1)
         )
       )
@@ -13146,7 +13286,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ac572f8b-b26c-50e9-a989-588620193b44")
-    (property "Reference" "#PWR043"
+    (property "Reference" "#PWR045"
       (at 328.93 107.95 0)
       (effects
         (font
@@ -13187,7 +13327,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR043")
+          (reference "#PWR045")
           (unit 1)
         )
       )
@@ -13202,7 +13342,7 @@
     (on_board yes)
     (dnp no)
     (uuid "d1e2d4fb-d261-58a1-b918-272385561157")
-    (property "Reference" "#PWR044"
+    (property "Reference" "#PWR046"
       (at 303.53 194.31 0)
       (effects
         (font
@@ -13243,7 +13383,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR044")
+          (reference "#PWR046")
           (unit 1)
         )
       )
@@ -13258,7 +13398,7 @@
     (on_board yes)
     (dnp no)
     (uuid "d01c4da5-cf03-52e3-888e-394c9eedb154")
-    (property "Reference" "#PWR045"
+    (property "Reference" "#PWR047"
       (at 318.77 194.31 0)
       (effects
         (font
@@ -13299,7 +13439,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR045")
+          (reference "#PWR047")
           (unit 1)
         )
       )
@@ -13314,7 +13454,7 @@
     (on_board yes)
     (dnp no)
     (uuid "43757958-c310-5855-bfd2-d8a92a18f48f")
-    (property "Reference" "#PWR046"
+    (property "Reference" "#PWR048"
       (at 243.84 171.45 0)
       (effects
         (font
@@ -13355,7 +13495,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR046")
+          (reference "#PWR048")
           (unit 1)
         )
       )
@@ -13370,7 +13510,7 @@
     (on_board yes)
     (dnp no)
     (uuid "54f96242-321b-5dba-92c2-023b7b4c2647")
-    (property "Reference" "#PWR047"
+    (property "Reference" "#PWR049"
       (at 250.19 171.45 0)
       (effects
         (font
@@ -13411,7 +13551,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR047")
+          (reference "#PWR049")
           (unit 1)
         )
       )
@@ -13426,7 +13566,7 @@
     (on_board yes)
     (dnp no)
     (uuid "38febce4-3b33-5c53-ad0b-d1586d326221")
-    (property "Reference" "#PWR048"
+    (property "Reference" "#PWR050"
       (at 40.64 180.34 0)
       (effects
         (font
@@ -13467,7 +13607,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR048")
+          (reference "#PWR050")
           (unit 1)
         )
       )
@@ -13482,7 +13622,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8a5ea94c-f2cb-575d-81a5-c7e69a1b62d1")
-    (property "Reference" "#PWR049"
+    (property "Reference" "#PWR051"
       (at 58.42 191.77 0)
       (effects
         (font
@@ -13523,7 +13663,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR049")
+          (reference "#PWR051")
           (unit 1)
         )
       )
@@ -13538,7 +13678,7 @@
     (on_board yes)
     (dnp no)
     (uuid "64b4230b-e7bd-5aa9-9c6e-0aada103180f")
-    (property "Reference" "#PWR050"
+    (property "Reference" "#PWR052"
       (at 67.31 171.45 0)
       (effects
         (font
@@ -13579,7 +13719,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR050")
+          (reference "#PWR052")
           (unit 1)
         )
       )
@@ -13594,7 +13734,7 @@
     (on_board yes)
     (dnp no)
     (uuid "4d125d82-79cb-5be5-9dfe-593f877f2125")
-    (property "Reference" "#PWR051"
+    (property "Reference" "#PWR053"
       (at 99.06 137.16 0)
       (effects
         (font
@@ -13635,7 +13775,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR051")
+          (reference "#PWR053")
           (unit 1)
         )
       )
@@ -13650,7 +13790,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8c0595eb-d459-5c39-bfe6-8a0928585845")
-    (property "Reference" "#PWR052"
+    (property "Reference" "#PWR054"
       (at 99.06 171.45 0)
       (effects
         (font
@@ -13691,7 +13831,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR052")
+          (reference "#PWR054")
           (unit 1)
         )
       )
@@ -13706,7 +13846,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6572cdb6-4a32-5aab-a17b-b20dff734ef9")
-    (property "Reference" "#PWR053"
+    (property "Reference" "#PWR055"
       (at 271.78 224.79 0)
       (effects
         (font
@@ -13747,7 +13887,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR053")
+          (reference "#PWR055")
           (unit 1)
         )
       )
@@ -13762,7 +13902,7 @@
     (on_board yes)
     (dnp no)
     (uuid "3c3dca03-d8bb-5c1f-9f1a-941a22bd4af4")
-    (property "Reference" "#PWR054"
+    (property "Reference" "#PWR056"
       (at 264.16 247.65 0)
       (effects
         (font
@@ -13803,7 +13943,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR054")
+          (reference "#PWR056")
           (unit 1)
         )
       )
@@ -13818,7 +13958,7 @@
     (on_board yes)
     (dnp no)
     (uuid "098a2219-ea96-5d20-a5b1-bf85e7a682fa")
-    (property "Reference" "#PWR055"
+    (property "Reference" "#PWR057"
       (at 240.03 238.76 0)
       (effects
         (font
@@ -13859,7 +13999,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR055")
+          (reference "#PWR057")
           (unit 1)
         )
       )
@@ -13874,7 +14014,7 @@
     (on_board yes)
     (dnp no)
     (uuid "47a7285d-8264-5ec3-b968-be9719fa1d4c")
-    (property "Reference" "#PWR056"
+    (property "Reference" "#PWR058"
       (at 35.56 43.18 0)
       (effects
         (font
@@ -13915,7 +14055,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR056")
+          (reference "#PWR058")
           (unit 1)
         )
       )
@@ -13930,7 +14070,7 @@
     (on_board yes)
     (dnp no)
     (uuid "0ce12c33-9c2a-5eb5-b1b3-3446921fc5f3")
-    (property "Reference" "#PWR057"
+    (property "Reference" "#PWR059"
       (at 204.47 97.79 0)
       (effects
         (font
@@ -13971,7 +14111,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR057")
+          (reference "#PWR059")
           (unit 1)
         )
       )
@@ -13986,7 +14126,7 @@
     (on_board yes)
     (dnp no)
     (uuid "5484984d-265f-5e21-bf20-4dda9b42f26d")
-    (property "Reference" "#PWR058"
+    (property "Reference" "#PWR060"
       (at 247.65 237.49 0)
       (effects
         (font
@@ -14027,7 +14167,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR058")
+          (reference "#PWR060")
           (unit 1)
         )
       )
@@ -14042,7 +14182,7 @@
     (on_board yes)
     (dnp no)
     (uuid "6001bbc9-1c35-5022-be46-d1d85886a883")
-    (property "Reference" "#PWR059"
+    (property "Reference" "#PWR061"
       (at 218.44 48.26 0)
       (effects
         (font
@@ -14083,7 +14223,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR059")
+          (reference "#PWR061")
           (unit 1)
         )
       )
@@ -14098,7 +14238,7 @@
     (on_board yes)
     (dnp no)
     (uuid "62f967e2-818e-59a8-8920-2040f2257125")
-    (property "Reference" "#PWR060"
+    (property "Reference" "#PWR062"
       (at 369.57 138.43 0)
       (effects
         (font
@@ -14139,7 +14279,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR060")
+          (reference "#PWR062")
           (unit 1)
         )
       )
@@ -14154,7 +14294,7 @@
     (on_board yes)
     (dnp no)
     (uuid "33f37451-8b86-5a9c-baa9-50ecaf6b8468")
-    (property "Reference" "#PWR061"
+    (property "Reference" "#PWR063"
       (at 369.57 148.59 0)
       (effects
         (font
@@ -14195,7 +14335,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR061")
+          (reference "#PWR063")
           (unit 1)
         )
       )
@@ -14210,7 +14350,7 @@
     (on_board yes)
     (dnp no)
     (uuid "4afe0a61-3554-5182-83dc-3b11585eb29b")
-    (property "Reference" "#PWR062"
+    (property "Reference" "#PWR064"
       (at 275.59 83.82 0)
       (effects
         (font
@@ -14251,7 +14391,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR062")
+          (reference "#PWR064")
           (unit 1)
         )
       )
@@ -14266,7 +14406,7 @@
     (on_board yes)
     (dnp no)
     (uuid "29efeee8-09d8-5175-9836-01a3423a24e7")
-    (property "Reference" "#PWR063"
+    (property "Reference" "#PWR065"
       (at 143.51 46.99 0)
       (effects
         (font
@@ -14307,63 +14447,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR063")
-          (unit 1)
-        )
-      )
-    )
-  )
-  (symbol
-    (lib_id "power:VBUS")
-    (at 135.89 69.85 0)
-    (unit 1)
-    (exclude_from_sim no)
-    (in_bom no)
-    (on_board yes)
-    (dnp no)
-    (uuid "85259b2f-ec90-5760-a023-4bc3d9c979d0")
-    (property "Reference" "#PWR064"
-      (at 135.89 69.85 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Value" "VBUS"
-      (at 135.89 65.45 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-      )
-    )
-    (property "Footprint" ""
-      (at 135.89 69.85 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (property "Datasheet" ""
-      (at 135.89 69.85 0)
-      (effects
-        (font
-          (size 1.27 1.27)
-        )
-        (hide yes)
-      )
-    )
-    (pin "1"
-      (uuid "b38dede5-4415-5625-a46f-51d4f82ecb1c")
-    )
-    (instances
-      (project "thermometer-c6"
-        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR064")
+          (reference "#PWR065")
           (unit 1)
         )
       )
@@ -14378,7 +14462,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ce469d1c-9806-50b2-a6c7-93a8db188ef6")
-    (property "Reference" "#PWR065"
+    (property "Reference" "#PWR066"
       (at 186.69 33.02 0)
       (effects
         (font
@@ -14419,7 +14503,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR065")
+          (reference "#PWR066")
           (unit 1)
         )
       )
@@ -14434,7 +14518,7 @@
     (on_board yes)
     (dnp no)
     (uuid "df3fb541-2aa2-5677-94df-b60635d5b2d2")
-    (property "Reference" "#PWR066"
+    (property "Reference" "#PWR067"
       (at 204.47 71.12 0)
       (effects
         (font
@@ -14475,7 +14559,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR066")
+          (reference "#PWR067")
           (unit 1)
         )
       )
@@ -14490,7 +14574,7 @@
     (on_board yes)
     (dnp no)
     (uuid "377ff41e-c493-5eee-98cc-0df768c3cc0c")
-    (property "Reference" "#FLG067"
+    (property "Reference" "#FLG068"
       (at 129.54 179.07 0)
       (effects
         (font
@@ -14532,7 +14616,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG067")
+          (reference "#FLG068")
           (unit 1)
         )
       )
@@ -14547,7 +14631,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8689be47-c0fe-55e8-80f1-30bb757c70ff")
-    (property "Reference" "#FLG068"
+    (property "Reference" "#FLG069"
       (at 123.19 25.4 0)
       (effects
         (font
@@ -14589,7 +14673,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG068")
+          (reference "#FLG069")
           (unit 1)
         )
       )
@@ -14604,7 +14688,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b56440ae-9ca3-508a-9626-a47db98197cb")
-    (property "Reference" "#FLG069"
+    (property "Reference" "#FLG070"
       (at 177.8 38.1 0)
       (effects
         (font
@@ -14646,7 +14730,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG069")
+          (reference "#FLG070")
           (unit 1)
         )
       )
@@ -15543,7 +15627,7 @@
   )
   (symbol
     (lib_id "Battery_Management:MCP73831-2-OT")
-    (at 135.89 81.28 0)
+    (at 135.89 88.9 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
@@ -15551,7 +15635,7 @@
     (dnp no)
     (uuid "c19a3862-35f2-5ae8-8ebc-ad6960ca1e01")
     (property "Reference" "U4"
-      (at 145.71 89.06 0)
+      (at 145.71 78.92 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15560,7 +15644,7 @@
       )
     )
     (property "Value" "MCP73831-2"
-      (at 145.71 91.26 0)
+      (at 145.71 81.12 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15569,7 +15653,7 @@
       )
     )
     (property "Footprint" "Package_TO_SOT_SMD:SOT-23-5"
-      (at 135.89 81.28 0)
+      (at 135.89 88.9 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15578,7 +15662,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 135.89 81.28 0)
+      (at 135.89 88.9 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15587,7 +15671,7 @@
       )
     )
     (property "LCSC" "C424093"
-      (at 135.89 81.28 0)
+      (at 135.89 88.9 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15621,7 +15705,7 @@
   )
   (symbol
     (lib_id "Device:R")
-    (at 120.65 90.17 0)
+    (at 120.65 97.79 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
@@ -15629,7 +15713,7 @@
     (dnp no)
     (uuid "5d5c85d0-baf4-547f-9fc6-68c59591d901")
     (property "Reference" "R3"
-      (at 117.434 88.97 0)
+      (at 117.434 96.59 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15638,7 +15722,7 @@
       )
     )
     (property "Value" "10k"
-      (at 117.434 91.37 0)
+      (at 117.434 98.99 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15647,7 +15731,7 @@
       )
     )
     (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-      (at 120.65 90.17 0)
+      (at 120.65 97.79 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15656,7 +15740,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 120.65 90.17 0)
+      (at 120.65 97.79 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15665,7 +15749,7 @@
       )
     )
     (property "LCSC" "C25744"
-      (at 120.65 90.17 0)
+      (at 120.65 97.79 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15690,7 +15774,7 @@
   )
   (symbol
     (lib_id "Device:C")
-    (at 165.1 86.36 0)
+    (at 165.1 93.98 0)
     (unit 1)
     (exclude_from_sim no)
     (in_bom yes)
@@ -15698,7 +15782,7 @@
     (dnp no)
     (uuid "e947f440-9fd1-572c-8f4a-483229a23d40")
     (property "Reference" "C6"
-      (at 169.332 85.16 0)
+      (at 169.332 92.78 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15707,7 +15791,7 @@
       )
     )
     (property "Value" "4.7uF/50V"
-      (at 169.332 87.56 0)
+      (at 169.332 95.18 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15716,7 +15800,7 @@
       )
     )
     (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
-      (at 165.1 86.36 0)
+      (at 165.1 93.98 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15725,7 +15809,7 @@
       )
     )
     (property "Datasheet" "~"
-      (at 165.1 86.36 0)
+      (at 165.1 93.98 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15734,7 +15818,7 @@
       )
     )
     (property "LCSC" "C98192"
-      (at 165.1 86.36 0)
+      (at 165.1 93.98 0)
       (effects
         (font
           (size 1.27 1.27)
@@ -15752,6 +15836,75 @@
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
           (reference "C6")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:C")
+    (at 125.73 78.74 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "ea713810-2213-5709-ab1f-f46f558e39cb")
+    (property "Reference" "C30"
+      (at 122.93 79.94 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "4.7uF/50V"
+      (at 122.93 82.34 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
+      (at 125.73 78.74 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 125.73 78.74 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" "C98192"
+      (at 125.73 78.74 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "e1af07bc-0215-5fac-b079-44441469f1b2")
+    )
+    (pin "2"
+      (uuid "bdfd0feb-b27a-5d1c-9834-0fa684604010")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "C30")
           (unit 1)
         )
       )
@@ -20842,7 +20995,7 @@
   )
   (rectangle
     (start 93.1 13.5)
-    (end 231.974 105.19)
+    (end 231.974 112.81)
     (stroke
       (width 0.1)
       (type dash)

@@ -145,14 +145,18 @@ PLACE = {
 
     # charger, load share and VBUS sense in the SW strip, as far from U5 as the
     # outline allows. Q1 faces its VBAT drain north so the gate (pin 1) sits
-    # on the west side with R5.1 and U4.4: VBUS joins all three on F.Cu from
-    # one via at (3.7, 28.1), and VBAT runs between Q1's gate and source pads
-    # down to C6.1 and U4.3.
+    # on the west side with R5.1 and U4.4, and VBAT runs between Q1's gate
+    # and source pads down to C6.1 and U4.3. C30, the charger's input
+    # capacitor, lies between R5 and U4 with its VBUS pad 2.0mm from U4.4:
+    # VBUS comes up through one via at (4.3, 28.1) east of that pad and
+    # reaches U4.4, C30.1 and, past it, Q1.1 and R5.1 on F.Cu. C30.2 has its
+    # own GND via south of the pad.
     "U4": (4.95, 30.1, 180),
     "C6": (6.3, 26.85, 0),
+    "C30": (2.15, 27.3, 180),
     "R3": (2.2, 30.1, 90),
     "Q1": (4.85, 23.75, 90),
-    "R5": (2.55, 26.55, 270),
+    "R5": (2.55, 25.1975, 270),
     "R22": (13.8, 26.55, 90),
     "R23": (13.65, 23.85, 90),
 
@@ -423,7 +427,8 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(8.9, 22.68), (9.85, 22.68)]),  # C8.2
     ('GND', 'F.Cu', 0.3, [(7.5, 23.575), (8.6, 23.575)]),  # C7.2
     ('GND', 'F.Cu', 0.3, [(7.25, 26.85), (7.25, 25.5)]),  # C6.2
-    ('GND', 'F.Cu', 0.3, [(2.55, 27.06), (1.55, 27.06)]),  # R5.2
+    ('GND', 'F.Cu', 0.3, [(2.55, 25.7075), (1.5, 25.7075)]),  # R5.2
+    ('GND', 'F.Cu', 0.3, [(1.2, 27.3), (1.2, 28.65)]),  # C30.2
     ('GND', 'F.Cu', 0.3, [(2.2, 29.59), (2.2, 28.69)]),  # R3.2
     ('GND', 'F.Cu', 0.3, [(6.0875, 30.1), (4.79, 30.1)]),  # U4.2
     ('GND', 'F.Cu', 0.3, [(11.44, 24.6), (11.44, 25.75)]),  # R19.2
@@ -499,7 +504,8 @@ STITCH = [
     (9.85, 22.68),
     (8.6, 23.575),
     (7.25, 25.5),
-    (1.55, 27.06),
+    (1.5, 25.7075),
+    (1.2, 28.65),
     (2.2, 28.69),
     (4.79, 30.1),
     (11.44, 25.75),

@@ -23,6 +23,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | D2 | stays SS14 | the part the sleep floor was measured with |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
+| Charger input cap | C30 4.7µF/50V (C98192) added from VBUS to GND, 2.0mm from U4.4, 2026-11-12 | C5, the only other VBUS capacitor, is 29.4mm from the charger's VDD pin |
 | C98192 caps | unchanged | the C440198 swap cannot be validated without spare parts |
 | C10/C11 | stay 20pF | rev A's stray capacitance does not transfer to new copper |
 | D3 | stays | firmware blinks it on an EPD fault |
@@ -454,12 +455,12 @@ feeder-neutral and is dropped.
 
 ### C98192 → C440198 capacitor swap
 
-C98192 (4.7µF/50V, 9 placements, one Extended line) → C440198 is a
+C98192 (4.7µF/50V, 10 placements, one Extended line) → C440198 is a
 candidate Basic swap: −~€2.75/order, with the same feeder caveat as the diode
 swap. There is no Basic 4.7µF ≥50V 0805 (verified 2026-07-23; the only Basic 4.7µF
 0805 is 25V), but **C440198 10µF 50V X5R 0805 is Basic** with 2.4M stock.
-The nine placements are C5 (VBUS), C6 (VBAT) and the booster's C16–C20, C23
-and C24, per `bom/thermometer-c6-bom.csv`; C21 and C22 are 1µF parts and not in
+The ten placements are C5 and C30 (VBUS), C6 (VBAT) and the booster's C16–C20,
+C23 and C24, per `bom/thermometer-c6-bom.csv`; C21 and C22 are 1µF parts and not in
 the swap. Doubling them needs booster
 re-validation (startup surge, pump timing) — try only with a bench board to
 compare against, and mind X5R DC-bias derating at the ~22V rails is similar for
