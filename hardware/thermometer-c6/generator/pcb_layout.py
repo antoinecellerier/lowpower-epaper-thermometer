@@ -231,16 +231,17 @@ PLACE = {
 # I2C plan (routing plan, not a rule area). SDA/SCL go round the east end of
 # the EPD lane instead of crossing it, all on B.Cu after the escapes. They
 # leave pins 15/16 east on F.Cu and drop through vias at (17.35, 15.95) SDA and
-# (17.45, 15.0) SCL, west of the USB exit. B.Cu: SCL east along y15.0 to
-# x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL) and 18.6
+# (17.45, 15.15) SCL, south of USB D-'s y14.55 run. B.Cu: SCL east along
+# y15.15 to x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL) and 18.6
 # (SDA) between the C21.2 and C22.2 vias, east under J4's pads to x42.8/43.2
 # (east of the via field), north to y8.0/7.6 (0.6mm clear of the slot), west
 # under J4.MP to x35.3/35.7, then north to R10/R11, where they cross the
 # north bridge on F.Cu with +3V3 and GND. This path passes DRC with the EPD
 # lane, the +3V3 trunk and the PREVGH path below in place. Near U1 the lane
 # cannot be crossed: SW2's metal body (y up to 5.5) bars vias north of the
-# lane at x14..19.2, and the gap between U1.51 and C4 holds one via. Keep
-# the path free of other vias.
+# lane at x14..19.2, and BOOT and GPIO8 fill the gap between U1.51 and C4.
+# Keep the path free of other vias; a trial of both escape vias and the two
+# B.Cu runs to x28.8/28.4 passed DRC beside the USB pair.
 #
 # PREVGH/PREVGL. Both must cross the EPD lanes and the I2C path on F.Cu, and
 # the only F.Cu column for that is x32..34.25 between D4/C5/D7 and the
@@ -269,14 +270,15 @@ PLACE = {
 # BOOT and GPIO8 leave pins 23/22 north on F.Cu at x17.5 and x17.9, in the
 # gap between MOSI's stub and C4. BOOT joins SW2's two pin-1 pads along y1.025
 # and climbs x20.99 to R7.2; GPIO8 passes north of the SW2.2 via along y3.0.
-# Left open for the nets still to route: U1's east pins 19/20 reach the
-# R8/R24 pocket through the gap between U2's pad rows (y11.2); USB D+/D- leave
-# pins 18/17 east along
-# y14.15/14.95 between the VSYS join (south edge y13.75) and C11 (y16.59),
-# and the planned I2C vias at (17.35, 15.95) and (17.45, 15.0) stay clear.
-# The C1.1-D2.1 link closes F.Cu between C1 and D2, so the USB pair turns
-# south west of it, in x21.4..22.6 (the C11.2 stitch has to move for two
-# tracks), and runs east under D2 in y17.6..19.0.
+# USB D+ leaves pin 18 east along y14.15 and D- jogs from pin 17 to y14.55,
+# between the VSYS join (south edge y13.75) and the I2C escape vias. The
+# C1.1-D2.1 link closes F.Cu between C1 and D2, so the pair turns south at
+# x22.15/21.75, steps east to x22.55/22.15 past C11 and the C11.2 via
+# (21.6, 18.55) and runs east under D2: D+ along y17.7 to a via between D2's
+# pads, D- along y18.35 (with a length bump) to U3.6. D+ hops VBUS on B.Cu
+# to a via at (29.05, 18.35) above U3.4.
+# Left open: U1's east pins 19/20 reach the R8/R24 pocket only through the
+# gap between U2's pad rows (y11.2), which holds one track.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -360,7 +362,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(24.475, 13.7), (25.525, 13.7)]),  # C1.2
     ('GND', 'F.Cu', 0.3, [(24.15, 11.8), (25.3, 11.8)]),  # C2.2
     ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (24.0, 9.825)]),  # C14.2
-    ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.98, 16.9)]),  # C11.2
+    ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.6, 17.42), (21.6, 18.55)]),  # C11.2, east of R9, west of the USB pair
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (21.98, 20.2)]),  # C10.2
     ('GND', 'F.Cu', 0.3, [(34.75, 11.6), (34.75, 10.25)]),  # C19.2
     ('GND', 'F.Cu', 0.3, [(34.75, 13.85), (34.75, 11.6)]),  # C20.2 -> C19.2
@@ -424,7 +426,7 @@ STITCH = [
     (25.525, 13.7),
     (25.3, 11.8),
     (24.0, 9.825),
-    (21.98, 16.9),
+    (21.6, 18.55),
     (21.98, 20.2),
     (34.75, 10.25),
     (37.75, 9.45),
