@@ -67,15 +67,12 @@ CAND_RE = re.compile(r"^[RC]\d+$")
 # distance to a GND spur inflates rankings with electrically-meaningless gains.
 POUR_NETS = {"GND"}
 
-# RF-sensitive keep-outs a rotated pad must not enter (from pcb_layout.KEEPOUTS)
-RF_KEEPOUTS = [
-    ("antenna", (0.0, 7.25, 5.3, 20.65)),
-    ("antenna-margin", (5.3, 8.5, 7.0, 18.0)),
-]
-SENSOR_KEEPOUTS = [
-    ("U5-sensor", (1.3, 21.1, 3.9, 23.7)),
-    ("U6-sensor", (0.8, 24.7, 4.6, 28.5)),
-]
+# RF-sensitive keep-outs a rotated pad must not enter, and the sensor island,
+# read from pcb_layout.KEEPOUTS so they follow the placement
+RF_KEEPOUTS = [(k["name"], k["rect"]) for k in pl.KEEPOUTS
+               if k["name"] in ("antenna", "antenna-margin")]
+SENSOR_KEEPOUTS = [(k["name"], k["rect"]) for k in pl.KEEPOUTS
+                   if k["name"] in ("U5-sensor", "east-bridge")]
 
 
 def rot(dx, dy, deg):

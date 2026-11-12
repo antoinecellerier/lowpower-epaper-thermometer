@@ -42,11 +42,14 @@ BOM_SRC = os.path.join(PROJECT, "bom", NAME + "-bom.csv")
 
 CPL_HEADER = "Designator,Mid X,Mid Y,Layer,Rotation"
 
-# The 10 gerber files that carry a %TF.FileFunction line, and the substring each
+# The 12 gerber files that carry a %TF.FileFunction line, and the substring each
 # must contain (Edge_Cuts renders "Profile,NP"; the map renders "Drillmap").
+# Four copper layers: F.Cu, In1.Cu (GND plane), In2.Cu, B.Cu.
 GERBER_FILEFUNCTION = {
     NAME + "-F_Cu.gtl": "Copper,L1,Top",
-    NAME + "-B_Cu.gbl": "Copper,L2,Bot",
+    NAME + "-In1_Cu.g1": "Copper,L2,Inr",
+    NAME + "-In2_Cu.g2": "Copper,L3,Inr",
+    NAME + "-B_Cu.gbl": "Copper,L4,Bot",
     NAME + "-F_Mask.gts": "Soldermask,Top",
     NAME + "-B_Mask.gbs": "Soldermask,Bot",
     NAME + "-F_Silkscreen.gto": "Legend,Top",
@@ -56,7 +59,7 @@ GERBER_FILEFUNCTION = {
     NAME + "-Edge_Cuts.gm1": "Profile",
     NAME + "-drl_map.gbr": "Drillmap",
 }
-# Every file the gerber zip must contain: the 10 above + drill + job.
+# Every file the gerber zip must contain: the 12 above + drill + job.
 GERBER_FILES = set(GERBER_FILEFUNCTION) | {NAME + ".drl", NAME + "-job.gbrjob"}
 
 STAMP_RE = re.compile(r"^[0-9a-f]{7,12} \d{4}-\d{2}-\d{2}$")

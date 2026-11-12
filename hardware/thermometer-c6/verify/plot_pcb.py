@@ -88,17 +88,26 @@ def main():
     except OSError:
         font = font_s = ImageFont.load_default()
 
-    # board outline: four straight edges + the R=corner_r rounded corners, so
-    # the map shows the real profile a part near a corner has to clear
-    r = pl.BOARD.get("corner_r", 0.0)
-    for a, b in (((r, 0), (W - r, 0)), ((W, r), (W, H - r)),
-                 ((W - r, H), (r, H)), ((0, H - r), (0, r))):
-        d.line([*to_px(OX + a[0], OY + a[1]), *to_px(OX + b[0], OY + b[1])],
-               fill="black", width=3)
-    for cx, cy, start in ((r, r, 180), (W - r, r, 270),
-                          (W - r, H - r, 0), (r, H - r, 90)):
-        d.arc([*to_px(OX + cx - r, OY + cy - r), *to_px(OX + cx + r, OY + cy + r)],
-              start, start + 90, fill="black", width=3)
+    # board outline as drawn on Edge.Cuts (corner arcs, sensor slot), so the
+    # map shows the real profile a part near an edge has to clear
+    for g in board.GetDrawings():
+        if g.GetLayer() != pcbnew.Edge_Cuts:
+            continue
+        if g.GetShape() == pcbnew.SHAPE_T_ARC:
+            pts = [nm_to_px(p) for p in g.GetPolyPoints()] if hasattr(g, "GetPolyPoints") else []
+            if not pts:
+                a0 = g.GetArcAngleStart().AsDegrees()
+                sw = g.GetArcAngle().AsDegrees()
+                c, rr = g.GetCenter(), g.GetRadius()
+                import math
+                pts = [nm_to_px(pcbnew.VECTOR2I(
+                    int(c.x + rr * math.cos(math.radians(a0 + sw * k / 24))),
+                    int(c.y + rr * math.sin(math.radians(a0 + sw * k / 24)))))
+                    for k in range(25)]
+            d.line(pts, fill="black", width=3)
+        else:
+            d.line([*nm_to_px(g.GetStart()), *nm_to_px(g.GetEnd())],
+                   fill="black", width=3)
 
     # keep-out rule areas
     for z in board.Zones():
@@ -128,7 +137,7 @@ def main():
         pos = nm_to_px(fp.GetPosition())
         ref = fp.GetReference()
         d.text((pos[0] + 2, pos[1] - 16), ref, fill="black",
-               font=font if ref in ("U1", "J3", "J4", "J1", "J5") else font_s)
+               font=font if ref in ("U1", "J3", "J4", "J1") else font_s)
 
     # tracks + vias
     for t in board.GetTracks():

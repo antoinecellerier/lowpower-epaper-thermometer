@@ -100,7 +100,7 @@ fab: check
 	python3 verify/drc_summary.py --gate-fab $(FAB)/drc.json
 	python3 verify/check_pcb.py $(FABPCB)
 	kicad-cli pcb export gerbers \
-	  --layers Edge.Cuts,F.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste \
+	  --layers Edge.Cuts,F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste \
 	  --subtract-soldermask --check-zones -o $(FAB)/gerbers/ $(FABPCB)
 	kicad-cli pcb export drill --format excellon --excellon-units mm \
 	  --excellon-zeros-format decimal --excellon-oval-format alternate \

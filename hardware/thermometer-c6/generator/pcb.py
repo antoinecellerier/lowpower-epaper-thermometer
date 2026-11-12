@@ -57,8 +57,13 @@ V = lambda x, y: pcbnew.VECTOR2I(FromMM(x), FromMM(y))  # noqa: E731
 
 ORIGIN = pl.BOARD["origin"]
 
-LAYER = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu,
+LAYER = {"F.Cu": pcbnew.F_Cu, "In1.Cu": pcbnew.In1_Cu, "In2.Cu": pcbnew.In2_Cu,
+         "B.Cu": pcbnew.B_Cu,
          "F.SilkS": pcbnew.F_SilkS, "B.SilkS": pcbnew.B_SilkS}
+
+# F.Cu signal + parts / In1.Cu solid GND / In2.Cu GND + routing / B.Cu GND +
+# short jumps (pcb_layout.COPPER_ZONES)
+COPPER_LAYERS = 4
 
 # Nets that see the EPD booster's +/-20V-class rails -> 0.3mm clearance rule
 HV_NETS = ["EPD_PREVGH", "EPD_PREVGL", "~EPD_VGH", "~EPD_VGL",
@@ -68,7 +73,7 @@ HV_NETS = ["EPD_PREVGH", "EPD_PREVGL", "~EPD_VGH", "~EPD_VGL",
 # while the pull-ups, probes and the sensors' 0.5mm-pitch LGA pads take
 # microamps and cannot physically accept a 0.5mm stub. check_pcb.py asserts
 # the trunk instead, which is what the rule was really trying to say.
-POWER_NETS = ["VBAT", "VSYS", "EPD_VCC", "~VBAT_RAW", "~BAT_IN"]
+POWER_NETS = ["VBAT", "VSYS", "EPD_VCC", "~BAT_IN"]
 
 
 def bmm(x, y):
@@ -147,8 +152,40 @@ def outline_geometry():
     return segs, arcs
 
 
+def slot_geometry():
+    """The sensor-island slot (pcb_layout.SLOT) as one closed Edge.Cuts contour,
+    same primitive format as outline_geometry: the outline a 1.0mm bit leaves
+    when it follows the slot centreline -- full-radius ends, and through the
+    bend an arc of bend_r - width/2 on the island side and bend_r + width/2 on
+    the board side. Empty when pcb_layout has no SLOT."""
+    s = getattr(pl, "SLOT", None)
+    if not s:
+        return [], []
+    hw = s["width"] / 2.0
+    vx, hy, rc = s["leg_x"], s["leg_y"], s["bend_r"]
+    yn, xe = pl.SLOT_N_END, pl.SLOT_E_END
+    bx, by = vx + rc, hy - rc                    # bend centre (island side)
+    ro, ri = rc + hw, rc - hw
+    q = 1.0 / math.sqrt(2.0)
+    segs = [
+        (vx - hw, yn, vx - hw, by),              # west wall of the vertical leg
+        (bx, hy + hw, xe, hy + hw),              # south wall of the horizontal leg
+        (xe, hy - hw, bx, hy - hw),              # north wall (island side)
+        (vx + hw, by, vx + hw, yn),              # east wall (island side)
+    ]
+    arcs = [
+        (bx, by, (vx - hw, by), (bx - ro * q, by + ro * q), (bx, hy + hw)),
+        (xe, hy, (xe, hy + hw), (xe + hw, hy), (xe, hy - hw)),
+        (bx, by, (bx, hy - hw), (bx - ri * q, by + ri * q), (vx + hw, by)),
+        (vx, yn, (vx + hw, yn), (vx, yn - hw), (vx - hw, yn)),
+    ]
+    return segs, arcs
+
+
 def add_outline(board):
     segs, arcs = outline_geometry()
+    ssegs, sarcs = slot_geometry()
+    segs, arcs = segs + ssegs, arcs + sarcs
 
     def _shape():
         s = pcbnew.PCB_SHAPE(board)
@@ -196,17 +233,11 @@ def attach_3d_model(fp, fpid):
 
 
 def add_footprints(board, netinfo, pad_net):
-    # Connectors + sensors keep their reference on F.SilkS (assembly/orientation
-    # aids); every other refdes moves to F.Fab so the silk stays legible. J2 is
-    # excluded: its courtyard is boxed on all four sides (J1/JP1/D5/edge), leaving
-    # a ~1mm south strip that cannot hold both a >=0.8mm refdes and the required
-    # "PPK2" function label — the function label wins, the refdes lives on F.Fab.
-    # J4 (EPD FPC) is excluded too: its west courtyard edge is pinched to <0.7mm
-    # by JP4/C6/D4 and its body/pads fill the east, so no >=0.8mm refdes fits on
-    # exposed silk; the footprint's pin-1 silk mark stays for orientation.
-    # J3 (USB-C) is excluded: its footprint-default refdes sits on the north
-    # overhang OFF the board outline (y<0), so it moves to F.Fab (off silk).
-    KEEP_SILK_REFS = {"J1", "J5", "U5", "U6"}
+    # The battery connector and the sensor keep their reference on F.SilkS
+    # (assembly/orientation aids); every other refdes moves to F.Fab so the
+    # silk stays legible. J4 keeps its footprint pin-1 silk mark instead; J3's
+    # footprint-default refdes sits on the mouth overhang off the outline.
+    KEEP_SILK_REFS = {"J1", "U5"}
     pads_by_key = {}
     for c in circuit.COMPONENTS:
         ref = c["ref"]
@@ -511,7 +542,8 @@ def design_settings(board):
     ds.m_TrackMinWidth = FromMM(0.15)
     ds.m_ViasMinSize = FromMM(0.5)
     ds.m_MinThroughDrill = FromMM(0.3)
-    # JLCPCB 2-layer economy minimums (make DRC a real fab gate):
+    # JLCPCB minimums (make DRC a real fab gate; the 4-layer process allows
+    # the same or finer):
     ds.m_CopperEdgeClearance = FromMM(0.3)  # JLC copper-to-edge floor
     ds.m_HoleToHoleMin = FromMM(0.5)        # JLC hole-to-hole (edge-to-edge) floor
     ds.m_SolderMaskMinWidth = FromMM(0.1)   # JLC mask sliver / web floor (was 0 = off)
@@ -576,36 +608,6 @@ def write_dru(alias):
                 f"  (condition \"A.NetName == '{alias['EPD_VCC']}' && "
                 "A.insideArea('fpc-fanout')\")\n"
                 "  (constraint track_width (min 0.25mm)))\n")
-        # The JP1<->IBAT link cue (pcb_layout.SILK_SHAPES) deliberately runs its
-        # ends into JP1's and J2's silk boxes so the break reads as "connects
-        # here". Scope a negative silk_clearance to the 'silk-merge' rule area
-        # (a DRC-only F.SilkS marker in the pad-free gap between the two boxes,
-        # pcb_layout.KEEPOUTS) so those intended overlaps don't trip silk_overlap
-        # while every silk clash elsewhere still gates. KiCad's silk checker DOES
-        # consult custom silk_clearance rules; A.insideArea matches the whole line
-        # because it threads through the marker, so its box-region overlaps clear
-        # too. -0.3mm also covers the marker outline's own overlaps with the
-        # neighbouring silk. A per-violation DRC exclusion is rejected: it keys on
-        # UUIDs, which pcb.py renumbers every run, so it would silently detach.
-        f.write("(rule silk-merge\n"
-                "  (condition \"A.insideArea('silk-merge')\")\n"
-                "  (constraint silk_clearance (min -0.3mm)))\n")
-        # The rev-A/github build-stamp footer (pcb_layout.SILK, B.SilkS NW-corner
-        # block) is edge-pinned and can't shrink, so its east end unavoidably
-        # clips J3's west shell column (both SH pads + the west NPTH mask
-        # aperture -- re-verified 2026-07-20 against the datum-correct placement
-        # by rendering with this rule removed). Its position is cosmetic, so waive
-        # silk_over_copper only there, scoped to the 'footer-silk-j3' rule area
-        # (pcb_layout.KEEPOUTS) in the footer's pad-free WEST portion. Same idiom
-        # as silk-merge: A.insideArea matches the WHOLE footer object because it
-        # threads the marker, so the negative silk_clearance covers the footer's
-        # clip over J3 (silk_clearance governs the "silk clipped by solder mask"
-        # check too -- a global negative min zeroes it), while the marker's own
-        # outline sits over bare back copper and trips nothing. memberOfFootprint
-        # does NOT work here: the derived solder-mask shape is not a J3 member.
-        f.write("(rule footer-silk-j3\n"
-                "  (condition \"A.insideArea('footer-silk-j3')\")\n"
-                "  (constraint silk_clearance (min -0.5mm)))\n")
 
 
 def write_fp_lib_table():
@@ -731,6 +733,7 @@ def main():
     exported, pad_net, alias = build_net_maps()
 
     board = pcbnew.CreateEmptyBoard()
+    board.SetCopperLayerCount(COPPER_LAYERS)
     design_settings(board)
 
     netinfo = {}

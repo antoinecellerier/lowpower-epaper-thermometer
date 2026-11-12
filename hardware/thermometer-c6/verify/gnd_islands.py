@@ -44,7 +44,7 @@ STITCH = pl.STITCH_VIA  # 0.5mm pad / 0.3mm drill
 # these rects (all minor 1-pad ties anyway).
 NO_VIA = [k["rect"] for k in pl.KEEPOUTS
           if k["name"] in ("antenna", "antenna-margin", "U5-sensor",
-                           "U6-sensor", "fpc-fanout")]
+                           "east-bridge", "fpc-fanout")]
 
 
 def rel(p):

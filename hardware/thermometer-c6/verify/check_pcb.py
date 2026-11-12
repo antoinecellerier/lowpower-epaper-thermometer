@@ -6,16 +6,22 @@ guarantee regardless of how pcb.py generated it:
 
  1. Every pad carries exactly the net circuit.py intends (via the exported
     netlist, same matching rules as verify/check_netlist.py).
- 2. The antenna rule area exists and no copper item intersects it.
- 3. The sensor rule areas exist and no track/via/fill crosses them.
+ 2. The antenna rule area exists and no copper item intersects it, on any
+    of the four layers, and no courtyard but U1's sits in it.
+ 3. The sensor-island rule area exists and no pour reaches it; the east
+    bridge carries no copper at all.
  4. Every assembled (non-DNP, LCSC-carrying) footprint is on the top side
     (JLCPCB economy assembly is single-sided).
  5. Tracks on the battery-current nets are >= 0.5mm wide, and the +3V3 trunk
     (LDO -> module -> panel load switch) is joined by 0.5mm copper alone.
  6. The board outline is closed, matches pcb_layout.BOARD, and rounds all four
-    corners with R=corner_r arcs concentric with the corner insets (H1/H2).
- 7. Both M2 mounting holes exist with 2.2mm drills.
+    corners with R=corner_r arcs concentric with the corner insets (H1 NW,
+    H2 SE); the sensor slot is the board's only cut-out, 1.0mm wide, with a
+    1.8-2.5mm bridge to the north edge and another to the east edge.
+ 7. Both M2 mounting holes exist with 2.2mm drills, and no courtyard enters
+    either screw-head circle (the footprint's dia 4.4 Cmts.User marker).
  8. Required silkscreen strings exist (only once SILK is authored).
+ 9. J4 and J3 orientation/datum guards; four copper layers.
 
 --report additionally prints the per-net ratsnest MST total (placement
 metric) without failing.
@@ -42,7 +48,7 @@ POWER_NETS = {"VBAT", "VSYS", "EPD_VCC"}
 # +3V3 only carries the 465mA refresh burst between the LDO, the module and
 # the panel load switch; the rest of the net is pull-ups and sensor stubs.
 TRUNK_3V3 = [("U2", "5"), ("U1", "3"), ("Q2", "2")]
-REQUIRED_SILK = ["CHARGE INDOORS", "bridge one", "IBAT", "fit one", "rev "]
+REQUIRED_SILK = ["CHARGE INDOORS", "rev "]
 
 ORIGIN = tuple(pl.BOARD["origin"])
 
@@ -62,7 +68,7 @@ def check_corner_arcs(board):
     """All four corners rounded R=BOARD['corner_r'], each arc a quarter turn
     centred on that corner's (r, r) inset, joined by the four straight edges.
 
-    The centres are the point of the whole shape: H1/H2 sit on the NE/SW ones,
+    The centres are the point of the whole shape: H1/H2 sit on the NW/SE ones,
     so hole and edge stay concentric and the ring of material around each mount
     is uniform (r - hole_radius all the way round). A radius change, a moved
     mount or a corner that reverted to a square would each break that, and none
@@ -75,6 +81,8 @@ def check_corner_arcs(board):
         return
     w, h = pl.BOARD["size"]
     want = {(r, r), (w - r, r), (r, h - r), (w - r, h - r)}
+    # The outer profile is 4 corner arcs + 4 segments; the sensor slot adds
+    # its own closed contour (4 arcs + 4 segments, checked by check_slot).
     arcs, segs, other = [], [], 0
     for d in board.GetDrawings():
         if d.GetLayer() != pcbnew.Edge_Cuts:
@@ -88,10 +96,14 @@ def check_corner_arcs(board):
             segs.append(d)
         else:
             other += 1
-    if len(arcs) != 4 or len(segs) != 4 or other:
+    want_n = 8 if getattr(pl, "SLOT", None) else 4
+    if len(arcs) != want_n or len(segs) != want_n or other:
         fail(f"Edge.Cuts is {len(arcs)} arcs + {len(segs)} segments "
-             f"+ {other} other, want exactly 4 arcs + 4 segments")
+             f"+ {other} other, want exactly {want_n} arcs + {want_n} segments")
         return
+    arcs = [a for a in arcs if abs(a.GetRadius() / 1e6 - r) < 0.01]
+    if len(arcs) != 4:
+        fail(f"{len(arcs)} Edge.Cuts arcs have the corner radius R{r}, want 4")
     seen = set()
     for a in arcs:
         cx, cy = rel(a.GetCenter())
@@ -109,7 +121,7 @@ def check_corner_arcs(board):
             fail(f"corner arc centre ({cx:.2f},{cy:.2f}) is not a corner inset")
     for c in sorted(want - seen):
         fail(f"corner ({c[0]:.2f},{c[1]:.2f}) has no R{r} arc")
-    for ref, centre in (("H1", (w - r, r)), ("H2", (r, h - r))):
+    for ref, centre in (("H1", (r, r)), ("H2", (w - r, h - r))):
         fp = board.FindFootprintByReference(ref)
         if fp is None:
             fail(f"{ref} mounting hole missing")
@@ -118,6 +130,42 @@ def check_corner_arcs(board):
         if abs(x - centre[0]) > 0.01 or abs(y - centre[1]) > 0.01:
             fail(f"{ref} at ({x:.2f},{y:.2f}) is not concentric with its corner "
                  f"arc at ({centre[0]:.2f},{centre[1]:.2f})")
+
+
+def check_slot(board):
+    """The sensor-island slot is the board's only cut-out: one hole in the
+    board polygon, 1.0mm wide (JLC non-plated slot minimum), ending 1.8-2.5mm
+    short of the north edge and of the east edge (the two bridges), and clear
+    of the corner arcs."""
+    slot = getattr(pl, "SLOT", None)
+    polys = pcbnew.SHAPE_POLY_SET()
+    if not board.GetBoardPolygonOutlines(polys, False):
+        return  # reported by check 6
+    holes = sum(polys.HoleCount(i) for i in range(polys.OutlineCount()))
+    if not slot:
+        if holes:
+            fail(f"board outline has {holes} cut-outs and pcb_layout has no SLOT")
+        return
+    if polys.OutlineCount() != 1 or holes != 1:
+        fail(f"board polygon is {polys.OutlineCount()} outline(s) with {holes} "
+             f"hole(s), want 1 outline with the sensor slot as its only hole")
+        return
+    hole = polys.Hole(0, 0)
+    pts = [rel(hole.CPoint(i)) for i in range(hole.PointCount())]
+    w, h = pl.BOARD["size"]
+    north = min(y for _, y in pts)
+    east = w - max(x for x, _ in pts)
+    for what, gap in (("north", north), ("east", east)):
+        if not 1.8 <= gap <= 2.5:
+            fail(f"sensor slot leaves a {gap:.3f}mm {what} bridge, want 1.8-2.5mm")
+    width = (max(x for x, y in pts if y < pl.SLOT_N_END)
+             - min(x for x, y in pts if y < pl.SLOT_N_END))
+    if abs(width - slot["width"]) > 0.02 or slot["width"] < 1.0:
+        fail(f"sensor slot vertical leg is {width:.3f}mm wide, want "
+             f"{slot['width']} (>= 1.0, JLC non-plated slot minimum)")
+    r = pl.BOARD["corner_r"]
+    if any(x > w - r and y < r for x, y in pts):
+        fail("sensor slot reaches into the NE corner arc's square")
 
 
 def pt_in_rect(p, rect, grow=0.0):
@@ -253,7 +301,7 @@ def main():
 
     # 2-3. rule areas + nothing inside them
     areas = {z.GetZoneName(): z for z in board.Zones() if z.GetIsRuleArea()}
-    for needed in ("antenna", "U5-sensor", "U6-sensor"):
+    for needed in ("antenna", "U5-sensor", "east-bridge"):
         if needed not in areas:
             fail(f"rule area '{needed}' missing")
     rects = {k["name"]: k["rect"] for k in pl.KEEPOUTS}
@@ -261,8 +309,10 @@ def main():
     # the sensor keep-outs relax vias=False so a single GND stitch via can buy a
     # low-inductance B-plane ground for the sensor's GND pad (pcb_layout.py).
     via_forbidden = {k["name"]: k.get("vias", True) for k in pl.KEEPOUTS}
-    sensor_pads_ok = {"U5", "U6", "H2"}  # sensor's own pads sit inside by design
-    for name in ("antenna", "U5-sensor", "U6-sensor"):
+    # the island's own parts (sensor + its decoupling) sit inside by design
+    sensor_pads_ok = {"U5", "C12", "C13"}
+    track_forbidden = {k["name"]: k.get("tracks", True) for k in pl.KEEPOUTS}
+    for name in ("antenna", "U5-sensor", "east-bridge"):
         if name not in areas or name not in rects:
             continue
         z, rect = areas[name], rects[name]
@@ -273,14 +323,14 @@ def main():
                 r = pl.DEFAULT_VIA["diameter"] / 2
                 if pt_in_rect(rel(t.GetPosition()), rect, r):
                     fail(f"via on net {t.GetNetname()} intersects rule area {name}")
-            elif name == "antenna":
+            elif track_forbidden.get(name, True):
                 hw = t.GetWidth() / 2e6
                 if seg_hits_rect(rel(t.GetStart()), rel(t.GetEnd()), rect, hw):
                     fail(f"track on net {t.GetNetname()} intersects the "
-                         f"antenna keep-out")
+                         f"{name} keep-out")
         for fp in board.Footprints():
             for pad in fp.Pads():
-                if fp.GetReference() in sensor_pads_ok:
+                if name == "U5-sensor" and fp.GetReference() in sensor_pads_ok:
                     continue
                 bb = pad.GetBoundingBox()
                 pr = (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())
@@ -334,6 +384,7 @@ def main():
         if abs(w - ew) > 0.2 or abs(h - eh) > 0.2:
             fail(f"outline {w:.1f}x{h:.1f} != pcb_layout.BOARD {ew}x{eh}")
     check_corner_arcs(board)
+    check_slot(board)
 
     # 7. mounting holes
     holes = 0
@@ -415,13 +466,13 @@ def main():
 
     # 9b. J3 USB-C orientation AND datum guard. Same flip trap as J4 (a 180-deg
     #     flip keeps every pad on its net and stays DRC-clean), plus the datum
-    #     error that flip masked. Both are asserted against HRO's own drawing
-    #     rather than against whatever the board currently says:
+    #     error that flip once masked. Both are asserted against HRO's own
+    #     drawing rather than against whatever the board currently says:
     #
     #       archive/proofs/j3-datum/ parsed the datasheet's vector content
     #       stream and proved "5.79" is PCB EDGE -> NPTH POST CENTRELINE (not to
     #       the pad row) and "4.18" is shell-slot centre to shell-slot centre.
-    #       So off the north board edge the chain is, in mm:
+    #       So off the mating (south) board edge the chain is, in mm:
     #         front shell slot  2.11   (drawing 2.1078, HRO tol +-0.05)
     #         + 4.18 -> rear shell slot        (drawing 4.1716)
     #         + 3.65 -> NPTH plastic post      (STEP-measured post axis; the
@@ -429,71 +480,97 @@ def main():
     #         + 4.925 -> SMT pad row centre    (archive/proofs/j3-land land:
     #                                           heel 4.200 from the front slot
     #                                           + 1.45/2)
-    #       Until 2026-07-20 the board read 0.695 for the front slot, i.e.
-    #       1.415mm too far north, which hung the front shell pad 0.105mm OFF
-    #       the board and produced the 2 copper_edge_clearance errors that the
-    #       (now deleted) edge-clearance-usb-c DRU rule waived. Test (e) is that
-    #       waiver's replacement: assert the pad is ON the board, so a datum
-    #       regression fails here instead of being silently waived at fab time.
+    #       Test (e) asserts the front shell pad is ON the board, so a datum
+    #       regression fails here instead of being waived at fab time.
     j3 = next((fp for fp in board.Footprints()
                if fp.GetReference() == "J3"), None)
     if j3 is None:
         fail("J3 footprint missing")
     else:
+        edge = pl.BOARD["size"][1]          # mating edge: south, y = H
         rot = j3.GetOrientationDegrees() % 360
         pads = {str(p.GetNumber()): rel(p.GetPosition())
                 for p in j3.Pads() if str(p.GetNumber()) not in ("", "SH")}
-        shell = sorted({round(rel(p.GetPosition())[1], 3)
+        # distances INBOARD from the south edge
+        shell = sorted({round(edge - rel(p.GetPosition())[1], 3)
                         for p in j3.Pads() if str(p.GetNumber()) == "SH"})
-        npth = sorted({round(rel(p.GetPosition())[1], 3)
+        npth = sorted({round(edge - rel(p.GetPosition())[1], 3)
                        for p in j3.Pads() if str(p.GetNumber()) == ""})
-        # (a) rotation 180 (mouth-north)
-        if abs(rot - 180) > 1:
-            fail(f"J3 rotation is {rot:.0f}, expected 180 (mouth-north)")
-        # (b) the datasheet chain off the north board edge
+        # (a) rotation 0 (mouth-south)
+        if abs(((rot + 180) % 360) - 180) > 1:
+            fail(f"J3 rotation is {rot:.0f}, expected 0 (mouth-south)")
+        # (b) the datasheet chain off the south board edge
         if len(shell) != 2:
             fail(f"J3: expected 2 distinct shell-slot rows, got {shell}")
         elif len(npth) != 1:
             fail(f"J3: expected 1 NPTH post row, got {npth}")
         else:
             front, rear = shell
-            for got, want, what in ((front, 2.110, "front shell slot from the north edge"),
+            for got, want, what in ((front, 2.110, "front shell slot from the south edge"),
                                     (rear - front, 4.180, "front->rear shell slot span"),
                                     (npth[0] - front, 3.650, "front slot->NPTH post")):
                 if abs(got - want) > 0.05:
                     fail(f"J3 {what} is {got:.3f}, expected {want:.3f} "
                          f"(HRO drawing, tol +-0.05)")
             # (c) the SMT land sits where archive/proofs/j3-land put it
-            #     (heel +0.250 / toe +0.350 against the measured 0.850mm
-            #     solder foot)
             row = pads.get("A1")
             if row is None:
                 fail("J3 pad A1 missing")
             else:
-                if abs((row[1] - front) - 4.925) > 0.05:
-                    fail(f"J3 pad row is {row[1] - front:.3f} from the front shell "
+                d_row = edge - row[1]
+                if abs((d_row - front) - 4.925) > 0.05:
+                    fail(f"J3 pad row is {d_row - front:.3f} from the front shell "
                          f"slot, expected 4.925 (land: heel 4.200 + 1.45/2)")
-                # (d) mouth-north: the tail row is INBOARD of both shell rows
-                if not row[1] > rear:
-                    fail(f"J3 pad row (y={row[1]:.3f}) is not south of the rear "
-                         f"shell slot (y={rear:.3f}); flipped mouth-south?")
-        # (e) every shell pad is ON the board (replaces the deleted
-        #     edge-clearance-usb-c waiver -- see the note above)
+                # (d) mouth-south: the tail row is INBOARD of both shell rows
+                if not d_row > rear:
+                    fail(f"J3 pad row ({d_row:.3f} from the south edge) is not "
+                         f"inboard of the rear shell slot ({rear:.3f}); flipped?")
+        # (e) every shell pad is ON the board
         for p in j3.Pads():
             if str(p.GetNumber()) != "SH":
                 continue
-            top = p.GetBoundingBox().GetTop() / 1e6 - ORIGIN[1]
-            if top < 0:
+            bot = p.GetBoundingBox().GetBottom() / 1e6 - ORIGIN[1]
+            if bot > edge:
                 fail(f"J3 shell pad at x={rel(p.GetPosition())[0]:.2f} overhangs "
-                     f"the north board edge by {-top:.3f}mm; J3 is placed too far "
-                     f"north (datum regression)")
-        # (f) the mouth itself still overhangs the north edge (edge-launch)
+                     f"the south board edge by {bot - edge:.3f}mm; J3 is placed "
+                     f"too far south (datum regression)")
+        # (f) the mouth itself overhangs the south edge (edge-launch)
         fabmy = [rel(p)[1] for g in j3.GraphicalItems()
                  if g.GetLayerName() == "F.Fab" and g.GetClass().startswith("PCB_SHAPE")
                  for p in (g.GetStart(), g.GetEnd())]
-        if fabmy and min(fabmy) > 0:
-            fail(f"J3 mouth (F.Fab min-y={min(fabmy):.3f}) does not reach the "
-                 f"north edge (y=0); is the connector flipped mouth-south?")
+        if fabmy and max(fabmy) < edge:
+            fail(f"J3 mouth (F.Fab max-y={max(fabmy):.3f}) does not reach the "
+                 f"south edge (y={edge}); is the connector flipped mouth-north?")
+
+    # 10. four copper layers (F signal, In1 GND plane, In2 GND+routing, B GND)
+    if board.GetCopperLayerCount() != 4:
+        fail(f"board has {board.GetCopperLayerCount()} copper layers, want 4")
+
+    # 11. courtyards: none but U1's in the antenna strip, none in a mounting
+    #     hole's screw-head circle (the footprint's dia 4.4 Cmts.User marker)
+    ant = rects.get("antenna")
+    heads = []
+    for fp in board.Footprints():
+        if fp.GetReference().startswith("H"):
+            heads.append((fp.GetReference(), rel(fp.GetPosition()), 2.2))
+    for fp in board.Footprints():
+        ref = fp.GetReference()
+        crt = fp.GetCourtyard(pcbnew.F_CrtYd)
+        if not crt.OutlineCount():
+            continue
+        if ant and ref != "U1":
+            bb = crt.BBox()
+            cr = (bb.GetLeft() / 1e6 - ORIGIN[0], bb.GetTop() / 1e6 - ORIGIN[1],
+                  bb.GetRight() / 1e6 - ORIGIN[0], bb.GetBottom() / 1e6 - ORIGIN[1])
+            if cr[0] < ant[2] and cr[2] > ant[0] and cr[1] < ant[3] and cr[3] > ant[1]:
+                fail(f"{ref} courtyard enters the antenna strip")
+        for href, (hx, hy), hr in heads:
+            if href == ref:
+                continue
+            c = pcbnew.VECTOR2I(int(round((hx + ORIGIN[0]) * 1e6)),
+                                int(round((hy + ORIGIN[1]) * 1e6)))
+            if crt.Collide(c, int(round(hr * 1e6))):
+                fail(f"{ref} courtyard enters {href}'s screw-head circle")
 
     if report:
         pts = {}
