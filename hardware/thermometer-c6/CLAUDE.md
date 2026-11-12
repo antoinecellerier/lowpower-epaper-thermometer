@@ -55,8 +55,8 @@ way.
 build failure by design — fix the layout, never weaken the check. For a board
 change run, in this order: `make pcb`, `make drc`, `verify/drc_summary.py
 --gate` (REAL=0), `verify/check_pcb.py`, `verify/via_rules.py`,
-`verify/hand_diff.py` (exit 0). The gate only digests `out/drc.json`; without a
-fresh `make drc` it reports the previous board.
+`verify/track_rules.py`, `verify/hand_diff.py` (exit 0). The gate digests
+`out/drc.json` and refuses one older than the board.
 
 A circuit-intent change touches three files together: `generator/circuit.py`,
 `verify/invariants.py` (an independent restatement of the intent) and the README
