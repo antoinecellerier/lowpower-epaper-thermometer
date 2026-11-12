@@ -699,7 +699,7 @@ SILK = [
     ("RST:restart", 0.55, 6.475, 0.8, 0, "F.SilkS", "L"),      # S of SW1
     ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of both
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
-    ("STATUS", 22.0, 16.4, 0.8, 90),    # status LED label; D3 sits above the LDO block
+    # D3 (status LED) carries no label: no silk spot is free within 3 mm of it
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
