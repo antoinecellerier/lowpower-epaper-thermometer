@@ -175,6 +175,10 @@ gerbers4: pcb
 # unresolved and the 3D viewer falls back to bare pads. A symlink fixes that
 # without duplicating the files or baking an absolute path into the board.
 #
+# The schematic rides along so the GUI's DRC can run its parity test, and the
+# fp-lib-table with a local.pretty symlink so ${KIPRJMOD}/local.pretty resolves
+# there and DRC finds the project-local footprint library.
+#
 # Refuses if the existing copy is newer than the generated board, since that
 # means un-harvested GUI edits. FORCE=1 discards them. Refuses outright while
 # KiCad holds a lock file in the copy's directory: the GUI has it open.
@@ -191,9 +195,11 @@ hand: | $(OUT)
 	  exit 1; \
 	fi
 	mkdir -p $(OUT)/hand
-	cp $(PCB) thermometer-c6.kicad_pro thermometer-c6.kicad_dru $(OUT)/hand/
+	cp $(PCB) $(SCH) thermometer-c6.kicad_pro thermometer-c6.kicad_dru \
+	  fp-lib-table $(OUT)/hand/
 	ln -sfn ../../local.3dmodels $(OUT)/hand/local.3dmodels
-	@echo "HAND COPY READY: $(OUT)/hand/$(PCB) (DRU + local 3D models linked)"
+	ln -sfn ../../local.pretty $(OUT)/hand/local.pretty
+	@echo "HAND COPY READY: $(OUT)/hand/$(PCB) (schematic, DRU, local footprints + 3D models linked)"
 
 pcb-img: pcb | $(OUT)
 	kicad-cli pcb export svg --mode-multi --layers F.Cu,B.Cu,Edge.Cuts,F.SilkS,B.SilkS,F.Fab -o $(OUT)/pcb-svg $(PCB)
