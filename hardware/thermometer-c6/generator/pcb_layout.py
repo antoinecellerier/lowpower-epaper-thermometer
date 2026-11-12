@@ -622,12 +622,11 @@ if LAYERS == 2:
     KEEPOUTS = [dict(k, layers=[l for l in k["layers"] if l in ALL_CU])
                 for k in KEEPOUTS if set(k["layers"]) & set(ALL_CU)]
 
-# Reference-designator overrides for the refs kept on F.SilkS (J1/U5 per
+# Reference-designator overrides for the refs kept on F.SilkS (J1, per
 # add_footprints' KEEP_SILK_REFS). Tuple is (x, y, size_mm, angle_deg),
 # board-relative like PLACE.
 REF_POS = {
     "J1": (19.0, 27.2, 0.8, 0),     # between J1's pin row and its mounting pads
-    "U5": (43.6, 5.1, 0.8, 0),      # on the island, SE of U5
 }
 
 # Footprint F.SilkS graphic items relocated to F.Fab: U1's pin-1 triangle (a
@@ -709,20 +708,23 @@ MODELS_3D = {
 SILK = [
     # === TOP (F.SilkS) -- beside the part each label names ===
     # SW1 is RST (net EN), SW2 is BOOT (net BOOT, GPIO9). Each name sits on
-    # its button's outer side, the only free silk beside them; the one line
-    # between the buttons and U1 is the key sequences: tap RST to restart,
-    # hold BOOT while tapping RST for download mode. R6 sits in the gap
-    # between its two halves.
+    # its button's outer side, the only free silk beside them. Neither fits
+    # turned 90 degrees: BOOT is 3.1mm long and the gaps beside SW2 are 0.5mm
+    # (east, before R7/R25) and 0.8mm (between the buttons). The line south
+    # of the buttons is the download-mode key sequence: hold BOOT while
+    # tapping RST. It ends 0.3mm short of C3, as far east under SW2 as it goes.
     ("RST", 4.75, 5.22, 0.8, 0, "F.SilkS", "R"),     # W of SW1, under H1
     ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
-    ("RST:restart", 0.55, 6.475, 0.8, 0, "F.SilkS", "L"),      # S of SW1
-    ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of both
+    ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of SW2
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
     # D3 (status LED) carries no label: no silk spot is free within 3 mm of it
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
     ("BAT", 15.6, 21.55, 0.8, 0),
+    # cell voltage under it, in the pocket between C9, J1.1 and J1's outline;
+    # a second line does not fit above the outline
+    ("3.7V", 15.6, 22.85, 0.8, 0),
     ("+", 18.0, 21.65, 0.9, 0),
     ("-", 20.0, 21.65, 0.9, 0),
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
@@ -737,7 +739,6 @@ SILK = [
     # flip it), so "R"/top reads left-aligned from x7.5 on the back.
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 7.5, 11.0, 0.8, 0, "B.SilkS", "R", "T"),
-    ("3.7V LiPo", 19.0, 22.0, 0.8, 0, "B.SilkS"),   # behind J1
     # bench pads: each name sits beside its pad
     ("GND", 17.8, 2.2, 0.8, 0, "B.SilkS"),    # TP2
     ("BSY", 15.0, 2.2, 0.8, 0, "B.SilkS"),    # TP3
