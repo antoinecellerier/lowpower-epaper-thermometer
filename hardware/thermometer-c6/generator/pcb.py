@@ -780,7 +780,10 @@ def set_project_drc_severities():
     2. min_text_height=0.8mm / min_text_thickness=0.15mm: enforce the M7c
        legibility floor in the rules kicad-cli actually reads (SaveBoard should
        carry the design-setting values over, but pin them explicitly so the DRC
-       floor never silently regresses to a pcbnew default)."""
+       floor never silently regresses to a pcbnew default).
+    3. track_not_centered_on_via -> 'error' (pcbnew default 'ignore'): every
+       track end sits on its via's centre, and a harvest that leaves one off
+       centre fails DRC."""
     if not os.path.exists(PRO_PATH):
         return
     txt = open(PRO_PATH).read()
@@ -790,6 +793,7 @@ def set_project_drc_severities():
         (r'("lib_footprint_mismatch":\s*)"warning"', r'\1"ignore"'),
         (r'("min_text_height":\s*)[0-9.]+', r'\g<1>0.8'),
         (r'("min_text_thickness":\s*)[0-9.]+', r'\g<1>0.15'),
+        (r'("track_not_centered_on_via":\s*)"ignore"', r'\1"error"'),
     ]
     fixed = txt
     for pat, rep in subs:
