@@ -28,6 +28,8 @@ guarantee regardless of how pcb.py generated it:
 13. Via rules (verify/via_rules.py): no via in a pad but U1's GND centre pad,
     none under a metal body, a 0.35mm mask dam to every pad opening, and
     nothing foreign on or under the 32k crystal.
+14. Track rules (verify/track_rules.py): a track end in a pad sits on the pad
+    centre, no micron slivers, no width change at a joint outside a pad.
 
 --report additionally prints the per-net ratsnest MST total (placement
 metric) without failing.
@@ -47,6 +49,7 @@ import circuit  # noqa: E402
 import pcb_layout as pl  # noqa: E402
 from check_netlist import load_netlist  # noqa: E402
 import via_rules  # noqa: E402
+import track_rules  # noqa: E402
 
 BOARD_PATH = os.path.join(PROJECT, "thermometer-c6.kicad_pcb")
 NETLIST = os.path.join(PROJECT, "out", "netlist.net")
@@ -612,6 +615,10 @@ def main():
     # 13. via placement rules
     for line in via_rules.check(board):
         fail(f"via rule {line}")
+
+    # 14. track hygiene rules
+    for line in track_rules.check(board):
+        fail(f"track rule {line}")
 
     if report:
         pts = {}
