@@ -204,6 +204,129 @@
       )
       (embedded_fonts no)
     )
+    (symbol "Connector:TestPoint"
+      (pin_numbers
+        (hide yes)
+      )
+      (pin_names
+        (offset 0.762)
+        (hide yes)
+      )
+      (exclude_from_sim no)
+      (in_bom yes)
+      (on_board yes)
+      (in_pos_files yes)
+      (duplicate_pin_numbers_are_jumpers no)
+      (property "Reference" "TP"
+        (at 0 6.858 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Value" "TestPoint"
+        (at 0 5.08 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Footprint" ""
+        (at 5.08 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Datasheet" ""
+        (at 5.08 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "Description" "test point"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_keywords" "test point tp"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (property "ki_fp_filters" "Pin* Test*"
+        (at 0 0 0)
+        (show_name no)
+        (do_not_autoplace no)
+        (hide yes)
+        (effects
+          (font
+            (size 1.27 1.27)
+          )
+        )
+      )
+      (symbol "TestPoint_0_1"
+        (circle
+          (center 0 3.302)
+          (radius 0.762)
+          (stroke
+            (width 0)
+            (type default)
+          )
+          (fill
+            (type none)
+          )
+        )
+      )
+      (symbol "TestPoint_1_1"
+        (pin passive line
+          (at 0 0 90)
+          (length 2.54)
+          (name "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+          (number "1"
+            (effects
+              (font
+                (size 1.27 1.27)
+              )
+            )
+          )
+        )
+      )
+      (embedded_fonts no)
+    )
     (symbol "Connector:USB_C_Receptacle_USB2.0_16P"
       (pin_names
         (offset 1.016)
@@ -8640,6 +8763,17 @@
   )
   (wire
     (pts
+      (xy 373.38 158.75)
+      (xy 369.57 158.75)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "ec0579fa-bb2e-515c-97fa-99de8c9c1214")
+  )
+  (wire
+    (pts
       (xy 290.83 59.69)
       (xy 294.64 59.69)
     )
@@ -8662,6 +8796,17 @@
   )
   (wire
     (pts
+      (xy 373.38 179.07)
+      (xy 369.57 179.07)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "2fc9db5c-6f73-5750-b374-d8da39fcd1af")
+  )
+  (wire
+    (pts
       (xy 290.83 62.23)
       (xy 294.64 62.23)
     )
@@ -8681,6 +8826,17 @@
       (type default)
     )
     (uuid "eccfc5a2-7a49-52d2-8001-a42f4f129329")
+  )
+  (wire
+    (pts
+      (xy 373.38 168.91)
+      (xy 369.57 168.91)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "8951728e-0323-569c-8e6a-9bd5bcf8035b")
   )
   (wire
     (pts
@@ -8714,6 +8870,17 @@
       (type default)
     )
     (uuid "8517b401-98d8-5931-ada2-5d058552a9d8")
+  )
+  (wire
+    (pts
+      (xy 373.38 199.39)
+      (xy 369.57 199.39)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "14950284-8f7d-54a1-a662-6c223c25b618")
   )
   (wire
     (pts
@@ -8813,6 +8980,17 @@
       (type default)
     )
     (uuid "75a75954-12ef-5cea-bb94-eaa4d7fa903e")
+  )
+  (wire
+    (pts
+      (xy 373.38 189.23)
+      (xy 369.57 189.23)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "e1ec2e08-0d4f-5162-b5ec-686c879334ff")
   )
   (wire
     (pts
@@ -9256,6 +9434,28 @@
   )
   (wire
     (pts
+      (xy 373.38 138.43)
+      (xy 369.57 138.43)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "87c8c4c9-366e-526b-8729-a134e7253462")
+  )
+  (wire
+    (pts
+      (xy 373.38 148.59)
+      (xy 369.57 148.59)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "9d94a8f4-628e-5ebd-a93a-65e6b704434b")
+  )
+  (wire
+    (pts
       (xy 275.59 80.01)
       (xy 275.59 83.82)
     )
@@ -9308,6 +9508,28 @@
       (type default)
     )
     (uuid "4e70cbbd-145f-51a7-9b6e-353a1ede7711")
+  )
+  (wire
+    (pts
+      (xy 290.83 34.29)
+      (xy 294.64 34.29)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "ef802ff0-d814-52c7-bd2e-4aa84073b944")
+  )
+  (wire
+    (pts
+      (xy 373.38 209.55)
+      (xy 369.57 209.55)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "f99baf97-d02d-583b-b286-b9b5ee82a3af")
   )
   (wire
     (pts
@@ -9751,10 +9973,6 @@
     (uuid "b1703b17-7aa8-520a-9b4f-d0e2f95cecac")
   )
   (no_connect
-    (at 290.83 34.29)
-    (uuid "897ea162-916a-56a9-b365-130dd5237aca")
-  )
-  (no_connect
     (at 262.89 67.31)
     (uuid "a54cd34a-bfa6-50b4-9bc2-ce022c73ddbf")
   )
@@ -9830,6 +10048,17 @@
     )
     (uuid "1698bff4-6762-5312-bd27-37b2fba7f9ad")
   )
+  (global_label "EPD_BUSY"
+    (shape input)
+    (at 369.57 158.75 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "bd3196b9-6fe8-5de7-83bb-67aee47556c3")
+  )
   (global_label "EPD_CS"
     (shape input)
     (at 294.64 59.69 0)
@@ -9852,6 +10081,17 @@
     )
     (uuid "d280e4a5-4817-5ee3-b0a3-06d5e8e6f0a9")
   )
+  (global_label "EPD_CS"
+    (shape input)
+    (at 369.57 179.07 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "3f5c9651-75be-5ac2-9540-8904096823e4")
+  )
   (global_label "EPD_DC"
     (shape input)
     (at 294.64 62.23 0)
@@ -9873,6 +10113,17 @@
       (justify right)
     )
     (uuid "db74dc64-c035-5c10-8b0c-960220fa1250")
+  )
+  (global_label "EPD_DC"
+    (shape input)
+    (at 369.57 168.91 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "a2d96747-cf0b-58d4-99f6-6f65c53d9fcd")
   )
   (global_label "EPD_GDR"
     (shape input)
@@ -9906,6 +10157,17 @@
       (justify right)
     )
     (uuid "4d891ecd-5ed8-55db-bf7e-f0c04ddfbfc4")
+  )
+  (global_label "EPD_MOSI"
+    (shape input)
+    (at 369.57 199.39 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "98aa2416-06a4-566c-92c9-ebd179f98c6e")
   )
   (global_label "EPD_PREVGH"
     (shape input)
@@ -10006,6 +10268,17 @@
     )
     (uuid "ed13be25-d345-5684-a5f3-c8935cc2f339")
   )
+  (global_label "EPD_SCK"
+    (shape input)
+    (at 369.57 189.23 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "c506f71f-d962-5a1f-9f6d-aee185aade7d")
+  )
   (global_label "EPD_VCC"
     (shape input)
     (at 144.78 143.51 90)
@@ -10060,6 +10333,28 @@
       (justify right)
     )
     (uuid "0488b602-8d85-5066-87d5-3c1876cb9943")
+  )
+  (global_label "UART_TX"
+    (shape input)
+    (at 294.64 34.29 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left)
+    )
+    (uuid "f2afa242-d77e-5ed8-a4ea-b64373c76617")
+  )
+  (global_label "UART_TX"
+    (shape input)
+    (at 369.57 209.55 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "8f44ae18-8131-501b-86dc-9513ab0fc8a2")
   )
   (global_label "USB_D+"
     (shape input)
@@ -13796,6 +14091,118 @@
   )
   (symbol
     (lib_id "power:GND")
+    (at 369.57 138.43 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "62f967e2-818e-59a8-8920-2040f2257125")
+    (property "Reference" "#PWR060"
+      (at 369.57 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "GND"
+      (at 369.57 142.83 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 369.57 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 369.57 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "fa6d63b1-e012-5edf-a65f-a5cb6fc90d3e")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR060")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
+    (at 369.57 148.59 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "33f37451-8b86-5a9c-baa9-50ecaf6b8468")
+    (property "Reference" "#PWR061"
+      (at 369.57 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Value" "GND"
+      (at 369.57 152.99 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Footprint" ""
+      (at 369.57 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" ""
+      (at 369.57 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "7de1be7b-e49c-537b-8540-da71d4a57a7e")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "#PWR061")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "power:GND")
     (at 275.59 83.82 0)
     (unit 1)
     (exclude_from_sim no)
@@ -13803,7 +14210,7 @@
     (on_board yes)
     (dnp no)
     (uuid "4afe0a61-3554-5182-83dc-3b11585eb29b")
-    (property "Reference" "#PWR060"
+    (property "Reference" "#PWR062"
       (at 275.59 83.82 0)
       (effects
         (font
@@ -13844,7 +14251,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR060")
+          (reference "#PWR062")
           (unit 1)
         )
       )
@@ -13859,7 +14266,7 @@
     (on_board yes)
     (dnp no)
     (uuid "29efeee8-09d8-5175-9836-01a3423a24e7")
-    (property "Reference" "#PWR061"
+    (property "Reference" "#PWR063"
       (at 143.51 46.99 0)
       (effects
         (font
@@ -13900,7 +14307,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR061")
+          (reference "#PWR063")
           (unit 1)
         )
       )
@@ -13915,7 +14322,7 @@
     (on_board yes)
     (dnp no)
     (uuid "85259b2f-ec90-5760-a023-4bc3d9c979d0")
-    (property "Reference" "#PWR062"
+    (property "Reference" "#PWR064"
       (at 135.89 69.85 0)
       (effects
         (font
@@ -13956,7 +14363,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR062")
+          (reference "#PWR064")
           (unit 1)
         )
       )
@@ -13971,7 +14378,7 @@
     (on_board yes)
     (dnp no)
     (uuid "ce469d1c-9806-50b2-a6c7-93a8db188ef6")
-    (property "Reference" "#PWR063"
+    (property "Reference" "#PWR065"
       (at 186.69 33.02 0)
       (effects
         (font
@@ -14012,7 +14419,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR063")
+          (reference "#PWR065")
           (unit 1)
         )
       )
@@ -14027,7 +14434,7 @@
     (on_board yes)
     (dnp no)
     (uuid "df3fb541-2aa2-5677-94df-b60635d5b2d2")
-    (property "Reference" "#PWR064"
+    (property "Reference" "#PWR066"
       (at 204.47 71.12 0)
       (effects
         (font
@@ -14068,7 +14475,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#PWR064")
+          (reference "#PWR066")
           (unit 1)
         )
       )
@@ -14083,7 +14490,7 @@
     (on_board yes)
     (dnp no)
     (uuid "377ff41e-c493-5eee-98cc-0df768c3cc0c")
-    (property "Reference" "#FLG065"
+    (property "Reference" "#FLG067"
       (at 129.54 179.07 0)
       (effects
         (font
@@ -14125,7 +14532,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG065")
+          (reference "#FLG067")
           (unit 1)
         )
       )
@@ -14140,7 +14547,7 @@
     (on_board yes)
     (dnp no)
     (uuid "8689be47-c0fe-55e8-80f1-30bb757c70ff")
-    (property "Reference" "#FLG066"
+    (property "Reference" "#FLG068"
       (at 123.19 25.4 0)
       (effects
         (font
@@ -14182,7 +14589,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG066")
+          (reference "#FLG068")
           (unit 1)
         )
       )
@@ -14197,7 +14604,7 @@
     (on_board yes)
     (dnp no)
     (uuid "b56440ae-9ca3-508a-9626-a47db98197cb")
-    (property "Reference" "#FLG067"
+    (property "Reference" "#FLG069"
       (at 177.8 38.1 0)
       (effects
         (font
@@ -14239,7 +14646,7 @@
     (instances
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
-          (reference "#FLG067")
+          (reference "#FLG069")
           (unit 1)
         )
       )
@@ -19842,6 +20249,540 @@
       )
     )
   )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 138.43 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "b278556e-9c48-53c4-b4c4-cb542085487b")
+    (property "Reference" "TP1"
+      (at 376.682 132.768 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+      )
+    )
+    (property "Value" "GND"
+      (at 376.682 134.968 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 138.43 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "c848d559-75c9-5f53-a95c-a249b3c4dc4c")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP1")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 148.59 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "dafb2a78-5e11-53a9-a436-b1b50eb62022")
+    (property "Reference" "TP2"
+      (at 379.644 147.39 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "GND"
+      (at 379.644 149.79 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 148.59 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "1cfc8445-6e34-599e-b6a8-e376a1f83ada")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP2")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 158.75 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "bba345d4-e708-5e75-b0a7-b516b89ad4ca")
+    (property "Reference" "TP3"
+      (at 379.644 157.55 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "EPD_BUSY"
+      (at 379.644 159.95 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 158.75 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 158.75 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 158.75 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "08ac9a94-0746-5c03-83cf-4cd67d2641ca")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP3")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 168.91 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "1b4c661c-f9a6-5e04-9843-5580831f5b5c")
+    (property "Reference" "TP4"
+      (at 379.644 167.71 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "EPD_DC"
+      (at 379.644 170.11 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 168.91 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "95e74a79-c6de-5a6e-9314-fa92dbe8c4c3")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP4")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 179.07 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "1ee43105-84be-5ab6-ba6b-7bc3f43431d1")
+    (property "Reference" "TP5"
+      (at 379.644 177.87 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "EPD_CS"
+      (at 379.644 180.27 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 179.07 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "1459c011-5a94-5262-9201-58e3146804d9")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP5")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 189.23 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "bd099183-6df6-584e-a262-0e871e46a253")
+    (property "Reference" "TP6"
+      (at 379.644 188.03 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "EPD_SCK"
+      (at 379.644 190.43 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 189.23 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 189.23 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 189.23 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "85172dce-b6ae-543f-83c8-4e4c0f8fe9ab")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP6")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 199.39 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "0a1a726f-beb8-5f10-ab81-148e612f6991")
+    (property "Reference" "TP7"
+      (at 379.644 198.19 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "EPD_MOSI"
+      (at 379.644 200.59 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 199.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 199.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 199.39 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "87a8ce3f-412c-5e35-98aa-c902e6e1e1d4")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP7")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 209.55 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "5f921015-4700-5ddc-a98a-f79204ce0c6f")
+    (property "Reference" "TP8"
+      (at 379.644 208.35 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "UART_TX"
+      (at 379.644 210.75 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 209.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 209.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 209.55 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "013b826c-ec7b-5c54-8840-1b8378ebeca7")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP8")
+          (unit 1)
+        )
+      )
+    )
+  )
   (text "A: Battery input"
     (exclude_from_sim no)
     (at 15.5625 17.5 0)
@@ -20071,6 +21012,29 @@
       (type none)
     )
     (uuid "75a5ae2d-493d-5af7-960a-aecc6d7474ee")
+  )
+  (text "K: Bench pads"
+    (exclude_from_sim no)
+    (at 357.514 129.268 0)
+    (effects
+      (font
+        (size 2.54 2.54)
+      )
+      (justify left)
+    )
+    (uuid "fd1fa4ee-49dc-53fe-8c1b-2fcdba68d5db")
+  )
+  (rectangle
+    (start 355.514 125.268)
+    (end 387.978 212.95)
+    (stroke
+      (width 0.1)
+      (type dash)
+    )
+    (fill
+      (type none)
+    )
+    (uuid "624524cf-ecb6-58ab-a123-1214ce11e99b")
   )
   (sheet_instances
     (path "/"

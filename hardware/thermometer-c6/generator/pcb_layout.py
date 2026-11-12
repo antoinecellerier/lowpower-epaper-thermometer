@@ -4,7 +4,8 @@ Coordinates are board-relative millimetres (origin = board top-left corner);
 pcb.py adds BOARD["origin"] to everything. Rotations are KiCad footprint
 orientations in degrees (CCW positive; with y down, +90 maps (x,y)->(y,-x)).
 
-PLACE:  {ref: (x, y, rot)}                     all footprints top side
+PLACE:  {ref: (x, y, rot[, "B"])}              top side; "B" flips the
+                                               footprint to the bottom (bench pads)
 TRACKS: [(net, layer, width_mm, [nodes...])]   node = "REF.PAD" | (x, y);
         unaligned consecutive nodes get one auto 45-degree dogleg
         (diagonal leg first). net is the circuit.py name ("~" names allowed —
@@ -28,7 +29,7 @@ SILK_SHAPES: [("rect"|"line", x1, y1, x2, y2[, layer[, width]])]  silk GRAPHIC
         = one unfilled rectangle (opposite corners), "line" = one straight
         segment; layer defaults "F.SilkS", width defaults 0.15mm
 
-Rev B floorplan (45x32, 4 layers, every part on the top side):
+Rev B floorplan (45x32, 4 layers, every assembled part on the top side):
   NW        H1 mount, then the EN/BOOT buttons along the north edge
   west      U1 MINI-1, antenna end at the west edge, antenna strip under a
             four-layer copper keep-out that starts 3mm south of H1's head
@@ -230,6 +231,20 @@ PLACE = {
     "C13": (41.6, 4.9, 0),
     "R10": (35.15, 1.24, 270),
     "R11": (36.2, 1.24, 270),
+
+    # bench pads (bare 1.5mm, nothing assembled; "B" = bottom side). TP1 GND
+    # on top, north of the charge pump. TP2 GND and TP3 BUSY on the bottom
+    # north of the EPD lanes, behind SW2. TP8 TX and TP4..TP7 DC/CS/SCK/MOSI
+    # in one bottom row south of the EPD via row, behind U1's north pin row,
+    # west to east in lane order.
+    "TP1": (33.0, 1.85, 0),
+    "TP2": (17.8, 3.4, 0, "B"),
+    "TP3": (15.0, 3.4, 0, "B"),
+    "TP8": (10.24, 8.4, 0, "B"),
+    "TP4": (12.24, 8.4, 0, "B"),
+    "TP5": (14.24, 8.4, 0, "B"),
+    "TP6": (16.6, 8.4, 0, "B"),
+    "TP7": (18.95, 8.4, 0, "B"),
 }
 
 # EPD lane. The six EPD lines leave U1 pins 29..24 in the order J4 pins 9..14
@@ -250,6 +265,18 @@ PLACE = {
 # stitch at x44.2 east of it. West of J4 there is no room for the field:
 # C20.1 and C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
 # mask dam anywhere in x35..37.
+#
+# Bench pads on the EPD lines (TP3..TP7, bottom side, no via of their own).
+# Only the outer lanes can be reached from outside the bus: BUSY's pad hangs
+# north of its lane on a stub at x15.0, behind SW2, and MOSI's hangs south on
+# a 45 degree stub from (17.5, 6.95). DC, CS and SCK are tapped where every
+# lane is open to the south, at the y6.9 via row: each stub leaves its via
+# south and fans out to a pad on y8.4, behind U1's north pin row, 1.4mm or
+# more from every via (pad edge to via annulus 0.35mm, the mask dam). TP8
+# (UART_TX) takes the row's west end: pin 31 runs 1.4mm on F.Cu to a 0.5mm via
+# at (11.2, 9.36) between the TX and DC pads, the mirror of U1.51's GND via
+# between CS and SCK. The row leaves y9.15..9.81 between the pads and the
+# +3V3 trunk, and the back-silk names sit over the trunk.
 #
 # I2C (routing plan, not a rule area). SDA/SCL go round the east end of the
 # EPD lane instead of crossing it, on B.Cu between two via pairs. They leave
@@ -428,6 +455,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(22.4, 9.9875), (22.4, 10.1), (21.3, 11.2)]),  # D3.1 -> U2.2's via
     ('GND', 'F.Cu', 0.15, [(16.3, 8.2), (16.3, 8.3), (15.24, 9.36)]),  # U1.51, between pins 24 and 25
     ('GND', 'F.Cu', 0.3, [(28.35, 1.2), (29.55, 1.2)]),  # D5.1
+    ('GND', 'F.Cu', 0.3, [(33.0, 1.85), (32.5, 1.85), (31.75, 2.6)]),  # TP1
     ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.3, 13.75), (39.7, 13.35), (39.7, 12.95)]),  # J4.8
     ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (44.2, 18.25)]),  # J4.17
     # sensor island, joined on the island only
@@ -498,6 +526,7 @@ STITCH = [
     (26.9, 3.9),
     (15.24, 9.36),
     (29.55, 1.2),
+    (31.75, 2.6),
     (39.7, 12.95),
     (44.2, 18.25),
     # GND returns beside the EPD via groups
@@ -680,6 +709,7 @@ SILK = [
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
     # "24" marks the south end
     ("24", 37.2, 23.6, 0.8, 90),
+    ("GND", 31.0, 1.7, 0.8, 0),     # bench pad TP1, west of it
 
     # === BACK (B.SilkS, mirrored) ===
     # Project block, top-left anchored on the bare back under U1: URL, product
@@ -689,6 +719,14 @@ SILK = [
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 7.5, 11.0, 0.8, 0, "B.SilkS", "R", "T"),
     ("3.7V LiPo", 19.0, 22.0, 0.8, 0, "B.SilkS"),   # behind J1
+    # bench pads: each name sits beside its pad
+    ("GND", 17.8, 2.2, 0.8, 0, "B.SilkS"),    # TP2
+    ("BSY", 15.0, 2.2, 0.8, 0, "B.SilkS"),    # TP3
+    ("TX", 10.24, 9.95, 0.8, 0, "B.SilkS"),   # TP8
+    ("DC", 12.24, 9.95, 0.8, 0, "B.SilkS"),   # TP4
+    ("CS", 14.24, 9.95, 0.8, 0, "B.SilkS"),   # TP5
+    ("SCK", 16.5, 9.95, 0.8, 0, "B.SilkS"),   # TP6
+    ("SDI", 19.2, 9.95, 0.8, 0, "B.SilkS"),   # TP7, nudged east of SCK
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
@@ -732,15 +770,20 @@ TRACKS_2L = [
     # U1 centre-pad island: from the x7.75 and U1.14 stub vias
     ('GND', 'F.Cu', 0.25, [(7.75, 12.95), (8.6, 12.95), (9.375, 12.175)]),
     ('GND', 'F.Cu', 0.25, [(15.2, 17.35), (14.55, 17.35), (13.325, 16.125)]),
+    # U1.51: the bench-pad row and its stubs close the B.Cu pour round the
+    # (15.24, 9.36) via, so the corner pad's 0.15mm link runs on to the
+    # centre pad on F.Cu and the via goes (STITCH_DROP_2L)
+    ('GND', 'F.Cu', 0.15, [(15.24, 9.36), (13.325, 11.275), (13.325, 12.175)]),
     # EPD-bus island: C21.2 to C22.2, whose vias sit on either side, and on
     # to C23.2 so C22's via is not the island's only way out
     ('GND', 'F.Cu', 0.5, [(34.75, 17.6), (34.75, 19.65)]),
     ('GND', 'F.Cu', 0.5, [(34.75, 19.65), (34.75, 22.05)]),
 ]
 # GND vias that only reach the inner planes: on two layers each touches one
-# layer and DRC flags it dangling
+# layer and DRC flags it dangling. (15.24, 9.36) reaches B.Cu, but only a
+# pour patch the bench pads cut off; TRACKS_2L ties U1.51 on F.Cu instead.
 STITCH_DROP_2L = [(6.0, 6.6), (11.35, 6.9), (23.4, 26.6), (41.45, 17.25),
-                  (42.05, 14.3), (44.2, 15.5)]
+                  (42.05, 14.3), (44.2, 15.5), (15.24, 9.36)]
 if LAYERS == 2:
     TRACKS = TRACKS + TRACKS_2L
     STITCH = [s for s in STITCH if tuple(s[:2]) not in STITCH_DROP_2L]

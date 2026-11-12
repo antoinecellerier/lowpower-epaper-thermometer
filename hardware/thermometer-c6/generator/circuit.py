@@ -39,6 +39,9 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
+# KiCad's TestPoint_Pad_D1.5mm less its silk ring, courtyard 0.2mm outside the
+# pad (stock: 0.5mm), so bench pads can sit 2.0mm apart
+TP = "local:TestPoint_Pad_D1.5mm_Bare"
 
 COMPONENTS = [
     # ---- A: Battery input ----
@@ -234,6 +237,28 @@ COMPONENTS = [
     dict(ref="H2", lib_id="Mechanical:MountingHole", value="M2",
          footprint="MountingHole:MountingHole_2.2mm_M2",
          lcsc="", zone="J: Mounting holes"),
+
+    # ---- K: Bench pads ----
+    # Bare 1.5mm pads for a soldered wire or a probe tip (user decision
+    # 2026-11-12). Nothing is assembled on them: no LCSC number keeps them out
+    # of the BOM, the TP prefix out of the placement file. These eight are the
+    # board's only test points; check_pcb.py and invariants.py hold the roster.
+    dict(ref="TP1", lib_id="Connector:TestPoint", value="GND", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # top, north of the booster
+    dict(ref="TP2", lib_id="Connector:TestPoint", value="GND", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # bottom, beside the panel-bus pads
+    dict(ref="TP3", lib_id="Connector:TestPoint", value="EPD_BUSY", footprint=TP,
+         lcsc="", zone="K: Bench pads"),
+    dict(ref="TP4", lib_id="Connector:TestPoint", value="EPD_DC", footprint=TP,
+         lcsc="", zone="K: Bench pads"),
+    dict(ref="TP5", lib_id="Connector:TestPoint", value="EPD_CS", footprint=TP,
+         lcsc="", zone="K: Bench pads"),
+    dict(ref="TP6", lib_id="Connector:TestPoint", value="EPD_SCK", footprint=TP,
+         lcsc="", zone="K: Bench pads"),
+    dict(ref="TP7", lib_id="Connector:TestPoint", value="EPD_MOSI", footprint=TP,
+         lcsc="", zone="K: Bench pads"),
+    dict(ref="TP8", lib_id="Connector:TestPoint", value="UART_TX", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # UART0 TXD0 console output
 ]
 
 # ---------------------------------------------------------------------------
@@ -270,7 +295,7 @@ NETS = {
              ("C19", 2), ("C20", 2), ("C21", 2), ("C22", 2), ("C23", 2),
              ("C24", 2), ("C25", 2),
              ("Q5", 2), ("R19", 2), ("R21", 2), ("Q6", 1), ("R23", 2),
-             ("C29", 2), ("D7", 2)]
+             ("C29", 2), ("D7", 2), ("TP1", 1), ("TP2", 1)]
             + [("U1", n) for n in _MINI_GND_PINS]),
 
     # USB
@@ -297,6 +322,9 @@ NETS = {
     "XTAL_32K_N": [("U1", 13), ("Y1", 2), ("C11", 1), ("R9", 2)],
     "LED_STATUS": [("U1", 20), ("R8", 1)],
     "~LED_A": [("R8", 2), ("D3", 2)],
+    # UART0 TXD0 (GPIO16) to a bench pad: boot ROM and console output for a
+    # serial adapter when USB Serial/JTAG is unavailable
+    "UART_TX": [("U1", 31), ("TP8", 1)],
 
     # sensor (LP I2C — GPIO6/7 fixed by silicon)
     "SDA": [("U1", 15), ("U5", 4), ("R10", 2)],
@@ -328,12 +356,12 @@ NETS = {
     # EPD control (SPI pins are in the C6 SDIO strap group: they idle on weak
     # pull-ups at reset and may toggle until firmware claims them — panel is
     # unpowered then, gate defaults off via R12)
-    "EPD_BUSY": [("U1", 29), ("J4", 9)],
+    "EPD_BUSY": [("U1", 29), ("J4", 9), ("TP3", 1)],
     "EPD_RST": [("U1", 28), ("J4", 10), ("R17", 2)],
-    "EPD_DC": [("U1", 27), ("J4", 11)],
-    "EPD_CS": [("U1", 26), ("J4", 12)],
-    "EPD_SCK": [("U1", 25), ("J4", 13)],
-    "EPD_MOSI": [("U1", 24), ("J4", 14)],
+    "EPD_DC": [("U1", 27), ("J4", 11), ("TP4", 1)],
+    "EPD_CS": [("U1", 26), ("J4", 12), ("TP5", 1)],
+    "EPD_SCK": [("U1", 25), ("J4", 13), ("TP6", 1)],
+    "EPD_MOSI": [("U1", 24), ("J4", 14), ("TP7", 1)],
 
     # panel-side storage caps
     "~EPD_VGL": [("J4", 4), ("C19", 1)],
@@ -348,9 +376,9 @@ NETS = {
 NC = [
     # MINI-1 NC pins
     ("U1", 4), ("U1", 7), ("U1", 21), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
-    # GPIO5, RXD0 (GPIO17) and TXD0 (GPIO16): unused; flashing and the console
-    # run over USB Serial/JTAG
-    ("U1", 10), ("U1", 30), ("U1", 31),
+    # GPIO5 and RXD0 (GPIO17): unused; flashing and the console run over USB
+    # Serial/JTAG. TXD0 (GPIO16) goes to bench pad TP8.
+    ("U1", 10), ("U1", 30),
     # BMP58x INT pins unconnected: firmware must set int_en=1, int_od=0,
     # pad_int_drv=0 per datasheet (protects against future int_en=push-pull
     # into a hard short that a grounded pad would have been)

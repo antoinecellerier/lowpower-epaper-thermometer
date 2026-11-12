@@ -27,8 +27,9 @@ G = "G: EPD booster"
 H = "H: EPD FPC"
 I = "I: Battery sense"
 J = "J: Mounting holes"
+K = "K: Bench pads"
 
-ZONES = (A, B, C, D, E, F, G, H, I, J)
+ZONES = (A, B, C, D, E, F, G, H, I, J, K)
 
 # Sheet arrangement: rows top to bottom; each row lists columns left to
 # right, and a tuple stacks zones top to bottom in one column. The generator
@@ -37,7 +38,7 @@ ZONES = (A, B, C, D, E, F, G, H, I, J)
 PAPER = "A3"
 SHEET = [
     [(A, B), C, D],
-    [G, H, (F, I), (E, J)],
+    [G, H, (F, I), (E, J), K],
 ]
 
 PLACE = {
@@ -130,6 +131,17 @@ PLACE = {
     # ---- J ----
     "H1": (J, 48.26, 15.24, 0),
     "H2": (J, 58.42, 15.24, 0),
+    # ---- K ----
+    # one column, pins west; each pad takes its net from the label or power
+    # symbol on its pin
+    "TP1": (K, 10.16, 10.16, 270),
+    "TP2": (K, 10.16, 20.32, 270),
+    "TP3": (K, 10.16, 30.48, 270),
+    "TP4": (K, 10.16, 40.64, 270),
+    "TP5": (K, 10.16, 50.8, 270),
+    "TP6": (K, 10.16, 60.96, 270),
+    "TP7": (K, 10.16, 71.12, 270),
+    "TP8": (K, 10.16, 81.28, 270),
 }
 
 WIRES = [

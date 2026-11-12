@@ -117,10 +117,11 @@ def main():
           "so BOOT-held reset enters download mode)",
           nets.get(N("U1", 22), set()) == {("U1", "22"), ("R25", "2")}
           and N("R25", 1) == "+3V3")
-    check("UART0 TXD0/RXD0 (pins 31/30) and GPIO5 (pin 10) unconnected "
+    check("UART0 RXD0 (pin 30) and GPIO5 (pin 10) unconnected "
           "(console and flashing over USB Serial/JTAG)",
-          unconnected("U1", 31) and unconnected("U1", 30)
-          and unconnected("U1", 10))
+          unconnected("U1", 30) and unconnected("U1", 10))
+    check("UART0 TXD0 (pin 31) goes to bench pad TP8 and nothing else",
+          nets.get(N("U1", 31), set()) == {("U1", "31"), ("TP8", "1")})
 
     # --- sensor ---------------------------------------------------------
     check("BMP581 on LP I2C: SDA=GPIO6 (pin 15), SCL=GPIO7 (pin 16)",
@@ -199,6 +200,31 @@ def main():
     check("Panel VSS (17) on GND; pins 1,6,7 unconnected",
           N("J4", 17) == "GND" and unconnected("J4", 1)
           and unconnected("J4", 6) and unconnected("J4", 7))
+
+    # --- bench pads (decision 2026-11-12) ----------------------------------
+    tps = {r for r in comps if r.startswith("TP")}
+    check("Exactly eight test points, TP1..TP8",
+          tps == {f"TP{i}" for i in range(1, 9)})
+    check("TP1 and TP2 are GND anchors",
+          N("TP1", 1) == "GND" and N("TP2", 1) == "GND")
+    check("Panel bus pads: TP3 BUSY, TP4 D/C, TP5 CS, TP6 SCLK, TP7 SDI, each "
+          "net carrying only its GPIO, its FPC pin and its pad",
+          all(nets.get(N(tp, 1), set()) ==
+              {("U1", str(u1)), ("J4", str(j4)), (tp, "1")}
+              for tp, u1, j4 in (("TP3", 29, 9), ("TP4", 27, 11),
+                                 ("TP5", 26, 12), ("TP6", 25, 13),
+                                 ("TP7", 24, 14))))
+    check("Panel RES (FPC pin 10) has no test point: GPIO22, FPC pin and "
+          "pull-up only",
+          nets.get(N("J4", 10), set()) ==
+          {("U1", "28"), ("J4", "10"), ("R17", "2")})
+    check("Test points are bare 1.5mm pads: no LCSC part, out of the BOM, "
+          "not DNP",
+          all(comps[r]["footprint"] == "local:TestPoint_Pad_D1.5mm_Bare"
+              and not comps[r]["lcsc"] and comps[r]["exclude_from_bom"]
+              and not comps[r]["dnp"] for r in tps))
+    check("Mounting holes H1/H2 carry no net",
+          N("H1", 1) is None and N("H2", 1) is None)
 
     # --- component values (datasheet-derived, read from the exported -------
     # --- netlist's components section, not from circuit.py) ----------------
