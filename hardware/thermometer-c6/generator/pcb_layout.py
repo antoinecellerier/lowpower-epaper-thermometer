@@ -211,7 +211,7 @@ PLACE = {
     "C25": (38.45, 26.45, 270),
 
     # sensor island (U5 escapes toward the north bridge) and its I2C pull-ups
-    # west of the bridge, +3V3 pads north
+    # west of the bridge, +3V3 pads north on the y0.73 feed
     "U5": (41.6, 3.0, 270),
     "C12": (43.5, 2.95, 270),
     "C13": (41.6, 4.9, 0),
@@ -237,20 +237,29 @@ PLACE = {
 # C21.1 end at x37.15 and R17 sits between them, so no 0.6mm via clears the
 # mask dam anywhere in x35..37.
 #
-# I2C plan (routing plan, not a rule area). SDA/SCL go round the east end of
-# the EPD lane instead of crossing it, all on B.Cu after the escapes. They
-# leave pins 15/16 east on F.Cu and drop through vias at (17.35, 15.95) SDA and
+# I2C (routing plan, not a rule area). SDA/SCL go round the east end of the
+# EPD lane instead of crossing it, on B.Cu between two via pairs. They leave
+# pins 15/16 east on F.Cu and drop through vias at (17.35, 15.95) SDA and
 # (17.45, 15.15) SCL, south of USB D-'s y14.55 run. B.Cu: SCL east along
-# y15.15 to x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL) and 18.6
-# (SDA) between the C21.2 and C22.2 vias, east under J4's pads to x42.8/43.2
-# (east of the via field), north to y8.0/7.6 (0.6mm clear of the slot), west
-# under J4.MP to x35.3/35.7, then north to R10/R11, where they cross the
-# north bridge on F.Cu with +3V3 and GND. This path passes DRC with the EPD
-# lane, the +3V3 trunk and the PREVGH path below in place. Near U1 the lane
-# cannot be crossed: SW2's metal body (y up to 5.5) bars vias north of the
-# lane at x14..19.2, and BOOT and GPIO8 fill the gap between U1.51 and C4.
-# Keep the path free of other vias; a trial of both escape vias and the two
-# B.Cu runs to x28.8/28.4 passed DRC beside the USB pair.
+# y15.15 to x28.8, SDA along y15.95 to x28.4, 45 degrees down to y18.2 (SCL)
+# and y18.6 (SDA) between the C21.2 and C22.2 vias, east under J4's pads to
+# x42.8/43.2 (east of the via field), north to y8.0/7.6 (0.5mm clear of the
+# slot), west under J4.MP to x36.85/37.25 and north under R14 and C18.2 to
+# vias at (37.3, 1.75) SCL and (38.0, 2.2) SDA. On F.Cu each via feeds its
+# pull-up by a stub west (SCL along y1.75 to R11.2, SDA along y2.55 between
+# the pull-ups and C18 to R10.2) and crosses the north bridge beside +3V3.
+# Near U1 the lane cannot be crossed: SW2's metal body (y up to 5.5) bars
+# vias north of the lane at x14..19.2, and BOOT and GPIO8 fill the gap
+# between U1.51 and C4. GND returns: the C18.2 and R14.2 vias beside the
+# north run, the bridge via at (40.65, 1.6), the J4.17 stitch at x44.2.
+#
+# Sensor island. +3V3 reaches R10.1/R11.1 along y0.73 from C28.1 (0.3mm,
+# under D5 at y2.15), crosses the bridge at y0.6 into U5.1 and U5.10/C12.1,
+# and loops round C12 and C13 (x44.3, y5.55) to C13.1, U5.6 and U5.5, the
+# only F.Cu way past the GND pads on U5's east side. SCL enters U5.2 from the
+# north, SDA runs down x40.05 beside the slot into U5.4. U5.3 takes the
+# bridge via directly; U5.8/U5.9/C12.2/C13.2, enclosed by the +3V3 loop,
+# reach it through a via at (43.5, 4.45) and a B.Cu hop under U5.
 #
 # PREVGH/PREVGL. Both must cross the EPD lanes and the I2C path on F.Cu, and
 # the only F.Cu column for that is x32..34.25 between D4/C5/D7 and the
@@ -328,9 +337,9 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # corners (0.2mm clear of each) to a via at (15.24, 9.36) under the module.
 # C15.2's via at (26.9, 3.9) is the one spot north-east of the EPD lanes
 # between C28 and D5; C14.2's at (25.75, 10.95) leaves the pad's west side
-# to R8 and the LED_STATUS via. C18.2 has no via yet (its one spot is
-# beside the north bridge). C20.2 has no spot of its own (the EPD diagonal
-# runs under it) and shares C19.2's via, 0.8mm away. On the sensor island only the via at
+# to R8 and the LED_STATUS via. C18.2 and R14.2 keep separate vias east of the I2C
+# north run. C20.2 has no spot of its own (the EPD diagonal runs under it)
+# and shares C19.2's via, 0.8mm away. On the sensor island only the via at
 # (40.65, 1.6) meets a plane (the In1.Cu bridge strip); the via at
 # (43.5, 4.45) joins F.Cu to the B.Cu hop.
 TRACKS = [
@@ -396,7 +405,8 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(34.75, 11.6), (34.75, 10.25)]),  # C19.2
     ('GND', 'F.Cu', 0.3, [(34.75, 13.85), (34.75, 11.6)]),  # C20.2 -> C19.2
     ('GND', 'F.Cu', 0.3, [(36.86, 9.45), (37.75, 9.45)]),  # R13.2
-    ('GND', 'F.Cu', 0.3, [(36.3, 5.6875), (37.6, 5.69)]),  # R14.2
+    ('GND', 'F.Cu', 0.3, [(36.3, 5.6875), (37.9, 5.6875)]),  # R14.2
+    ('GND', 'F.Cu', 0.3, [(37.25, 3.7), (37.25, 4.32), (37.95, 5.02)]),  # C18.2
     ('GND', 'F.Cu', 0.3, [(26.65, 4.82), (26.65, 4.15), (26.9, 3.9)]),  # C15.2
     ('GND', 'F.Cu', 0.3, [(22.4, 9.9875), (22.4, 10.1), (21.3, 11.2)]),  # D3.1 -> U2.2's via
     ('GND', 'F.Cu', 0.15, [(16.3, 8.2), (16.3, 8.3), (15.24, 9.36)]),  # U1.51, between pins 24 and 25
@@ -466,7 +476,8 @@ STITCH = [
     (21.98, 20.2),
     (34.75, 10.25),
     (37.75, 9.45),
-    (37.6, 5.69),
+    (37.9, 5.6875),
+    (37.95, 5.02),
     (26.9, 3.9),
     (15.24, 9.36),
     (29.55, 1.2),
