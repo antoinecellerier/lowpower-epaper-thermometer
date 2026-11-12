@@ -37,8 +37,9 @@ Two things the DRU does not tell you:
   `clearance + via_dia/2 + w/2` from a track centre, and `drill/2 + 0.4` from
   any other hole. Derive from the current DRU values rather than reusing a
   number from a previous session.
-- **Via-in-pad is fine for JLC** and has solved several otherwise-impossible
-  escapes.
+- **Via-in-pad is rev A only** (POFV). Rev B allows a via in no pad but U1's
+  GND centre pad; `verify/via_rules.py` checks that, the mask dam, the
+  metal-body and the crystal rules.
 
 `make hand` copies the `.kicad_dru` into the GUI working copy. Without it the
 GUI and any `kicad-cli pcb drc` run from that directory silently drop every
@@ -80,7 +81,8 @@ These are why a clearance check reads wrong, in both directions.
   (`straighten.py` does). **When DRC results look impossible,
   `rm -rf generator/__pycache__` and re-render before believing them.**
 
-Also: the DRC JSON written under `out/` goes stale. Regenerate before reading it.
+Also: `verify/drc_summary.py` only digests `out/drc.json`. Run `make drc` after
+every `make pcb`, before the gate; `make drc` exits 1 while nets are unrouted.
 
 ## Scripting the board (pcbnew, KiCad 10)
 

@@ -85,7 +85,8 @@ Path-scoped, loaded when their files are touched — read before editing:
 `.claude/rules/docs-style.md` (logbooks: entry shape, prose, numbers).
 The custom PCB has its own `hardware/thermometer-c6/CLAUDE.md`: `.kicad_sch`,
 `.kicad_pcb` and `.kicad_dru` are all generated — never hand-edit them; `make
-check` gates everything. Current phase there: `BRINGUP.md` Phase 3 (rev A in hand).
+check` gates everything. Current phase there: `BRINGUP.md` Phase 3 (rev A in
+hand); rev B is in layout (`REV-B.md`).
 
 ## Code conventions
 
@@ -105,7 +106,8 @@ check` gates everything. Current phase there: `BRINGUP.md` Phase 3 (rev A in han
 ## Commit style
 
 Imperative present tense, no conventional-commit prefixes — e.g. "Migrate C6 to
-pure framework=espidf on stock platform, drop fork".
+pure framework=espidf on stock platform, drop fork". No `Claude-Session:`
+trailer: `git-hooks/commit-msg` rejects it (copy into `.git/hooks/` per clone).
 
 ## IMPORTANT: Revert debug changes before committing
 
