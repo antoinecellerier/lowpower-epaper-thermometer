@@ -176,7 +176,7 @@
     )
   )
   (symbol "Si1308EDL"
-    (pin_names (offset 1.016))
+    (pin_names (offset 1.016) hide)
     (exclude_from_sim no)
     (in_bom yes)
     (on_board yes)
