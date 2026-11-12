@@ -292,9 +292,11 @@ PLACE = {
 # between the VSYS join (south edge y13.75) and the I2C escape vias. The
 # C1.1-D2.1 link closes F.Cu between C1 and D2, so the pair turns south at
 # x22.15/21.75, steps east to x22.55/22.15 past C11 and the C11.2 via
-# (21.6, 18.55) and runs east under D2: D+ along y17.7 to a via between D2's
-# pads, D- along y18.35 (with a length bump) to U3.6. D+ hops VBUS on B.Cu
-# to a via at (29.05, 18.35) above U3.4.
+# (21.6, 18.55) and runs east south of D2's pads on F.Cu: D+ along y17.7
+# and down into U3.4, D- along y18.35 into U3.6 (D- is 1.8mm shorter). VBUS
+# stays out of the pair's way: D2.2 feeds C5.1 and D7.1 east of U3, and U3.5
+# takes it from the (30.05, 20.35) via through the east half of the gap
+# between U3's pad rows; U3.2's GND link holds the west half.
 # Q2's gate and +3V3 both cross the EPD lanes on F.Cu, and Q2.1 sits behind
 # Q2.2 (+3V3) and Q2.3 (EPD_VCC), whose corners leave 0.53mm. The gate climbs
 # x22.65 between R24 and R12 to a via at (22.8, 1.75) and hops on B.Cu to a
@@ -385,7 +387,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(28.67, 24.965), (27.6, 24.965), (27.6, 25.71)]),  # J3.A1/B12 -> shell
     ('GND', 'F.Cu', 0.3, [(35.17, 24.965), (36.24, 24.965), (36.24, 25.71)]),  # J3.A12/B1 -> shell
     ('GND', 'F.Cu', 0.3, [(31.1, 22.1), (31.1, 20.95)]),  # D7.2
-    ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 20.8), (26.2, 20.8)]),  # U3.2, between U3's rows
+    ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 21.35), (27.55, 20.8), (26.2, 20.8)]),  # U3.2, west between U3's rows
     ('GND', 'F.Cu', 0.3, [(33.2, 21.94), (32.25, 21.94)]),  # R2.2
     ('GND', 'F.Cu', 0.3, [(34.75, 22.05), (34.75, 22.75), (35.5, 23.5)]),  # C23.2
     ('GND', 'F.Cu', 0.3, [(34.75, 19.65), (34.75, 20.2), (33.65, 20.2)]),  # C22.2
