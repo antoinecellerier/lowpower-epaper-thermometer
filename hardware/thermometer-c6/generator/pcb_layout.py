@@ -237,10 +237,15 @@ PLACE = {
 # lane at x14..19.2, and the gap between U1.51 and C4 holds one via. Keep
 # the path free of other vias.
 #
-# EPD_PREVGH plan. D4.1 to J4.21 on F.Cu: south from D4.1 at x32.85 (HV
-# clearance to the C5.2 via and to the C21.2 and C22.2 vias), east along
-# y20.85 through the C22/C23 gap and into J4.21; it passes DRC. R2.2 and
-# C23.2 keep their vias off that gap.
+# PREVGH/PREVGL. Both must cross the EPD lanes and the I2C path on F.Cu, and
+# the only F.Cu column for that is x32..34.25 between D4/C5/D7 and the
+# capacitor column: PREVGH at x32.15-32.25, PREVGL (down from D6 over a B.Cu
+# hop under Q3) at x32.875-33.1. They drop south of the I2C path at (32.25,
+# 20.7) and (33.1, 19.35) and run east on B.Cu to vias east of J4's pads:
+# J4.21 and J4.23 cannot be entered from the west (C22.1 and C23.1 leave a
+# 0.7mm corridor, no room for a jog), and J4.20's link to C23.1 holds that
+# corridor. PREVGL takes the north B.Cu lane and loops round the J4.21 via
+# so the two lanes never cross. The C5.2 and C22.2 vias sit off the column.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -314,11 +319,11 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 20.8), (26.2, 20.8)]),  # U3.2, between U3's rows
     ('GND', 'F.Cu', 0.3, [(33.2, 21.94), (32.25, 21.94)]),  # R2.2
     ('GND', 'F.Cu', 0.3, [(34.75, 22.05), (34.75, 22.75), (35.5, 23.5)]),  # C23.2
-    ('GND', 'F.Cu', 0.3, [(34.75, 19.65), (33.65, 19.65)]),  # C22.2
+    ('GND', 'F.Cu', 0.3, [(34.75, 19.65), (34.75, 20.2), (33.65, 20.2)]),  # C22.2
     ('GND', 'F.Cu', 0.3, [(34.75, 17.6), (33.65, 17.6)]),  # C21.2
     ('GND', 'F.Cu', 0.3, [(42.5, 25.75), (43.6, 25.75)]),  # C24.2
     ('GND', 'F.Cu', 0.3, [(38.45, 27.4), (38.45, 28.55)]),  # C25.2
-    ('GND', 'F.Cu', 0.3, [(30.85, 15.7), (32.2, 15.7)]),  # C5.2
+    ('GND', 'F.Cu', 0.3, [(30.85, 15.7), (30.85, 14.95), (31.2, 14.6)]),  # C5.2
     ('GND', 'F.Cu', 0.3, [(28.3, 13.35), (27.2, 13.35)]),  # C17.2
     ('GND', 'F.Cu', 0.3, [(24.475, 13.7), (25.525, 13.7)]),  # C1.2
     ('GND', 'F.Cu', 0.3, [(24.15, 11.8), (25.3, 11.8)]),  # C2.2
@@ -378,11 +383,11 @@ STITCH = [
     (26.2, 20.8),
     (32.25, 21.94),
     (35.5, 23.5),
-    (33.65, 19.65),
+    (33.65, 20.2),
     (33.65, 17.6),
     (43.6, 25.75),
     (38.45, 28.55),
-    (32.2, 15.7),
+    (31.2, 14.6),
     (27.2, 13.35),
     (25.525, 13.7),
     (25.3, 11.8),
