@@ -286,9 +286,13 @@ PLACE = {
 # through R7.1 to a y0.95 line along the north edge that drops into Q2.2
 # (which feeds R12.1 below it) and ends on C28.1, the hand-over point for
 # the sensor island's +3V3.
-# Left open: LED_STATUS (U1.20 -> R8.1) and EPD_PWR_EN (U1.19 -> R24.2).
-# Pins 19/20 face a pocket closed on F.Cu by GPIO8, U2.1 and USB D+; both
-# nets cross under U2 on B.Cu to vias beside R24 and R8.
+# LED_STATUS and EPD_PWR_EN. Pins 19/20 face a pocket closed on F.Cu by
+# GPIO8, U2.1 and USB D+, so both drop to B.Cu at (17.45, 11.65) and (17.45,
+# 12.65) and run east under U2 between the +3V3 trunk (y10.06) and VSYS
+# (y13.5). EPD_PWR_EN surfaces at (21.2, 8.75) and climbs F.Cu to R24.2;
+# R24.1 joins the gate column at y5.49. LED_STATUS passes north of that via
+# along y7.6, 0.45mm south of the MOSI lane, and surfaces at (23.7, 10.1)
+# under R8.1. D3's cathode shares U2.2's via.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -312,12 +316,15 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # BOOT/GPIO8: C4.2 links to C3.2 and C3.2 to SW2.2's east pad, whose via
 # serves all three. U2.2 leaves through the gap between U2's pad rows to a
 # via east of the LDO at (21.3, 11.2).
-# GND pads with no via yet: D3.1, C15.2, U1.51 (boxed in by pins 24/25,
-# MOSI's escape and the via row), C18.2 (its one spot is beside the north
-# bridge) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which reach the
-# board only across the north bridge. C14.2's via at (25.75, 10.95) leaves
-# the pad's west side to R8. C20.2 has no spot of its own (the EPD diagonal
-# runs under it) and shares C19.2's via, 0.8mm away.
+# D3.1 links 1.6mm south-west to that via. U1.51 sits behind pins 24/25,
+# MOSI's escape and the via row: a 0.15mm link passes between the two pin
+# corners (0.2mm clear of each) to a via at (15.24, 9.36) under the module.
+# C15.2's via at (26.9, 3.9) is the one spot north-east of the EPD lanes
+# between C28 and D5; C14.2's at (25.75, 10.95) leaves the pad's west side
+# to R8 and the LED_STATUS via. No via yet: C18.2 (its one spot is beside
+# the north bridge) and the island pads U5.3/U5.8/U5.9/C12.2/C13.2, which
+# reach the board only across the north bridge. C20.2 has no spot of its own
+# (the EPD diagonal runs under it) and shares C19.2's via, 0.8mm away.
 TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),  # U1.36
     ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.35, 10.15), (7.75, 9.75)]),  # U1.37
@@ -382,6 +389,9 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(34.75, 13.85), (34.75, 11.6)]),  # C20.2 -> C19.2
     ('GND', 'F.Cu', 0.3, [(36.86, 9.45), (37.75, 9.45)]),  # R13.2
     ('GND', 'F.Cu', 0.3, [(36.3, 5.6875), (37.6, 5.69)]),  # R14.2
+    ('GND', 'F.Cu', 0.3, [(26.65, 4.82), (26.65, 4.15), (26.9, 3.9)]),  # C15.2
+    ('GND', 'F.Cu', 0.3, [(22.4, 9.9875), (22.4, 10.1), (21.3, 11.2)]),  # D3.1 -> U2.2's via
+    ('GND', 'F.Cu', 0.15, [(16.3, 8.2), (16.3, 8.3), (15.24, 9.36)]),  # U1.51, between pins 24 and 25
     ('GND', 'F.Cu', 0.3, [(28.35, 1.2), (29.55, 1.2)]),  # D5.1
     ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.3, 13.75), (39.7, 13.35), (39.7, 12.95)]),  # J4.8
     ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (44.2, 18.25)]),  # J4.17
@@ -446,6 +456,8 @@ STITCH = [
     (34.75, 10.25),
     (37.75, 9.45),
     (37.6, 5.69),
+    (26.9, 3.9),
+    (15.24, 9.36),
     (29.55, 1.2),
     (39.7, 12.95),
     (44.2, 18.25),
