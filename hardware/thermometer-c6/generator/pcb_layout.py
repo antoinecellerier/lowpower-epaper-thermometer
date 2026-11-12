@@ -714,3 +714,33 @@ if not _os.environ.get("PCB_NO_ROUTES"):
         HAND_ROUTED = getattr(_routes, "HAND_ROUTED", False)
     except ImportError:
         pass
+
+# ---------------------------------------------------------------------------
+# Two-layer variant copper (PCB_LAYERS=2 only; the 4-layer board never sees
+# it). Without In1/In2 the B.Cu pour is the only plane, and the B.Cu signal
+# copper cuts it into a main pour plus two enclosed islands: one under U1's
+# centre pads, one inside the EPD lane bus west of the panel capacitors.
+# F.Cu GND ties join each island to the main pour, and a B.Cu track replaces
+# the In1.Cu BRIDGE_GND strip as the sensor island's GND across the north
+# bridge.
+TRACKS_2L = [
+    # sensor island: 1.3mm across the bridge (0.35mm to the top edge and to
+    # the slot's north end), from the main pour west of the slot, under the
+    # three F.Cu tracks, over the bridge via onto the B.Cu hop, ending on the
+    # hop at BRIDGE_GND's corner so no joint pairs two widths
+    ('GND', 'B.Cu', 1.3, [(38.3, 1.0), (40.05, 1.0), (40.95, 1.9)]),
+    # U1 centre-pad island: from the x7.75 and U1.14 stub vias
+    ('GND', 'F.Cu', 0.25, [(7.75, 12.95), (8.6, 12.95), (9.375, 12.175)]),
+    ('GND', 'F.Cu', 0.25, [(15.2, 17.35), (14.55, 17.35), (13.325, 16.125)]),
+    # EPD-bus island: C21.2 to C22.2, whose vias sit on either side, and on
+    # to C23.2 so C22's via is not the island's only way out
+    ('GND', 'F.Cu', 0.5, [(34.75, 17.6), (34.75, 19.65)]),
+    ('GND', 'F.Cu', 0.5, [(34.75, 19.65), (34.75, 22.05)]),
+]
+# GND vias that only reach the inner planes: on two layers each touches one
+# layer and DRC flags it dangling
+STITCH_DROP_2L = [(6.0, 6.6), (11.35, 6.9), (23.4, 26.6), (41.45, 17.25),
+                  (42.05, 14.3), (44.2, 15.5)]
+if LAYERS == 2:
+    TRACKS = TRACKS + TRACKS_2L
+    STITCH = [s for s in STITCH if tuple(s[:2]) not in STITCH_DROP_2L]
