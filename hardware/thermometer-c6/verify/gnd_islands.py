@@ -161,7 +161,8 @@ def copper_index(b, gnd):
     for z in b.Zones():
         if not z.GetIsRuleArea() and z.GetNetCode() == gnd:
             for l in z.GetLayerSet().Seq():
-                add(z.GetFilledPolysList(l), l)
+                if l in shp:  # outer layers only; inner planes have no say
+                    add(z.GetFilledPolysList(l), l)
     return shp, holes
 
 
