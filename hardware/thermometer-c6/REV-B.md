@@ -182,6 +182,44 @@ board 5 can take U6. Two vias and a trace run under the U6 land
 a BMP585 (C18184976). Rev B deletes the U6 site, so this A/B is a rev A
 exercise only.
 
+### Thermal model of the sensor bridge, 2026-11-12
+
+The model puts the routed rev B sensor at +6.4 K on USB with the pack
+charging, against the +6.5 K it is calibrated to on rev A. Every figure in this
+section is a model estimate.
+
+Conditions: `verify/thermal.py`, a 2D steady-state sheet model with one film
+coefficient. The fit is h = 8.14 W/m²K per face, from the board 2 reading of
+2026-08-11 taken as a steady-state rise. Sources are estimates: U4 130 mW, U1
+53 mW, U2 22 mW, R4 9 mW, D1 5 mW, D2 5 mW. Charge current, pack voltage and
+time on USB were not recorded for that reading.
+
+| Rev B case | U5 rise, K |
+|---|---|
+| No copper across the bridge (not functional) | 5.5 |
+| Planes cut, four 0.2 mm tracks | 6.3 |
+| In1 GND strip under three 0.2 mm F.Cu tracks, as routed at `3daba41` | **6.4** |
+| In1 continuous onto the island, three tracks | 6.6 |
+| Four layers solid across, island poured | 6.9 |
+| Slot filled with bare FR4, four tracks | 6.8 |
+| As routed, charger off (U4 = 0), before bridge copper | 2.5 |
+
+The functional bridge options span 0.6 K, so the bridge was chosen for its I2C
+return path. The slot is worth about 0.5 K. The four copper layers make the
+board nearly isothermal, so U5 follows the board mean.
+
+Warm-up, laminate and copper heat capacity only: the board mean reaches 50% of
+its rise at 129 s and U5 at about 180 s. On rev A the model gives 132 s and
+156 s. Parts, battery and panel add heat capacity, so these times are lower
+bounds.
+
+Open:
+- Rev A rise against time since plug-in, to equilibrium, with charge current.
+  The model has rev A at 3.7 K after 180 s, so a reading taken early
+  understates the steady-state rise and the fitted h.
+- Rev B measured rise at first article.
+- Enclosure, panel and battery are not modelled.
+
 ### GND reference under the USB path
 
 Opposite-layer pour coverage is 16.8% / 0.0% / 2.4% / 0.0% across the four USB
