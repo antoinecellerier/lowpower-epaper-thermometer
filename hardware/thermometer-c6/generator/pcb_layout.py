@@ -687,7 +687,7 @@ SILK = [
     # range as one phrase. Stored justify is verbatim (SetMirrored does not
     # flip it), so "R"/top reads left-aligned from x7.5 on the back.
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
-     "CHARGE INDOORS 0-45°C", 7.5, 9.0, 0.8, 0, "B.SilkS", "R", "T"),
+     "CHARGE INDOORS 0-45°C", 7.5, 11.0, 0.8, 0, "B.SilkS", "R", "T"),
     ("3.7V LiPo", 19.0, 22.0, 0.8, 0, "B.SilkS"),   # behind J1
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
