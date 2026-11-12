@@ -22,6 +22,9 @@ guarantee regardless of how pcb.py generated it:
     either screw-head circle (the footprint's dia 4.4 Cmts.User marker).
  8. Required silkscreen strings exist (only once SILK is authored).
  9. J4 and J3 orientation/datum guards; four copper layers.
+11. No courtyard in the antenna strip or a mounting hole's screw-head circle.
+12. J1's "+" / "-" silk marks sit at the pads the netlist makes positive
+    (feeds Q6's drain) and negative (GND).
 
 --report additionally prints the per-net ratsnest MST total (placement
 metric) without failing.
@@ -571,6 +574,36 @@ def main():
                                 int(round((hy + ORIGIN[1]) * 1e6)))
             if crt.Collide(c, int(round(hr * 1e6))):
                 fail(f"{ref} courtyard enters {href}'s screw-head circle")
+
+    # 12. battery polarity silk. J1's positive pad is the one whose net feeds
+    #     the reverse-battery P-FET's drain (Q6.3), with Q6's source on VBAT
+    #     and its gate on GND; the negative pad is J1's GND pad. The "+" and
+    #     "-" F.SilkS marks must each sit nearer their own pad than the other.
+    j1 = board.FindFootprintByReference("J1")
+    marks = {t.GetText(): rel(t.GetPosition()) for t in board.Drawings()
+             if isinstance(t, pcbnew.PCB_TEXT) and t.GetLayer() == pcbnew.F_SilkS
+             and t.GetText() in ("+", "-")}
+    if j1 is None or set(marks) != {"+", "-"}:
+        fail("J1 polarity silk: need J1 and exactly one '+' and one '-' F.SilkS mark")
+    else:
+        net_of = {rp: n for n, pins in exported.items() for rp in pins}
+        q6 = {p: net_of.get(("Q6", p)) for p in ("1", "2", "3")}
+        jp = {str(p.GetNumber()): p for p in j1.Pads() if str(p.GetNumber()) in ("1", "2")}
+        pos = [n for n, p in jp.items() if p.GetNetname() == q6["3"]]
+        neg = [n for n, p in jp.items() if p.GetNetname() == "GND"]
+        if q6["1"] != "GND" or q6["2"] != "VBAT" or len(pos) != 1 or len(neg) != 1:
+            fail(f"J1 polarity: cannot derive +/- (Q6 G/S/D nets {q6['1']}/"
+                 f"{q6['2']}/{q6['3']}, J1 pads {[(n, p.GetNetname()) for n, p in jp.items()]})")
+        else:
+            for sign, own, other in (("+", pos[0], neg[0]), ("-", neg[0], pos[0])):
+                mx, my = marks[sign]
+
+                def dist(n):
+                    px, py = rel(jp[n].GetPosition())
+                    return ((px - mx) ** 2 + (py - my) ** 2) ** 0.5
+                if not dist(own) < dist(other):
+                    fail(f"J1 '{sign}' silk at ({mx:.2f},{my:.2f}) is nearer "
+                         f"J1.{other} than J1.{own}")
 
     if report:
         pts = {}

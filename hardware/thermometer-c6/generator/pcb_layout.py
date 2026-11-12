@@ -359,11 +359,18 @@ MODELS_3D = {
 # min_text_height/min_text_thickness) and sits on exposed silk beside its part.
 SILK = [
     # === TOP (F.SilkS) -- beside the part each label names ===
-    ("RST", 8.7, 6.35, 0.8, 0),         # S of SW1
-    ("BOOT", 16.6, 6.35, 0.8, 0),       # S of SW2
+    # SW1 is RST (net EN), SW2 is BOOT (net BOOT, GPIO9). Each name sits on
+    # its button's outer side, the only free silk beside them; the one line
+    # between the buttons and U1 is the key sequences: tap RST to restart,
+    # hold BOOT while tapping RST for download mode.
+    ("RST", 4.75, 5.22, 0.8, 0, "F.SilkS", "R"),     # W of SW1, under H1
+    ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
+    ("RST:restart BOOT+RST:flash", 9.4, 6.475, 0.8, 0),  # S of both
     ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
     ("STATUS", 22.0, 16.4, 0.8, 90),    # E of D3 (status LED)
-    # battery connector J1: BAT + polarity over its pads (J1.1 + at x18)
+    # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
+    # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
+    # is GND. check_pcb.py check 12 re-derives this from the board's nets.
     ("BAT", 15.6, 21.55, 0.8, 0),
     ("+", 18.0, 21.65, 0.9, 0),
     ("-", 20.0, 21.65, 0.9, 0),
