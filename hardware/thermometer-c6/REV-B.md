@@ -239,13 +239,21 @@ source named; none is measured.
 | 32k crystal traces | no vias on the clock traces; load capacitors on the two sides of the crystal; no signal trace under it | Hardware Design Guidelines, "Crystal" |
 | 32k crystal ESR | 70kΩ maximum | datasheet v1.5, figure 9-1 |
 
-Consequences. Tented vias are the via covering, and a dog-bone via needs
-0.13mm of mask between its annulus and the pad opening. JLC already grew rev
-A's panel to 70×71mm (`ORDERING.md` §8), so a smaller board changes neither
-the panel JLC builds nor its price. The no-via rule on the clock traces puts Y1
-on U1's layer beside pins 12 and 13; rev A has a via in each crystal pad. The
-guidelines' figure marking the recommended module positions was not readable
-as text and still has to be looked at.
+Consequences. Tented vias are the via covering, and a dog-bone via needs 0.13mm
+of mask between its annulus and the pad opening. JLC already grew rev A's panel
+to 70×71mm (`ORDERING.md` §8), so a smaller board changes neither the panel JLC
+builds nor its price. The no-via rule on the clock traces puts Y1 on U1's layer
+beside pins 12 and 13; rev A has a via in each crystal pad. The guidelines'
+placement figure ticks two of five positions. Both put the module at a board
+corner with the antenna overhanging the edge and the feed point on the corner
+side. Mid-edge positions and the corner with the feed point inboard are not
+ticked. The keep-out figure gives the antenna strip as 6.00mm deep. It allows
+the board edge at most 2mm beyond the feed-point side and at most 1mm beyond the
+antenna tip, and it wants at least 15mm clear of board on the far side of the
+antenna. Rev A's module sits mid-edge on the west side with the antenna over the
+board. Figures read 2026-11-12 from
+`_images/esp32c6-module-place-on-base-board-right.png` and
+`_images/esp32c6-module-clearance.png` on the guidelines page.
 
 ## Bare-PCB quotes, 2026-11-12
 
