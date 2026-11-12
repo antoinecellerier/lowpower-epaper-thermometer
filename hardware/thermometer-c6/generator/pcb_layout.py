@@ -10,7 +10,8 @@ TRACKS: [(net, layer, width_mm, [nodes...])]   node = "REF.PAD" | (x, y);
         (diagonal leg first). net is the circuit.py name ("~" names allowed —
         pcb.py resolves them to the exported KiCad net); every REF.PAD node
         must belong to that net (build error otherwise).
-VIAS:   [(net, x, y)]                          through via, DEFAULT_VIA sizes
+VIAS:   [(net, x, y) | (net, x, y, dia, drill)] through via, DEFAULT_VIA
+                                               size or per-via override
 STITCH: [(x, y) | (x, y, dia, drill)]          GND stitching vias (STITCH_VIA
                                                size, or per-via override)
 COPPER_ZONES: [(net, layer, [(x, y) corners])] filled polygons, lowest priority

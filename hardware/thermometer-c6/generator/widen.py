@@ -179,8 +179,8 @@ def write(tracks, vias):
         body = ", ".join(f"({x}, {y})" for x, y in pts)
         lines.append(f"    ({net!r}, {layer!r}, {width}, [{body}]),")
     lines.append("]\n\nVIAS = [")
-    for net, x, y in vias:
-        lines.append(f"    ({net!r}, {x}, {y}),")
+    for v in vias:
+        lines.append(f"    {v!r},")
     lines.append("]")
     tmp = ROUTES + ".tmp"
     open(tmp, "w").write("\n".join(lines) + "\n")

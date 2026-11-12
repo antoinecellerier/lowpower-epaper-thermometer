@@ -53,7 +53,7 @@ def source_lines_of(net):
 def entry_keys(entry, kind):
     """Connectivity keys of one authored entry: exact points + pad refs."""
     if kind == "via":
-        _, x, y = entry
+        _, x, y = entry[:3]
         return {(round(x, 3), round(y, 3))}
     keys = set()
     for p in entry[3]:

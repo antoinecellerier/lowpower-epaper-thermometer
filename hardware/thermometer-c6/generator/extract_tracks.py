@@ -24,6 +24,12 @@ ever reaching a clean round-trip. In per-net mode net names are the exported
 KiCad names (rename anonymous nets to their circuit.py "~" names by hand);
 --all renames them automatically via pcb.py's netlist alias map (needs
 out/netlist.net, i.e. run `make netlist` first).
+
+Tracks on all four copper layers (F.Cu, In1.Cu, In2.Cu, B.Cu) are harvested.
+Vias must be through vias: pcb.py renders through vias only, so a blind,
+buried or micro via is refused rather than flattened. A via at
+DEFAULT_VIA size comes out as (net, x, y); any other size carries its own
+(net, x, y, dia, drill), which pcb.py renders as given.
 """
 import os
 import sys
@@ -42,9 +48,9 @@ OX, OY = pl.BOARD["origin"]
 
 HAND_HEADER = '''\
 """Hand-routed copper, harvested wholesale from the KiCad GUI working copy.
-Regenerate ONLY with `extract_tracks.py BOARD --all > pcb_routes.py` after a
-GUI editing pass (HAND-ROUTING.md). `make route` refuses to overwrite this
-file while HAND_ROUTED is set (FORCE_REROUTE=1 overrides and DESTROYS it)."""
+Regenerate ONLY with `extract_tracks.py BOARD --all -o generator/pcb_routes.py`
+after a GUI editing pass (HAND-ROUTING.md). `make route` refuses to overwrite
+this file while HAND_ROUTED is set (FORCE_REROUTE=1 overrides and DESTROYS it)."""
 
 HAND_ROUTED = True
 '''
@@ -59,7 +65,9 @@ def main():
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     board = pcbnew.LoadBoard(sys.argv[1])
-    layer_name = {pcbnew.F_Cu: "F.Cu", pcbnew.B_Cu: "B.Cu"}
+    layer_name = {pcbnew.F_Cu: "F.Cu", pcbnew.In1_Cu: "In1.Cu",
+                  pcbnew.In2_Cu: "In2.Cu", pcbnew.B_Cu: "B.Cu"}
+    dflt = (round(pl.DEFAULT_VIA["diameter"], 3), round(pl.DEFAULT_VIA["drill"], 3))
 
     # --all: every net with copper except GND (the M6 pour owns GND), printed
     # as a complete pcb_routes.py module; anonymous nets are renamed from
@@ -87,11 +95,20 @@ def main():
         net = rename.get(net, net)
         if t.GetClass() == "PCB_VIA":
             p = t.GetPosition()
-            vias.append((net, _mm(p.x, OX), _mm(p.y, OY)))
+            x, y = _mm(p.x, OX), _mm(p.y, OY)
+            if t.GetViaType() != pcbnew.VIATYPE_THROUGH:
+                raise SystemExit(f"extract_tracks: {net} via at ({x}, {y}) is "
+                                 f"not a through via; make it one in the GUI")
+            size = (round(t.GetWidth(pcbnew.F_Cu) / 1e6, 3),
+                    round(t.GetDrillValue() / 1e6, 3))
+            vias.append((net, x, y) + (() if size == dflt else size))
         else:
             s, e = t.GetStart(), t.GetEnd()
-            key = (net, layer_name.get(t.GetLayer(), "?"),
-                   round(t.GetWidth() / 1e6, 3))
+            layer = layer_name.get(t.GetLayer())
+            if layer is None:
+                raise SystemExit(f"extract_tracks: {net} track on unexpected "
+                                 f"layer {t.GetLayerName()}")
+            key = (net, layer, round(t.GetWidth() / 1e6, 3))
             tracks[key].append(((_mm(s.x, OX), _mm(s.y, OY)),
                                 (_mm(e.x, OX), _mm(e.y, OY))))
 
@@ -124,12 +141,12 @@ def main():
             print(f"    ({net!r}, {layer!r}, {width}, [{pts}]),")
     if wholesale:
         print("]\n\nVIAS = [")
-        for net, x, y in sorted(vias):
-            print(f"    ({net!r}, {x}, {y}),")
+        for v in sorted(vias):
+            print(f"    {v!r},")
         print("]")
     else:
-        for net, x, y in vias:
-            print(f"    ({net!r}, {x}, {y}),  # via")
+        for v in vias:
+            print(f"    {v!r},  # via")
 
 
 if __name__ == "__main__":

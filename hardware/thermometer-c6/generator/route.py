@@ -265,7 +265,7 @@ def authored_copper(pads):
         for i in range(len(path) - 1):
             segs.append((net, layer, width / 2,
                          path[i][0], path[i][1], path[i + 1][0], path[i + 1][1]))
-    vias = [(net, x, y) for net, x, y in pl.VIAS]
+    vias = [tuple(v[:3]) for v in pl.VIAS]
     return segs, vias
 
 

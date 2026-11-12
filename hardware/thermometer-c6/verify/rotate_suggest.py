@@ -120,7 +120,7 @@ def skeleton(padctr):
             xy = padctr.get(n) if isinstance(n, str) else n
             if xy is not None:
                 sk.setdefault(net, []).append((xy[0], xy[1]))
-    for net, x, y in pl.VIAS:
+    for net, x, y, *_ in pl.VIAS:
         sk.setdefault(net, []).append((x, y))
     for xy in pl.STITCH:                       # STITCH are GND vias
         sk.setdefault("GND", []).append((xy[0], xy[1]))

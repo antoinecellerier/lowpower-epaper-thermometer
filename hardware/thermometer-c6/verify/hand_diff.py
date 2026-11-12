@@ -10,12 +10,14 @@ is not yet mirrored, per category:
 
   A. placement       PLACE vs board footprint pos/rot/side
   B. existence       PLACE keys vs board refs (both directions)
-  C. copper graphics free PCB_SHAPE / PCB_TEXT on F.Cu/B.Cu (extract only reads
-                     GetTracks(), so a graphic "trace" is silently dropped)
+  C. copper graphics free PCB_SHAPE / PCB_TEXT on any copper layer (extract only
+                     reads GetTracks(), so a graphic "trace" is silently dropped)
   D. GND vias        board GND vias vs STITCH
   E. GND tracks      board GND segments vs pcb_layout.TRACKS polylines
   F. silk            free silk PCB_TEXT vs SILK + REF_POS reference-text drift
-  G. signal copper   board non-GND copper vs pcb_routes.py (extract_tracks sync)
+  G. signal copper   board non-GND copper vs pcb_routes.py (extract_tracks sync),
+                     on all four copper layers, via sizes included; a via that
+                     is not a through via is reported (extract refuses it)
   H. outline         Edge.Cuts bbox vs BOARD origin+size
 
 Usage: python3 verify/hand_diff.py [BOARD] [--apply]
@@ -51,8 +53,8 @@ NETLIST = os.path.join(PROJECT, "out", "netlist.net")
 
 OX, OY = pl.BOARD["origin"]
 FromMM = pcb.FromMM  # rounding, not pcbnew's truncating one (see pcb.py)
-LAYER_NAME = {pcbnew.F_Cu: "F.Cu", pcbnew.B_Cu: "B.Cu"}
-LAYER = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
+LAYER_NAME = {pcbnew.F_Cu: "F.Cu", pcbnew.In1_Cu: "In1.Cu",
+              pcbnew.In2_Cu: "In2.Cu", pcbnew.B_Cu: "B.Cu"}
 SILK_LAYER = {"F.SilkS": pcbnew.F_SilkS, "B.SilkS": pcbnew.B_SilkS}
 
 POS_EPS = 5e-5   # mm: below any real GUI move
@@ -278,7 +280,7 @@ def check_copper_graphics(board, rep):
     for d in board.GetDrawings():
         if not isinstance(d, (pcbnew.PCB_SHAPE, pcbnew.PCB_TEXT)):
             continue
-        if d.GetLayer() not in (pcbnew.F_Cu, pcbnew.B_Cu):
+        if d.GetLayer() not in LAYER_NAME:
             continue
         bb = d.GetBoundingBox()
         r = (bb.GetLeft() / 1e6 - OX, bb.GetTop() / 1e6 - OY,
@@ -301,6 +303,9 @@ def check_stitch(board, rep):
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND":
             x, y = rel_mm(t.GetPosition())
+            if t.GetViaType() != pcbnew.VIATYPE_THROUGH:
+                lines.append(f"GND via at ({fmt3(x)}, {fmt3(y)}) is not a through "
+                             f"via (STITCH renders through vias only)")
             board_via[(round(x, 3), round(y, 3))] = (
                 round(t.GetFrontWidth() / 1e6, 3),
                 round(t.GetDrillValue() / 1e6, 3))
@@ -437,17 +442,26 @@ def check_signal_copper(board, padctr, routes, alias, rep):
             continue
         brd_by_net.setdefault(net, set()).add((layer, w, pts))
 
-    # vias
+    # vias: position and (dia, drill); VIAS entries without a size are
+    # DEFAULT_VIA, as pcb.py renders them
+    dflt = (round(pl.DEFAULT_VIA["diameter"], 3), round(pl.DEFAULT_VIA["drill"], 3))
     auth_via, brd_via = {}, {}
     for entry in getattr(routes, "VIAS", []):
         net = alias.get(entry[0], entry[0])
-        auth_via.setdefault(net, set()).add((round(entry[1], 3), round(entry[2], 3)))
+        size = tuple(round(v, 3) for v in entry[3:5]) if len(entry) > 3 else dflt
+        auth_via.setdefault(net, set()).add(
+            (round(entry[1], 3), round(entry[2], 3)) + size)
+    lines = []
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA" and t.GetNetname() not in ("GND", ""):
             x, y = rel_mm(t.GetPosition())
-            brd_via.setdefault(t.GetNetname(), set()).add((round(x, 3), round(y, 3)))
+            if t.GetViaType() != pcbnew.VIATYPE_THROUGH:
+                lines.append(f"{t.GetNetname()}: via at ({fmt3(x)}, {fmt3(y)}) is "
+                             f"not a through via (extract_tracks refuses it)")
+            brd_via.setdefault(t.GetNetname(), set()).add(
+                (round(x, 3), round(y, 3), round(t.GetWidth(pcbnew.F_Cu) / 1e6, 3),
+                 round(t.GetDrillValue() / 1e6, 3)))
 
-    lines = []
     for net in sorted(set(auth_by_net) | set(brd_by_net) | set(auth_via) | set(brd_via)):
         a, b = auth_by_net.get(net, set()), brd_by_net.get(net, set())
         av, bv = auth_via.get(net, set()), brd_via.get(net, set())
@@ -481,13 +495,16 @@ def check_outline(board, rep):
         if abs(w - ew) > 0.05 or abs(h - eh) > 0.05:
             lines.append(f"outline {w:.3f}x{h:.3f} != BOARD size {ew}x{eh}")
     # The bbox alone cannot see a squared-off corner, so count the rounding
-    # arcs too (check_pcb.py asserts their radius and concentricity).
+    # arcs too (check_pcb.py asserts their radius and concentricity). The
+    # sensor slot's contour adds four arcs of its own.
     arcs = sum(1 for d in board.GetDrawings()
                if d.GetLayer() == pcbnew.Edge_Cuts
                and getattr(d, "GetShape", lambda: None)() == pcbnew.SHAPE_T_ARC)
-    if arcs != 4:
-        lines.append(f"{arcs} Edge.Cuts arcs, want 4 rounded corners "
-                     f"(R{pl.BOARD.get('corner_r')})")
+    want = 8 if getattr(pl, "SLOT", None) else 4
+    if arcs != want:
+        lines.append(f"{arcs} Edge.Cuts arcs, want {want}: 4 rounded corners "
+                     f"(R{pl.BOARD.get('corner_r')})"
+                     + (" + 4 slot arcs" if want == 8 else ""))
     rep.section("H. outline", lines)
 
 

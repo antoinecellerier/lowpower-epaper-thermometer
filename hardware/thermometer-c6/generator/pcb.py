@@ -404,8 +404,12 @@ def add_vias(board, netinfo, alias):
         v.SetNet(netinfo[alias[net]])
         board.Add(v)
 
-    for net, x, y in pl.VIAS:
-        one(net, x, y, pl.DEFAULT_VIA["diameter"], pl.DEFAULT_VIA["drill"])
+    # (net, x, y) renders at DEFAULT_VIA size; (net, x, y, dia, drill) as given
+    for entry in pl.VIAS:
+        net, x, y = entry[:3]
+        dia, drill = entry[3:5] if len(entry) > 3 else (
+            pl.DEFAULT_VIA["diameter"], pl.DEFAULT_VIA["drill"])
+        one(net, x, y, dia, drill)
     # GND stitch vias: 0.5mm/0.3mm (board/JLC minimum) — the 0.6mm default
     # cannot clear neighbouring copper in the dense pockets, leaving many GND
     # groups unroutable; 0.5mm halves the required clearance shadow.
