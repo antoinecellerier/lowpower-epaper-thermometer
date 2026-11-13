@@ -722,7 +722,7 @@ SILK = [
     ("RST", 4.75, 5.22, 0.8, 0, "F.SilkS", "R"),     # W of SW1, under H1
     ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
     ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of SW2
-    ("CHG", 26.05, 27.25, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
+    ("CHG", 26.05, 26.7, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
     # D3 (status LED) carries no label: no silk spot is free within 3 mm of it
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
@@ -736,7 +736,7 @@ SILK = [
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
     # "24" marks the south end
     ("24", 37.2, 23.6, 0.8, 90),
-    ("GND", 31.0, 1.7, 0.8, 0),     # bench pad TP1, west of it
+    ("GND", 31.0, 1.85, 0.8, 0),     # bench pad TP1, west of it
 
     # === BACK (B.SilkS, mirrored) ===
     # Project block, a footer along the south edge west of J3: URL, product
@@ -754,8 +754,8 @@ SILK = [
     ("TX", 10.24, 9.95, 0.8, 0, "B.SilkS"),   # TP8
     ("DC", 12.24, 9.95, 0.8, 0, "B.SilkS"),   # TP4
     ("CS", 14.24, 9.95, 0.8, 0, "B.SilkS"),   # TP5
-    ("SCK", 16.5, 9.95, 0.8, 0, "B.SilkS"),   # TP6
-    ("SDI", 19.2, 9.95, 0.8, 0, "B.SilkS"),   # TP7, nudged east of SCK
+    ("SCK", 16.6, 9.95, 0.8, 0, "B.SilkS"),   # TP6
+    ("SDI", 18.95, 9.95, 0.8, 0, "B.SilkS"),  # TP7
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
