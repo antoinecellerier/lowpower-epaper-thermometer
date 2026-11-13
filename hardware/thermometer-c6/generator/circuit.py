@@ -39,8 +39,8 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
-# KiCad's TestPoint_Pad_D1.5mm less its silk ring, courtyard 0.2mm outside the
-# pad (stock: 0.5mm), so bench pads can sit 2.0mm apart
+# KiCad's TestPoint_Pad_D1.5mm with the courtyard 0.2mm outside the pad
+# (stock: 0.5mm), so bench pads can sit 2.0mm apart
 TP = "local:TestPoint_Pad_D1.5mm_Bare"
 
 COMPONENTS = [

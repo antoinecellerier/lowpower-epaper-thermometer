@@ -737,7 +737,7 @@ SILK = [
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
     # "24" marks the south end
     ("24", 37.2, 23.6, 0.8, 90),
-    ("GND", 31.0, 1.85, 0.8, 0),     # bench pad TP1, west of it
+    ("GND", 30.65, 1.85, 0.8, 0),     # bench pad TP1, west of it
 
     # === BACK (B.SilkS, mirrored) ===
     # Project block, a footer along the south edge west of J3: URL, product
@@ -750,14 +750,14 @@ SILK = [
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
     # bench pads: each name sits beside its pad
-    ("GND", 17.8, 2.2, 0.8, 0, "B.SilkS"),    # TP2
-    ("BSY", 15.0, 2.2, 0.8, 0, "B.SilkS"),    # TP3
-    ("TX", 10.24, 9.95, 0.8, 0, "B.SilkS"),   # TP8
-    ("RX", 8.4, 4.2, 0.8, 0, "B.SilkS"),      # TP9
-    ("DC", 12.24, 9.95, 0.8, 0, "B.SilkS"),   # TP4
-    ("CS", 14.24, 9.95, 0.8, 0, "B.SilkS"),   # TP5
-    ("SCK", 16.6, 9.95, 0.8, 0, "B.SilkS"),   # TP6
-    ("SDI", 18.95, 9.95, 0.8, 0, "B.SilkS"),  # TP7
+    ("GND", 17.8, 1.75, 0.8, 0, "B.SilkS"),    # TP2
+    ("BSY", 15.0, 1.75, 0.8, 0, "B.SilkS"),    # TP3
+    ("TX", 10.24, 10.15, 0.8, 0, "B.SilkS"),   # TP8
+    ("RX", 8.0, 4.2, 0.8, 0, "B.SilkS"),      # TP9
+    ("DC", 12.24, 10.15, 0.8, 0, "B.SilkS"),   # TP4
+    ("CS", 14.24, 10.15, 0.8, 0, "B.SilkS"),   # TP5
+    ("SCK", 16.6, 10.15, 0.8, 0, "B.SilkS"),   # TP6
+    ("SDI", 18.95, 10.15, 0.8, 0, "B.SilkS"),  # TP7
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),

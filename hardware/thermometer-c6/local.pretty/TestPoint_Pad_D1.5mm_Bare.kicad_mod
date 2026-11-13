@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "Bare 1.5mm bench pad: KiCad TestPoint_Pad_D1.5mm without the silk ring, courtyard 0.2mm outside the pad so pads can sit 2.0mm apart")
+	(descr "Bare 1.5mm bench pad: KiCad TestPoint_Pad_D1.5mm with a 0.9mm-radius silk ring (stock: 0.95mm), courtyard 0.2mm outside the pad so pads can sit 2.0mm apart")
 	(tags "test point SMD pad")
 	(property "Reference" "REF**"
 		(at 0 -1.648 0)
@@ -55,6 +55,17 @@
 	)
 	(attr exclude_from_pos_files exclude_from_bom)
 	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center 0 0)
+		(end 0 0.9)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "5d0c1b7e-3a52-5f1c-9b4e-7a1f0c2d9e61")
+	)
 	(fp_circle
 		(center 0 0)
 		(end 0.95 0)

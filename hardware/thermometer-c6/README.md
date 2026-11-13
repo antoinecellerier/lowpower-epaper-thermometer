@@ -168,8 +168,8 @@ Positions are board-relative, origin at the top-left corner seen from the top.
 The bottom row reads TX, DC, CS, SCK, SDI from the U1 antenna end; TP2 and
 TP3 sit behind SW2, north of the EPD lanes; TP9 sits behind SW1. Pads on one side are 2.0mm or more
 apart centre to centre. The footprint is `local:TestPoint_Pad_D1.5mm_Bare`,
-KiCad's `TestPoint_Pad_D1.5mm` less its silk ring, with the courtyard 0.2mm
-outside the pad.
+KiCad's `TestPoint_Pad_D1.5mm` with a 0.9mm-radius silk ring and the courtyard
+0.2mm outside the pad.
 
 ## Charging rule (product decision, 2026-07-07)
 
