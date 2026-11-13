@@ -113,7 +113,7 @@ The reasoning lives in the cited file; this list exists to stop re-litigation.
 - **Standard PCBA, top side only**, ENIG. U1 + U5 are Standard-only parts, so
   Economy is impossible (`ORDERING.md`).
 - 4 layers (F.Cu signals, In1/In2 GND, B.Cu second signal layer), plugged
-  vias, no via in a pad except U1's GND centre pad, eight bare bench pads
+  vias, no via in a pad except U1's GND centre pad, nine bare bench pads
   and no other test points (`REV-B.md`, `README.md`, `verify/via_rules.py`).
 - **No order mark** — JLC discontinued the order-number-at-a-specified-position
   service (`ORDERING.md`).
