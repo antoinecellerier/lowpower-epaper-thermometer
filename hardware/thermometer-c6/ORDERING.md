@@ -249,6 +249,45 @@ and depanel are optional.
 Settled deliberately 2026-07-20, do not "correct" these: **white** solder
 mask (not green) and **lead-free / high-temp** solder paste.
 
+### Rev B 2-layer variant, 2026-11-13
+
+The 2-layer variant quotes at €150.60 for 5 PCBs and 4 assembled, before
+coupon, shipping and any charge added after review.
+
+Conditions: jlcpcb.com, `out/2layer/thermometer-c6-2layer-gerbers.zip` with the
+BOM and CPL from the `rev B 18dcdd3` fab bundle, white mask, 1.6mm, ENIG,
+tented vias, Standard PCBA top side, PCB 3 days, assembly 3–4 days. Screenshots:
+[`archive/quote-2026-11-13/`](archive/quote-2026-11-13/).
+
+| line | € | note |
+|---|---|---|
+| **PCB** | **20.09** | |
+| — Surface Finish (ENIG) | 15.53 | |
+| — Special Offer | 3.61 | |
+| — Confirm Production file | 0.95 | |
+| — Via Covering | 0.00 | tented |
+| **Standard PCBA** | **130.51** | |
+| — Feeders Loading | 44.79 | 32 items, €1.40 each (derived) |
+| — Components (32 items) | 39.61 | |
+| — Setup Fee | 23.25 | |
+| — X-Ray Inspection | 11.92 | |
+| — Stencil | 7.47 | |
+| — SMT Assembly | 2.61 | |
+| — Packaging | 0.45 | |
+| — Confirm Parts Placement | 0.41 | |
+| **Total** | **150.60** | weight 556.50g |
+
+The BOM tab reads "34 parts detected, 40 parts confirmed" and bills 32 items:
+C25741 and C318884 each merge two BOM lines, as on rev A. All 34 lines matched
+their LCSC part. The 2–3 day assembly option is +€44.82.
+
+Open:
+- the depanel line and the PCBA remark charge, both quoted after review;
+- what the "40 parts confirmed" count is;
+- the notice icons on U5 (C5362283) and Y1 (C32346), not opened;
+- the 4-layer quote with the same BOM and CPL;
+- the rotation walk of the placement preview.
+
 ### Import charges — budget them, they are not on JLC's invoice
 
 JLC invoice (2026-07-27): merchandise €209.27 (bare PCB €13.25 + 4×
