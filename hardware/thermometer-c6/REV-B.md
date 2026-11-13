@@ -75,7 +75,6 @@ the path crosses C16, which is on the switching node.
 
 Open:
 - User review of the routed board in the GUI.
-- Quotes on both gerber zips, against the 2026-11-12 quotes below.
 - `ORDERING.md` rewritten for 4 layers and plugged vias.
 - Rev B first-article plan in `BRINGUP.md`: floor, refresh, RSSI against rev A,
   32k rate, self-heat on USB. A nylon screw at H1 is advised, since the hole is
@@ -380,8 +379,7 @@ form does not. JLC's via-covering article says a via closer than 0.35mm to a
 pad cannot be plugged with ink.
 
 Open:
-- 4-layer at qty 5 and qty 20;
-- whether "Not Specified" via plating is accepted on 4 layers;
+- 4-layer at qty 20; qty 5 is in `ORDERING.md` §8, 2026-11-13;
 - what JLC does with a 4-layer via that sits closer than 0.35mm to a pad.
 
 ## Order estimate against the €150 threshold, 2026-11-12
@@ -415,7 +413,8 @@ Open:
   and the import rule at €150;
 - whether JLC collects VAT at checkout under the threshold. `ORDERING.md` says
   so of LCSC and DigiKey, not of JLC;
-- a real 4-layer quote at qty 5 with the assembly dialog.
+- answered 2026-11-13: the 4-layer quote with the assembly dialog is in
+  `ORDERING.md` §8.
 
 ## Cost reduction (researched 2026-07-22)
 

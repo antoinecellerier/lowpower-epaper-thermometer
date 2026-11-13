@@ -284,8 +284,42 @@ their LCSC part. The 2–3 day assembly option is +€44.82.
 Open:
 - the depanel line and the PCBA remark charge, both quoted after review;
 - what the "40 parts confirmed" count is;
-- the notice icons on U5 (C5362283) and Y1 (C32346), not opened;
-- the 4-layer quote with the same BOM and CPL;
+- the rotation walk of the placement preview.
+
+### Rev B 4-layer board, 2026-11-13
+
+The 4-layer board quotes at €154.21 for 5 PCBs and 4 assembled, €3.61 more
+than the 2-layer variant, with green mask against the variant's white.
+
+Conditions: jlcpcb.com, `out/fab/thermometer-c6-gerbers-18dcdd3-2026-11-13.zip`
+with its BOM and CPL, green mask, 1.6mm, ENIG 1U", inner copper 0.5oz, vias
+plugged, via plating "Not Specified", min via 0.3mm, Standard PCBA top side,
+depanel No, assembly remark No, before coupon and shipping. Screenshots:
+[`archive/quote-2026-11-13/`](archive/quote-2026-11-13/).
+
+| line | € | note |
+|---|---|---|
+| **PCB** | **23.70** | detected 32×45mm, grown to 71×70mm |
+| — Surface Finish (ENIG) | 15.53 | |
+| — Special Offer | 7.22 | 3.61 on the 2-layer variant |
+| — Confirm Production file | 0.95 | |
+| — Via Covering | 0.00 | plugged |
+| **Standard PCBA, 4 assembled** | **130.51** | every line as the 2-layer entry |
+| **Total, 4 assembled** | **154.21** | weight 556.50g |
+| Standard PCBA, 3 assembled | 118.59 | cart, both variants |
+| Total, 3 assembled | 142.29 | derived; 138.68 on the 2-layer variant |
+
+The form accepts "Not Specified" via plating on 4 layers and bills no plating
+line. White mask on 4 layers was €4.50 on 2026-11-12 and was not re-quoted. The
+fourth assembled board costs €11.92 (derived). U5 (C5362283) and Y1 (C32346)
+carry the notice "The processing of this component is difficult": the order is
+reviewed after placement and a PCBA advanced option may be billed. The form
+showed coupons of €27.09 and €18.06 and a DHL Express estimate of €21.24.
+
+Open:
+- the charge for U5 and Y1 after review, and the PCBA remark charge;
+- depanel was left at No; rev A took it at €2.58;
+- white mask on 4 layers at qty 5;
 - the rotation walk of the placement preview.
 
 ### Import charges — budget them, they are not on JLC's invoice
