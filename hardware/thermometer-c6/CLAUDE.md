@@ -19,8 +19,8 @@
 (`archive/order-2026-07-20/`), first article passed 2026-07-29, boards 1, 2 and
 4 off soak since 2026-08-23. **Current phase: `BRINGUP.md` Phase 3, open items.**
 
-**rev B is in layout** and is what the generator on master describes
-(`REV-B.md` scope table). rev A is tag `rev-a`.
+**rev B is routed and gate-clean, not ordered**; the generator on master
+describes it (`REV-B.md`: scope, layout state, open items). rev A: tag `rev-a`.
 
 | Doc | For |
 |---|---|

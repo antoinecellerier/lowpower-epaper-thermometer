@@ -85,7 +85,7 @@ Path-scoped, loaded when their files are touched — read before editing:
 `.claude/rules/docs-style.md` (logbooks: entry shape, prose, numbers).
 The custom PCB has its own `hardware/thermometer-c6/CLAUDE.md`: `.kicad_sch`,
 `.kicad_pcb` and `.kicad_dru` are all generated — never hand-edit them; `make
-check` gates everything. Rev A in hand (`BRINGUP.md` Phase 3), rev B in layout.
+check` gates everything. Rev A in hand (`BRINGUP.md` Phase 3), rev B routed.
 
 ## Code conventions
 

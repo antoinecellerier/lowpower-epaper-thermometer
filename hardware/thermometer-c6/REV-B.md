@@ -38,6 +38,52 @@ board shrink, Q1 to H1, USB symmetry, sensor placement and GND under USB. A
 read-only pcbnew audit on 2026-11-12 disputed several of their figures. The
 disputed figures are noted in each section and were not re-proved.
 
+## Layout state, 2026-11-13
+
+Rev B is fully routed and passes every gate at `ff34562`. It has not been
+ordered.
+
+Conditions: `make drc`, `verify/drc_summary.py --gate`, `make check`,
+`verify/check_pcb.py`, and the fab-severity DRC run on a `PCB_OUT_DIR` render.
+The 2-layer pricing variant was checked with `make drc2`.
+
+| Figure | 4-layer board | 2-layer variant | Source |
+|---|---|---|---|
+| DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc`, `make drc2` |
+| Vias | 114 | 107 | `verify/via_rules.py` |
+| Track, F.Cu / B.Cu | 578 mm / 479 mm | same signal copper | `verify/copper_stats.py` |
+| U5 rise on USB, model estimate | **6.66 K** | 5.73 K | `verify/thermal.py --h 8.14` |
+
+The 2-layer variant is `PCB_LAYERS=2`, rendered by `make pcb2` into
+`out/2layer/`. `make gerbers4` and `make gerbers2` write the quote zips. The
+variant has no reference plane under F.Cu, and its via sizes are unchecked
+against JLC's 2-layer process.
+
+The thermal entry below predates three changes. The GND zone clearance went
+from 0.5 mm to 0.2 mm, which raised the modelled rise by 0.30 K. Narrowing the
+In1 bridge strip from 1.0 mm to 0.3 mm lowers it by 0.07 K in the model. A
+copper patch on the island, as TI SNOA967A section 2.1 recommends with the
+mask opened, reads 0.1 K worse in the model, which does not distinguish bare
+copper from masked board.
+
+A shorter I2C route was tried and not found. SDA and SCL are 55 mm and 54 mm,
+almost all on B.Cu. The only F.Cu gap through the EPD lane band west of L1 is
+0.48 mm between Q2.3 and the +3V3 trunk, and the pair needs 1.0 mm. East of it
+the path crosses C16, which is on the switching node.
+
+Open:
+- User review of the routed board in the GUI.
+- Quotes on both gerber zips, against the 2026-11-12 quotes below.
+- `ORDERING.md` rewritten for 4 layers and plugged vias.
+- Rev B first-article plan in `BRINGUP.md`: floor, refresh, RSSI against rev A,
+  32k rate, self-heat on USB. A nylon screw at H1 is advised, since the hole is
+  about 5 mm from the antenna's north end.
+- Rev A self-heat against time since plug-in, to recalibrate the model.
+- Untried, from SNOA967A: hatched GND planes on the main board (2.1), a bare
+  copper patch on the island (2.1), a 0.8 mm board (2.6).
+- LCSC stock check on the thin parts.
+- D3 carries no silk label. No spot is free within 3 mm of it.
+
 ## Candidates
 
 | Candidate | Gate | Expected | Observed | Date |
