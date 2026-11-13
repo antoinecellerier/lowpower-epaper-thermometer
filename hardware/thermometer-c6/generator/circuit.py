@@ -261,6 +261,8 @@ COMPONENTS = [
          lcsc="", zone="K: Bench pads"),
     dict(ref="TP8", lib_id="Connector:TestPoint", value="UART_TX", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # UART0 TXD0 console output
+    dict(ref="TP9", lib_id="Connector:TestPoint", value="UART_RX", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # UART0 RXD0, UART download and console input
 ]
 
 # ---------------------------------------------------------------------------
@@ -328,6 +330,9 @@ NETS = {
     # UART0 TXD0 (GPIO16) to a bench pad: boot ROM and console output for a
     # serial adapter when USB Serial/JTAG is unavailable
     "UART_TX": [("U1", 31), ("TP8", 1)],
+    # UART0 RXD0 (GPIO17) to a bench pad: with TP8, a serial adapter can run
+    # ROM UART download and a console without USB
+    "UART_RX": [("U1", 30), ("TP9", 1)],
 
     # sensor (LP I2C — GPIO6/7 fixed by silicon)
     "SDA": [("U1", 15), ("U5", 4), ("R10", 2)],
@@ -379,9 +384,9 @@ NETS = {
 NC = [
     # MINI-1 NC pins
     ("U1", 4), ("U1", 7), ("U1", 21), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
-    # GPIO5 and RXD0 (GPIO17): unused; flashing and the console run over USB
-    # Serial/JTAG. TXD0 (GPIO16) goes to bench pad TP8.
-    ("U1", 10), ("U1", 30),
+    # GPIO5: unused. Flashing and the console run over USB Serial/JTAG; TXD0
+    # (GPIO16) and RXD0 (GPIO17) go to bench pads TP8 and TP9.
+    ("U1", 10),
     # BMP58x INT pins unconnected: firmware must set int_en=1, int_od=0,
     # pad_int_drv=0 per datasheet (protects against future int_en=push-pull
     # into a hard short that a grounded pad would have been)

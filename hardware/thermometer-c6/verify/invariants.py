@@ -123,9 +123,10 @@ def main():
           "so BOOT-held reset enters download mode)",
           nets.get(N("U1", 22), set()) == {("U1", "22"), ("R25", "2")}
           and N("R25", 1) == "+3V3")
-    check("UART0 RXD0 (pin 30) and GPIO5 (pin 10) unconnected "
-          "(console and flashing over USB Serial/JTAG)",
-          unconnected("U1", 30) and unconnected("U1", 10))
+    check("GPIO5 (pin 10) unconnected",
+          unconnected("U1", 10))
+    check("UART0 RXD0 (pin 30) goes to bench pad TP9 and nothing else",
+          nets.get(N("U1", 30), set()) == {("U1", "30"), ("TP9", "1")})
     check("UART0 TXD0 (pin 31) goes to bench pad TP8 and nothing else",
           nets.get(N("U1", 31), set()) == {("U1", "31"), ("TP8", "1")})
 
@@ -209,8 +210,8 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly eight test points, TP1..TP8",
-          tps == {f"TP{i}" for i in range(1, 9)})
+    check("Exactly nine test points, TP1..TP9",
+          tps == {f"TP{i}" for i in range(1, 10)})
     check("TP1 and TP2 are GND anchors",
           N("TP1", 1) == "GND" and N("TP2", 1) == "GND")
     check("Panel bus pads: TP3 BUSY, TP4 D/C, TP5 CS, TP6 SCLK, TP7 SDI, each "

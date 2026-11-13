@@ -238,13 +238,14 @@ PLACE = {
 
     # bench pads (bare 1.5mm, nothing assembled; "B" = bottom side). TP1 GND
     # on top, north of the charge pump. TP2 GND and TP3 BUSY on the bottom
-    # north of the EPD lanes, behind SW2. TP8 TX and TP4..TP7 DC/CS/SCK/MOSI
-    # in one bottom row south of the EPD via row, behind U1's north pin row,
-    # west to east in lane order.
+    # north of the EPD lanes, behind SW2. TP9 RX behind SW1. TP8 TX and
+    # TP4..TP7 DC/CS/SCK/MOSI in one bottom row south of the EPD via row,
+    # behind U1's north pin row, west to east in lane order.
     "TP1": (33.0, 1.85, 0),
     "TP2": (17.8, 3.4, 0, "B"),
     "TP3": (15.0, 3.4, 0, "B"),
     "TP8": (10.24, 8.4, 0, "B"),
+    "TP9": (9.9, 4.2, 0, "B"),
     "TP4": (12.24, 8.4, 0, "B"),
     "TP5": (14.24, 8.4, 0, "B"),
     "TP6": (16.6, 8.4, 0, "B"),
@@ -263,7 +264,7 @@ PLACE = {
 # body (J4 is not a metal body for via_rules): BUSY and MOSI at x40.2, RST and
 # SCK at x41.0, DC and CS at x41.8, each 0.65mm or more from the lanes and
 # tracks passing it on both layers. F.Cu runs from each pin east to its via in
-# pin order. GND returns: a stitch at (11.35, 6.9) west of the via row, the
+# pin order. GND returns: a stitch at (10.55, 5.9) west of the via row, the
 # J4.8 via north of the field, stitches inside it at (42.05, 14.3) and
 # (41.45, 17.25), 0.83mm from the DC and SCK vias, and the J4.17 via and a
 # stitch at x44.2 east of it. West of J4 there is no room for the field:
@@ -280,7 +281,10 @@ PLACE = {
 # (UART_TX) takes the row's west end: pin 31 runs 1.4mm on F.Cu to a 0.5mm via
 # at (11.2, 9.36) between the TX and DC pads, the mirror of U1.51's GND via
 # between CS and SCK. The row leaves y9.15..9.81 between the pads and the
-# +3V3 trunk, and the back-silk names sit over the trunk.
+# +3V3 trunk, and the back-silk names sit over the trunk. TP9 (UART_RX) is
+# apart from the row, behind SW1: pin 30 runs north on F.Cu to a via at
+# (11.35, 6.9), the west end of the y6.9 via row, and B.Cu carries it
+# north-west to the pad at (9.9, 4.2).
 #
 # I2C (routing plan, not a rule area). SDA/SCL go round the east end of the
 # EPD lane instead of crossing it, on B.Cu between two via pairs. They leave
@@ -542,7 +546,7 @@ STITCH = [
     (31.75, 2.6, 0.6, 0.3),
     (39.7, 12.95),
     (44.2, 18.25, 0.6, 0.3),
-    (11.35, 6.9, 0.6, 0.3),
+    (10.55, 5.9, 0.6, 0.3),
     (44.2, 15.5, 0.6, 0.3),
     (42.05, 14.3, 0.6, 0.3),
     (41.45, 17.25, 0.6, 0.3),
@@ -749,6 +753,7 @@ SILK = [
     ("GND", 17.8, 2.2, 0.8, 0, "B.SilkS"),    # TP2
     ("BSY", 15.0, 2.2, 0.8, 0, "B.SilkS"),    # TP3
     ("TX", 10.24, 9.95, 0.8, 0, "B.SilkS"),   # TP8
+    ("RX", 8.4, 4.2, 0.8, 0, "B.SilkS"),      # TP9
     ("DC", 12.24, 9.95, 0.8, 0, "B.SilkS"),   # TP4
     ("CS", 14.24, 9.95, 0.8, 0, "B.SilkS"),   # TP5
     ("SCK", 16.6, 9.95, 0.8, 0, "B.SilkS"),   # TP6
@@ -801,7 +806,7 @@ TRACKS_2L = [
 # GND vias that only reach the inner planes: on two layers each touches one
 # layer and DRC flags it dangling. (15.24, 9.36) reaches B.Cu, but only a
 # pour patch the bench pads cut off; TRACKS_2L ties U1.51 on F.Cu instead.
-STITCH_DROP_2L = [(6.0, 6.6), (11.35, 6.9), (23.4, 26.6), (41.45, 17.25),
+STITCH_DROP_2L = [(6.0, 6.6), (10.55, 5.9), (23.4, 26.6), (41.45, 17.25),
                   (42.05, 14.3), (44.2, 15.5), (15.24, 9.36)]
 if LAYERS == 2:
     TRACKS = TRACKS + TRACKS_2L

@@ -9544,6 +9544,28 @@
   )
   (wire
     (pts
+      (xy 290.83 36.83)
+      (xy 294.64 36.83)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "eb42eb19-aaf8-51b9-bb19-31e0d29f0bd1")
+  )
+  (wire
+    (pts
+      (xy 373.38 219.71)
+      (xy 369.57 219.71)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "cb00d8fe-016c-50b6-8ceb-167142231350")
+  )
+  (wire
+    (pts
       (xy 290.83 34.29)
       (xy 294.64 34.29)
     )
@@ -9997,10 +10019,6 @@
     (uuid "14538c2b-d808-58e4-b8f7-a555163d8f38")
   )
   (no_connect
-    (at 290.83 36.83)
-    (uuid "b1703b17-7aa8-520a-9b4f-d0e2f95cecac")
-  )
-  (no_connect
     (at 262.89 67.31)
     (uuid "a54cd34a-bfa6-50b4-9bc2-ce022c73ddbf")
   )
@@ -10361,6 +10379,28 @@
       (justify right)
     )
     (uuid "0488b602-8d85-5066-87d5-3c1876cb9943")
+  )
+  (global_label "UART_RX"
+    (shape input)
+    (at 294.64 36.83 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left)
+    )
+    (uuid "1a052f35-9517-557d-8afd-3cd21fffd245")
+  )
+  (global_label "UART_RX"
+    (shape input)
+    (at 369.57 219.71 180)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "3fb8f249-315f-5ca5-8be6-5f3263c51580")
   )
   (global_label "UART_TX"
     (shape input)
@@ -20936,6 +20976,73 @@
       )
     )
   )
+  (symbol
+    (lib_id "Connector:TestPoint")
+    (at 373.38 219.71 270)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom no)
+    (on_board yes)
+    (dnp no)
+    (uuid "d77525a6-68cd-5127-9ecb-d5e879bb4b01")
+    (property "Reference" "TP9"
+      (at 379.644 218.51 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+      )
+    )
+    (property "Value" "UART_RX"
+      (at 379.644 220.91 90)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left)
+        (hide yes)
+      )
+    )
+    (property "Footprint" "local:TestPoint_Pad_D1.5mm_Bare"
+      (at 373.38 219.71 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 373.38 219.71 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" ""
+      (at 373.38 219.71 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "46c286d4-7cdb-5cd8-8f1f-ab855ffa87f2")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "TP9")
+          (unit 1)
+        )
+      )
+    )
+  )
   (text "A: Battery input"
     (exclude_from_sim no)
     (at 15.5625 17.5 0)
@@ -21179,7 +21286,7 @@
   )
   (rectangle
     (start 355.514 125.268)
-    (end 387.978 212.95)
+    (end 387.978 223.11)
     (stroke
       (width 0.1)
       (type dash)

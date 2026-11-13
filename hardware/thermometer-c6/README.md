@@ -117,7 +117,7 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | EPD_PWR_EN (P-FET gate) | chosen because it is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975); 10k pull-up → panel off at reset/sleep |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | UART0 TX to bench pad TP8 / RX NC | module pins TXD0/RXD0; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
+| 16 / 17 | UART0 TX to bench pad TP8 / RX to bench pad TP9 | module pins TXD0/RXD0; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
 | 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
@@ -146,11 +146,11 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Eight bare 1.5mm round pads take a soldered wire or a probe tip. Nothing is
+Nine bare 1.5mm round pads take a soldered wire or a probe tip. Nothing is
 assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
-`verify/invariants.py`). The panel RES line and UART0 RX have no pad, and the
-mounting holes are not grounded.
+`verify/invariants.py`). The panel RES line has no pad, and the mounting holes
+are not grounded.
 
 | Ref | Net | Side | Position (mm) | Silk | Connection |
 |---|---|---|---|---|---|
@@ -162,10 +162,11 @@ mounting holes are not grounded.
 | TP6 | EPD_SCK (GPIO19) | bottom | 16.6, 8.4 | `SCK` | stub south from the lane via at U1 |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 18.95, 8.4 | `SDI` | stub south off the MOSI lane |
 | TP8 | UART_TX (GPIO16, TXD0) | bottom | 10.24, 8.4 | `TX` | one via at (11.2, 9.36) under U1 |
+| TP9 | UART_RX (GPIO17, RXD0) | bottom | 9.9, 4.2 | `RX` | one via at (11.35, 6.9), west end of the EPD via row |
 
 Positions are board-relative, origin at the top-left corner seen from the top.
 The bottom row reads TX, DC, CS, SCK, SDI from the U1 antenna end; TP2 and
-TP3 sit behind SW2, north of the EPD lanes. Pads on one side are 2.0mm or more
+TP3 sit behind SW2, north of the EPD lanes; TP9 sits behind SW1. Pads on one side are 2.0mm or more
 apart centre to centre. The footprint is `local:TestPoint_Pad_D1.5mm_Bare`,
 KiCad's `TestPoint_Pad_D1.5mm` less its silk ring, with the courtyard 0.2mm
 outside the pad.
