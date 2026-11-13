@@ -40,19 +40,21 @@ disputed figures are noted in each section and were not re-proved.
 
 ## Layout state, 2026-11-13
 
-Rev B is fully routed and passes every gate at `ff34562`. It has not been
-ordered.
+Rev B is fully routed and passes every gate at `18dcdd3`, `make fab` included.
+It has not been ordered.
 
 Conditions: `make drc`, `verify/drc_summary.py --gate`, `make check`,
-`verify/check_pcb.py`, and the fab-severity DRC run on a `PCB_OUT_DIR` render.
+`verify/check_pcb.py`, and `make fab` (stamp `rev B 18dcdd3 2026-11-13`).
 The 2-layer pricing variant was checked with `make drc2`.
 
 | Figure | 4-layer board | 2-layer variant | Source |
 |---|---|---|---|
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc`, `make drc2` |
-| Vias | 114 | 107 | `verify/via_rules.py` |
-| Track, F.Cu / B.Cu | 578 mm / 479 mm | same signal copper | `verify/copper_stats.py` |
-| U5 rise on USB, model estimate | **6.66 K** | 5.73 K | `verify/thermal.py --h 8.14` |
+| Vias | 115 | 108 | `verify/via_rules.py` |
+| Vias at 0.6 / 0.5 mm pad, 0.3 mm drill | 104 / 11 | 98 / 10 | pcbnew tally |
+| Placements / BOM lines / unique parts | 74 / 34 / 32 | same | `out/fab/`, `generator/fab_cpl.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | same signal copper | `verify/copper_stats.py` |
+| U5 rise on USB, model estimate | **6.66 K** | 5.74 K | `verify/thermal.py --h 8.14` |
 
 The 2-layer variant is `PCB_LAYERS=2`, rendered by `make pcb2` into
 `out/2layer/`. `make gerbers4` and `make gerbers2` write the quote zips. The
