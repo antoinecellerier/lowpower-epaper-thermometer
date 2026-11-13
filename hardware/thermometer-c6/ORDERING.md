@@ -314,12 +314,31 @@ line. White mask on 4 layers was €4.50 on 2026-11-12 and was not re-quoted. Th
 fourth assembled board costs €11.92 (derived). U5 (C5362283) and Y1 (C32346)
 carry the notice "The processing of this component is difficult": the order is
 reviewed after placement and a PCBA advanced option may be billed. The form
-showed coupons of €27.09 and €18.06 and a DHL Express estimate of €21.24.
+showed a DHL Express estimate of €21.24.
+
+Coupons on the account page, 2026-11-13, conditions under "Details" unread:
+
+| Coupon | € | Stated condition | Fits this order |
+|---|---|---|---|
+| PCBA Special Offer | 8.13 | over €0.90, until 2026-11-29 | yes |
+| PCBA Special Offer | 5.42 | over €0.90, until 2026-11-29 | yes |
+| JLCONE 4-Layer PCB $5 | 4.52 | over €4.52, JLCONE desktop app | through the app |
+| JLCONE PCB $5 | 4.52 | over €1.81, JLCONE desktop app | through the app |
+| JLCONE High-Layer PCB $30 | 27.09 | over €4.52 | no, 6 layers or more |
+| 6-Layer PCB Special | 18.06 | over €4.52 | no, 6 layers |
+| JLCONE PCBA $20 | 18.06 | over €90.30 | used, on the rev A order |
+| PCBA $10 - EasyEDA Design | 9.03 | over €0.90 | no, EasyEDA designs |
+| JLCONE Batch PCB / PCBA | 13.55 / 27.09 | over €903 | no |
+
+The €27.09 and €18.06 the quote form advertised are the high-layer and 6-layer
+coupons. The JLCONE desktop price for the PCB was €21.90 against €23.70 on the
+web.
 
 Open:
 - the charge for U5 and Y1 after review, and the PCBA remark charge;
 - depanel was left at No; rev A took it at €2.58;
 - white mask on 4 layers at qty 5;
+- whether a PCB coupon and a PCBA coupon apply to one order together;
 - the rotation walk of the placement preview.
 
 ### Import charges — budget them, they are not on JLC's invoice
