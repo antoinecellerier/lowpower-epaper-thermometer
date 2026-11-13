@@ -157,19 +157,19 @@ are not grounded.
 | TP1 | GND | top | 33.0, 1.85 | `GND` | F.Cu stub to its own stitch via at (31.75, 2.6) |
 | TP2 | GND | bottom | 17.8, 3.4 | `GND` | B.Cu pour |
 | TP3 | EPD_BUSY (GPIO23) | bottom | 15.0, 3.4 | `BSY` | 1.3mm stub north off the BUSY lane |
-| TP4 | EPD_DC (GPIO21) | bottom | 12.24, 8.4 | `DC` | stub south from the lane via at U1 |
+| TP4 | EPD_DC (GPIO21) | bottom | 12.04, 8.4 | `DC` | stub south from the lane via at U1 |
 | TP5 | EPD_CS (GPIO20) | bottom | 14.24, 8.4 | `CS` | stub south from the lane via at U1 |
 | TP6 | EPD_SCK (GPIO19) | bottom | 16.6, 8.4 | `SCK` | stub south from the lane via at U1 |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 18.95, 8.4 | `SDI` | stub south off the MOSI lane |
-| TP8 | UART_TX (GPIO16, TXD0) | bottom | 10.24, 8.4 | `TX` | one via at (11.2, 9.36) under U1 |
+| TP8 | UART_TX (GPIO16, TXD0) | bottom | 9.84, 8.4 | `TX` | one via at (10.94, 9.36) under U1 |
 | TP9 | UART_RX (GPIO17, RXD0) | bottom | 9.9, 4.2 | `RX` | one via at (11.35, 6.9), west end of the EPD via row |
 
 Positions are board-relative, origin at the top-left corner seen from the top.
 The bottom row reads TX, DC, CS, SCK, SDI from the U1 antenna end; TP2 and
 TP3 sit behind SW2, north of the EPD lanes; TP9 sits behind SW1. Pads on one side are 2.0mm or more
 apart centre to centre. The footprint is `local:TestPoint_Pad_D1.5mm_Bare`,
-KiCad's `TestPoint_Pad_D1.5mm` with a 0.9mm-radius silk ring and the courtyard
-0.2mm outside the pad.
+KiCad's `TestPoint_Pad_D1.5mm` with its silk ring and the courtyard 0.2mm
+outside the pad.
 
 ## Charging rule (product decision, 2026-07-07)
 

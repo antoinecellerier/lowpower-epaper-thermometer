@@ -244,9 +244,9 @@ PLACE = {
     "TP1": (33.0, 1.85, 0),
     "TP2": (17.8, 3.4, 0, "B"),
     "TP3": (15.0, 3.4, 0, "B"),
-    "TP8": (10.24, 8.4, 0, "B"),
+    "TP8": (9.84, 8.4, 0, "B"),
     "TP9": (9.9, 4.2, 0, "B"),
-    "TP4": (12.24, 8.4, 0, "B"),
+    "TP4": (12.04, 8.4, 0, "B"),
     "TP5": (14.24, 8.4, 0, "B"),
     "TP6": (16.6, 8.4, 0, "B"),
     "TP7": (18.95, 8.4, 0, "B"),
@@ -278,9 +278,10 @@ PLACE = {
 # lane is open to the south, at the y6.9 via row: each stub leaves its via
 # south and fans out to a pad on y8.4, behind U1's north pin row, 1.4mm or
 # more from every via (pad edge to via annulus 0.35mm, the mask dam). TP8
-# (UART_TX) takes the row's west end: pin 31 runs 1.4mm on F.Cu to a 0.5mm via
-# at (11.2, 9.36) between the TX and DC pads, the mirror of U1.51's GND via
-# between CS and SCK. The row leaves y9.15..9.81 between the pads and the
+# (UART_TX) takes the row's west end: pin 31 runs 1.3mm on F.Cu to a 0.5mm via
+# at (10.94, 9.36) midway between the TX and DC pads, as U1.51's GND via sits
+# between CS and SCK. TX, DC and CS are 2.2mm apart: the +3V3 drop on B.Cu
+# west of TX and U1.51's via east of CS bound the three. The row leaves y9.15..9.81 between the pads and the
 # +3V3 trunk, and the back-silk names sit over the trunk. TP9 (UART_RX) is
 # apart from the row, behind SW1: pin 30 runs north on F.Cu to a via at
 # (11.35, 6.9), the west end of the y6.9 via row, and B.Cu carries it
@@ -752,9 +753,9 @@ SILK = [
     # bench pads: each name sits beside its pad
     ("GND", 17.8, 1.75, 0.8, 0, "B.SilkS"),    # TP2
     ("BSY", 15.0, 1.75, 0.8, 0, "B.SilkS"),    # TP3
-    ("TX", 10.24, 10.15, 0.8, 0, "B.SilkS"),   # TP8
+    ("TX", 9.84, 10.15, 0.8, 0, "B.SilkS"),   # TP8
     ("RX", 8.0, 4.2, 0.8, 0, "B.SilkS"),      # TP9
-    ("DC", 12.24, 10.15, 0.8, 0, "B.SilkS"),   # TP4
+    ("DC", 12.04, 10.15, 0.8, 0, "B.SilkS"),   # TP4
     ("CS", 14.24, 10.15, 0.8, 0, "B.SilkS"),   # TP5
     ("SCK", 16.6, 10.15, 0.8, 0, "B.SilkS"),   # TP6
     ("SDI", 18.95, 10.15, 0.8, 0, "B.SilkS"),  # TP7
