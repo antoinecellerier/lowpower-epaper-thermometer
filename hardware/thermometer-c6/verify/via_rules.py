@@ -142,6 +142,8 @@ def check(board):
     pads = []  # (ref, number, pad, copper outlines, [mask outlines per side])
     for fp in board.GetFootprints():
         for pad in fp.Pads():
+            if not pad.IsOnCopperLayer():
+                continue  # paste-only apertures (a QFN's split paste) are not pads
             cu = pcbnew.F_Cu if pad.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu
             masks = [pad_poly(pad, cu, pad.GetSolderMaskExpansion(m))
                      for m in (pcbnew.F_Mask, pcbnew.B_Mask) if pad.IsOnLayer(m)]
