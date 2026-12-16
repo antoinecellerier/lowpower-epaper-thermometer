@@ -149,6 +149,35 @@ No part-density target is recorded. The limits are courtyard overlap (DRC),
 the fab minimums in `REV-B.md` and the screw-head circles `check_pcb.py`
 enforces.
 
+## Routing conventions
+
+Checks enforce some of these; the rest are how rev B was routed (git log
+2026-11-12) and nothing fails when they slip.
+
+- **Trial before seed.** A planned path or via field is laid as trial copper
+  with its obstacles in place and passes DRC before it is seeded. The plan
+  comment in `pcb_layout.py` then carries the verified coordinates.
+- **Reserve via spots.** Do not seed a GND via on a spot a net still to be
+  routed needs. Leave the pad open and say in `pcb_layout.py` which path it
+  waits for.
+- **Widths.** Plain signals 0.2 mm. Supply trunks and the booster switch node
+  0.5 mm. 0.3 mm only for the links into J4's 0.5 mm pitch, inside the
+  `fpc-fanout` area. A net keeps one width; `track_rules.py` fails a neck
+  outside a pad.
+- **Angles.** 45 and 90 degree segments only, right-angle corners chamfered,
+  no acute corner at a via.
+- **Return path.** A signal that changes layer gets a GND via beside its
+  via. GND pads that sit close may share one via; the comment at the GND
+  block of `pcb_layout.py` says which pads may not.
+- **Grid.** Vias and track vertices sit on a 0.01 mm grid. `hand_diff.py`
+  rounds there, so a finer coordinate reads as a moved via on a fresh copy.
+- **Layer choice.** B.Cu is the second signal layer because a trace there
+  can be probed and reworked. In2 stays GND as the reference under B.Cu.
+- **A pad whose centre lies in a keep-out** takes its stub from a point
+  inside the pad and outside the keep-out.
+- **Double-backs.** When a new approach reaches a pad from another side,
+  re-lay the seeded link at that pad so no track runs back over its own pad.
+
 ## Review tools (`verify/`)
 
 Usage is in each module's top docstring — **they do not parse `--help`.**
