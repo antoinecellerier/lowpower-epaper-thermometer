@@ -48,7 +48,7 @@ Device-side steps from the implementation plan. Host-side equivalents pass in
 | 7 | Transport test: baud decisive on this board | | PARTIAL: 921600 works for short reads, fails a `--full` read on the CH340 (2026-08-23); 460800 works |
 | 8 | `erase_flash`: clean start, no boot loop | | PASS, many times; boot loop found and fixed 2026-07-25 |
 | 9 | PPK2: append / base / erase costs vs estimates | | DONE 2026-07-25, below |
-| 10 | Battery byte of the hourly record: on-battery mV matches the panel, `usb` on a rev A with VBUS | real ADC, divider and VBUS sense | open since 2026-12-16; host round trip passes, never flashed |
+| 10 | Battery byte of the hourly record: on-battery mV matches the panel, `usb` on a rev A with VBUS | real ADC, divider and VBUS sense | PASS 2026-12-16, rev A board 1 |
 
 ## Flash cost of a base snapshot, 2026-07-25 (ESP32-E, PPK2)
 
@@ -228,6 +228,7 @@ in-progress hour, drift window); the archive is untouched.
 | 2026-09-16 | `firebeetle`, arm 2 day 23.7 | `local/archives/hist-arm2-firebeetle-20260916.bin` | 1261 / 320 / 92 | | seq 101 | `formatted by 44ba5ba`, `last snapshot ef27bd0` | `! EXP 2 60s/RESYNC/REFRESH`, `! DRIFT +210s/12h +4799ppm n6 +-1%`, 3688 mV, `#34541 r6918 lp0 23d17h` |
 | 2026-09-16 | `xiao-hat`, arm 4 day 23.7 | `local/archives/hist-arm4-xiao-hat-20260916.bin` | 1237 / 320 / 63 | | seq 88 | `formatted by 8712f72 (!! unknown)`, `last snapshot cfcc35f` | `! EXP 4 60s/RESYNC/REFRESH`, `#34442 r593 lp34441 23d16h` |
 | 2026-09-16 | `xiao-bigscreen`, arm 5 day 42.1 (23.7 since the August RST) | `local/archives/hist-arm5-xiao-t81-20260916.bin` | 1005 / 320 / 78 | | seq 81 | `formatted by f5e1749`, `last snapshot f5e1749` | `! EXP 5 60s`, `#2187 r1936 lp34688 23d18h … s4h` |
+| 2026-12-16 18:01 CET | rev A board 1, battery byte test | `local/archives/hist-revA-board1-20261216-batt.bin` | 1872 / 320 / 4 | 2026-07-31 12:00Z .. 2026-12-16 16:00Z, off in storage for part of it | seq 28, 2026-12-16 14:09:56Z, cursor 0x007550 | `formatted by 711c3a4`, `last snapshot 9fd9451` | `! DEBUG 5s`, 4084 mV at 17:54 CET |
 
 Per-arm record counts: arm 1 image 10 at `arm`=0 + 35 at `arm`=1; arm 3 image
 3 at 0 + 17 at 3; 2026-09-16 FireBeetle 10 / 35 / 47 (arms 0 / 1 / 2); hat 3 /
@@ -291,6 +292,7 @@ One line per experiment. Rows with a section name have detail below.
 | 2026-08-23 | flash | Arm 2 crossover; first upload carried the wrong network list | Arm 2 |
 | 2026-08-23 | BUG | Arm 4's LP wake pin did not reach `ulp_main.bin`; no gate inspects the LP binary | Arm 4 LP pin |
 | 2026-09-16 | PASS | Compensation armed at first boot on the FireBeetle: footer `c+4820` | Return to production |
+| 2026-12-16 | PASS | Battery byte on rev A board 1 (`9794987`, debug env), on the pack 15:14 to 17:54 CET: hours 14Z / 15Z / 16Z decode as 4092 mV / 4086 mV / `usb`, between panel readings of 4106 mV (15:14) and 4084 mV (17:54). Hours before the flash decode as `unrecorded`. Open: `below-range` / `above-range` and the FireBeetle, host-tested only | |
 
 ### Injection (2026-07-25)
 
