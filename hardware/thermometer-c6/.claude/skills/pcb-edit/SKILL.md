@@ -4,7 +4,8 @@ description: >-
   Changing the thermometer-c6 PCB and getting it past the gate — what DRC
   actually enforces, the geometry traps that make a clearance read wrong, pcbnew
   scripting conventions, the two rendering instabilities that produce phantom
-  results, the verify/ tool index, and how to prove a part's geometry. Use when
+  results, the verify/ tool index, the placement-before-routing order, and how
+  to prove a part's geometry. Use when placing or moving parts,
   editing generator/pcb_layout.py or pcb_routes.py, harvesting a GUI
   hand-routing pass, chasing a DRC violation, writing ad-hoc pcbnew, or
   verifying a footprint, orientation, pin 1 or placement datum.
@@ -111,6 +112,42 @@ x, y = rel(pad.GetPosition())    # nm -> board-mm, origin removed
 Toolchain present: `kicad-cli` 10.x, the `pcbnew` python module, `inkscape`,
 `convert`/`magick`, `freecad`/`freecadcmd` (lowercase), `pdftoppm`, `gs`.
 Absent: `rsvg-convert`, `openscad`, `zip` (use `python3 -m zipfile`).
+
+## Placing before routing
+
+Placement and orientation remove crossings; copper cannot. Settle them on the
+metrics before laying a track, in this order. It is the order rev B was built
+in (git log 2026-11-12, from `2a9d8bb`).
+
+1. **Constraints first.** Fab minimums, vendor placement rules and the layer
+   decision go into `REV-B.md` before any part moves.
+2. **Anchors.** Outline, module, connectors, buttons, mounting holes, sensor
+   island. Unrouted, with DRC showing nothing but open connections.
+3. **Regroup small parts per area**, scored on `crossings.py`: crossings
+   first, airwire length second. Reserve a lane for any bus that must cross
+   the board (the six panel lines).
+4. **Adjacency audit** with `adjacency.py`: every non-anchor part against its
+   nearest same-net pad, GND and long-haul nets left out. Split a block by
+   function when its halves serve different pins. Turn parts so signal pads
+   face their partners. Make nets leave a pin row in pin order.
+5. **Seed** GND vias with their pad stubs, then the short links between pads
+   that sit beside their partner. A GND pad left without a via gets a comment
+   in `pcb_layout.py` saying which lane or decision it waits for.
+6. **Route by priority**: the booster loop, the reserved bus, the supply
+   trunk, then region by region. A crossing placement could not remove is
+   where a via hop goes. Try B.Cu before In2: every signal on In2 is a net the
+   2-layer variant (`make drc2`) cannot connect.
+7. **A part moved during routing** is recorded in its commit with the
+   `crossings.py --vs` and `adjacency.py` deltas. Trading airwire length for
+   via access is legitimate when the message says so.
+
+A region brief for a routing subagent gives it authority to rework seeding,
+move stitch vias and nudge or turn small passives before reporting a net open.
+Anchors stay fixed unless the user agrees.
+
+No part-density target is recorded. The limits are courtyard overlap (DRC),
+the fab minimums in `REV-B.md` and the screw-head circles `check_pcb.py`
+enforces.
 
 ## Review tools (`verify/`)
 
