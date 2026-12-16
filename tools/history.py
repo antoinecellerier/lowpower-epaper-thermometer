@@ -46,6 +46,19 @@ REC_FREE, REC_HOURLY, REC_DRIFT, REC_PAD = 0xFF, 1, 3, 4
 
 HOURLY_NO_DATA = -32768
 
+# Battery byte of an hourly record: HISTORY_BATT_* in include/HistoryStore.h.
+BATT_NONE, BATT_FIRST, BATT_LAST = 0, 1, 252
+BATT_BASE_MV, BATT_STEP_MV = 3000, 6
+BATT_STATUS = {BATT_NONE: "unrecorded", 253: "below-range", 254: "above-range",
+               255: "usb"}
+
+
+def battery_fields(code):
+    """(batt_mv, batt_status); exactly one of the two is non-empty."""
+    if BATT_FIRST <= code <= BATT_LAST:
+        return BATT_BASE_MV + (code - BATT_FIRST) * BATT_STEP_MV, ""
+    return "", BATT_STATUS[code]
+
 STORE_HDR = struct.Struct("<IHHIIHHq6sBB24s16s16s16sI")
 BASE_HDR = struct.Struct("<IHHIIqIHH8HI")
 REC = struct.Struct("<BBHIhhhH")
@@ -122,6 +135,9 @@ class Archive:
         self.header = self._store_header()
         self.base, self.base_off = self._base()
         self.hourly = []    # (epoch, min, max, avg)
+        # epoch -> battery byte. Apart from `hourly` because only journal records
+        # carry it: an hour known from the base snapshot alone has no entry.
+        self.battery = {}
         self.samples = []   # (epoch, temp_x10)
         self.drifts = []    # dict
         # How many hourly records the JOURNAL yielded, before the base and the
@@ -252,6 +268,8 @@ class Archive:
                 f = REC.unpack_from(raw)
                 if crc16(raw[:REC.size - 2]) == f[7]:
                     self.hourly.append((f[3], f[4], f[5], f[6]))
+                    if f[1] != BATT_NONE:
+                        self.battery[f[3]] = f[1]
                     self.journal_hourly += 1
             pos += n * HS_REC
 
@@ -506,6 +524,23 @@ def cmd_restore(args):
     print("restored; the device rebuilds RTC state from it on next boot")
 
 
+CSV_HEADER = ["kind", "time", "min_c", "max_c", "avg_c", "batt_mv",
+              "batt_status"]
+
+
+def _hourly_row(r, battery):
+    """One hourly CSV row.
+
+    `time` is the start of the hour the temperatures cover. The voltage was read
+    on the wake that closed that hour, so it was taken after the hour ended.
+    """
+    ts, mn, mx, av = r
+    temps = (["", "", ""] if mn == HOURLY_NO_DATA     # device was off
+             else [mn / 10.0, mx / 10.0, av / 10.0])
+    return ["hourly", _iso(ts), *temps,
+            *battery_fields(battery.get(ts, BATT_NONE))]
+
+
 DRIFT_CSV_HEADER = ["sync_time", "drift_s", "window_s", "ppm", "ambient_c",
                     "ambient_hours", "boot_count", "d_boot", "refresh_count",
                     "d_refresh", "arm", "comp_ppm"]
@@ -564,18 +599,15 @@ def cmd_dump(args):
             w.writerow(row)
         return
 
-    w.writerow(["kind", "time", "min_c", "max_c", "avg_c"])
-    for ts, mn, mx, av in arc.hourly:
-        if at and ts > at:
+    w.writerow(CSV_HEADER)
+    for r in arc.hourly:
+        if at and r[0] > at:
             continue
-        if mn == HOURLY_NO_DATA:
-            w.writerow(["hourly", _iso(ts), "", "", ""])  # device was off
-        else:
-            w.writerow(["hourly", _iso(ts), mn / 10.0, mx / 10.0, av / 10.0])
+        w.writerow(_hourly_row(r, arc.battery))
     for ts, x10 in arc.samples:
         if at and ts > at:
             continue
-        w.writerow(["sample", _iso(ts), "", "", x10 / 10.0])
+        w.writerow(["sample", _iso(ts), "", "", x10 / 10.0, "", ""])
 
 
 def cmd_merge(args):
@@ -590,13 +622,14 @@ def cmd_merge(args):
     used to be counted in the summary and then written nowhere, which made
     losing the drift dataset invisible until the backups were gone.
     """
-    hourly, samples, drifts, macs = {}, {}, {}, set()
+    hourly, battery, samples, drifts, macs = {}, {}, {}, {}, set()
     for path in args.files:
         with open(path, "rb") as f:
             arc = Archive(f.read())
         macs.add(arc.header["mac"])
         for r in arc.hourly:
             hourly[r[0]] = r
+        battery.update(arc.battery)
         for r in arc.samples:
             samples[r[0]] = r
         for d in arc.drifts:
@@ -607,15 +640,11 @@ def cmd_merge(args):
 
     out = open(args.output, "w", newline="") if args.output else sys.stdout
     w = csv.writer(out)
-    w.writerow(["kind", "time", "min_c", "max_c", "avg_c"])
+    w.writerow(CSV_HEADER)
     for ts in sorted(hourly):
-        _, mn, mx, av = hourly[ts]
-        if mn == HOURLY_NO_DATA:
-            w.writerow(["hourly", _iso(ts), "", "", ""])
-        else:
-            w.writerow(["hourly", _iso(ts), mn / 10.0, mx / 10.0, av / 10.0])
+        w.writerow(_hourly_row(hourly[ts], battery))
     for ts in sorted(samples):
-        w.writerow(["sample", _iso(ts), "", "", samples[ts][1] / 10.0])
+        w.writerow(["sample", _iso(ts), "", "", samples[ts][1] / 10.0, "", ""])
 
     drift_rows = list(_drift_rows([drifts[k] for k in sorted(drifts)]))
     if args.output:

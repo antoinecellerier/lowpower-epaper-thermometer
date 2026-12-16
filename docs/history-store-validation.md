@@ -48,6 +48,7 @@ Device-side steps from the implementation plan. Host-side equivalents pass in
 | 7 | Transport test: baud decisive on this board | | PARTIAL: 921600 works for short reads, fails a `--full` read on the CH340 (2026-08-23); 460800 works |
 | 8 | `erase_flash`: clean start, no boot loop | | PASS, many times; boot loop found and fixed 2026-07-25 |
 | 9 | PPK2: append / base / erase costs vs estimates | | DONE 2026-07-25, below |
+| 10 | Battery byte of the hourly record: on-battery mV matches the panel, `usb` on a rev A with VBUS | real ADC, divider and VBUS sense | open since 2026-12-16; host round trip passes, never flashed |
 
 ## Flash cost of a base snapshot, 2026-07-25 (ESP32-E, PPK2)
 

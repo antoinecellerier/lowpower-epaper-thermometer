@@ -126,17 +126,42 @@ static void reset_hist(void)
   memset(&g_drift, 0, sizeof(g_drift));
 }
 
-static void ring_push(time_t hour, int16_t mn, int16_t mx, int16_t av)
+static void ring_push(time_t hour, int16_t mn, int16_t mx, int16_t av,
+                      uint8_t battery_code = HISTORY_BATT_NONE)
 {
   HourlyEntry e = { mn, mx, av };
   g_hist.hourly[g_hist.hourly_idx] = e;
   g_hist.hourly_idx = (uint16_t)((g_hist.hourly_idx + 1) % HOURLY_HISTORY_SIZE);
   if (g_hist.hourly_count < HOURLY_HISTORY_SIZE) g_hist.hourly_count++;
   g_hist.hourly_latest_time = hour;
-  history_store_append_hourly(hour, &e);
+  history_store_append_hourly(hour, &e, battery_code);
 }
 
 static const time_t T0 = 1750000000;  // 2025-06-15, comfortably "plausible"
+
+// Battery readings the sample image carries, one per hour from T0. Covers every
+// code class and both edges of the range. check_sample.py compares the decoded
+// result with want_mv / want_status, which are written out here by hand so the
+// expectation comes from neither implementation.
+static const struct {
+  uint32_t mv; bool valid, usb; int want_mv; const char *want_status;
+} kBattery[] = {
+  { 3964, true,  false, 3966, "-" },
+  { 3000, true,  false, 3000, "-" },
+  { 2999, true,  false, 0,    "below-range" },
+  { 0,    true,  false, 0,    "below-range" },
+  { 3002, true,  false, 3000, "-" },
+  { 3003, true,  false, 3006, "-" },
+  { 4236, true,  false, 4236, "-" },
+  { 4506, true,  false, 4506, "-" },
+  { 4508, true,  false, 4506, "-" },
+  { 4509, true,  false, 0,    "above-range" },
+  { 9999, true,  false, 0,    "above-range" },
+  { 3525, false, false, 0,    "unrecorded" },   // rev A's ADC-failure figure
+  { 4200, true,  true,  0,    "usb" },
+  { 3525, false, true,  0,    "usb" },
+};
+static const int kBatteryCount = sizeof(kBattery) / sizeof(kBattery[0]);
 
 int main(int argc, char **argv)
 {
@@ -635,7 +660,10 @@ int main(int argc, char **argv)
     reset_hist();
     history_store_available();
     for (int i = 0; i < kHourly; i++)
-      ring_push(T0 + i * 3600, (int16_t)(180 + i), (int16_t)(220 + i), (int16_t)(200 + i));
+      ring_push(T0 + i * 3600, (int16_t)(180 + i), (int16_t)(220 + i), (int16_t)(200 + i),
+                i < kBatteryCount ? history_battery_code(kBattery[i].mv, kBattery[i].valid,
+                                                         kBattery[i].usb)
+                                  : HISTORY_BATT_NONE);
     for (int i = 0; i < kSparkline; i++)
     {
       temp_history_record(g_hist.temp, &g_hist.temp_count, T0 + i * 900,
@@ -670,6 +698,11 @@ int main(int argc, char **argv)
       // Last column is journal-decoded hourly records: every ring_push() also
       // journals, and the check needs the journal walk verified on its own.
       fprintf(e, "%d %d %d %d\n", kHourly, kSparkline, kDrift, kHourly);
+      // Then one line per hour: epoch, mV (0 = none), status ("-" = none).
+      for (int i = 0; i < kHourly; i++)
+        fprintf(e, "%lld %d %s\n", (long long)(T0 + i * 3600),
+                i < kBatteryCount ? kBattery[i].want_mv : 0,
+                i < kBatteryCount ? kBattery[i].want_status : "unrecorded");
       fclose(e);
     }
   }

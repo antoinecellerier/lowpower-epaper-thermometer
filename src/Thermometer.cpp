@@ -480,13 +480,14 @@ static void drift_state_load(const HistoryDriftState *d, bool trust_clock)
 
 // Write one finalized entry into the ring and mirror it to the flash archive.
 // Every ring write goes through here so the two can never diverge.
-static void hourly_append(time_t hour_start, const HourlyEntry &entry)
+static void hourly_append(time_t hour_start, const HourlyEntry &entry,
+                          uint8_t battery_code)
 {
   historical_data.hourly[historical_data.hourly_idx] = entry;
   historical_data.hourly_idx = (historical_data.hourly_idx + 1) % HOURLY_HISTORY_SIZE;
   if (historical_data.hourly_count < HOURLY_HISTORY_SIZE)
     historical_data.hourly_count++;
-  history_store_append_hourly(hour_start, &entry);
+  history_store_append_hourly(hour_start, &entry, battery_code);
 }
 
 // Update the hourly history buffer with a new temperature reading.
@@ -499,8 +500,12 @@ static void hourly_append(time_t hour_start, const HourlyEntry &entry)
 // it were skipped entirely the hour anchor would freeze for the whole outage,
 // and the eventual recovery would look like one long gap to the fill logic below
 // — which would repeat the last good hour across hours that measured nothing.
+//
+// battery_code is this wake's reading, so it goes on the newest record the wake
+// writes and nowhere else: after a gap, the finalized entry can be days older
+// than the measurement.
 static void update_hourly_history(time_t now, const struct tm *nowtm, float temp,
-                                  bool has_reading)
+                                  bool has_reading, uint8_t battery_code)
 {
   // Nothing here is meaningful without a wall clock: entries are filed by clock
   // hour, and a 1970 timestamp would file them ~54 years before everything
@@ -547,15 +552,16 @@ static void update_hourly_history(time_t now, const struct tm *nowtm, float temp
       entry.min_x10 = entry.max_x10 = entry.avg_x10 = HOURLY_NO_DATA;
     }
 
-    hourly_append(historical_data.current_hour_start, entry);
-
-    // Fill any skipped hours.
+    // Skipped hours to fill after it.
     // Uses time_t difference (UTC-based) so DST transitions are handled
     // correctly — a "spring forward" skip produces one fill, a "fall back"
     // repeat produces hours_elapsed=0 (no fill needed).
     int hours_elapsed = (int)((hour_start - historical_data.current_hour_start) / 3600);
     if (hours_elapsed > HOURLY_HISTORY_SIZE)
       hours_elapsed = HOURLY_HISTORY_SIZE;
+
+    hourly_append(historical_data.current_hour_start, entry,
+                  hours_elapsed > 1 ? HISTORY_BATT_NONE : battery_code);
 
     // A short gap means the ULP safety-net woke but no delta was detected, so
     // temperature was stable and the last known value is the best estimate. A
@@ -568,7 +574,8 @@ static void update_hourly_history(time_t now, const struct tm *nowtm, float temp
       gap.min_x10 = gap.max_x10 = gap.avg_x10 = HOURLY_NO_DATA;
 
     for (int i = 1; i < hours_elapsed; i++)
-      hourly_append(historical_data.current_hour_start + (time_t)i * 3600, gap);
+      hourly_append(historical_data.current_hour_start + (time_t)i * 3600, gap,
+                    i == hours_elapsed - 1 ? battery_code : HISTORY_BATT_NONE);
 
     // Update reference time: the last written entry's start-of-hour
     historical_data.hourly_latest_time = hour_start - 3600;
@@ -607,7 +614,8 @@ static void update_hourly_history(time_t now, const struct tm *nowtm, float temp
       // outran the ring, which is what the anchor must name.
       HourlyEntry nodata = { HOURLY_NO_DATA, HOURLY_NO_DATA, HOURLY_NO_DATA };
       for (int i = gap; i >= 1; i--)
-        hourly_append(hour_start - (time_t)i * 3600, nodata);
+        hourly_append(hour_start - (time_t)i * 3600, nodata,
+                      i == 1 ? battery_code : HISTORY_BATT_NONE);
       historical_data.hourly_latest_time = hour_start - 3600;
     }
     // Otherwise the clock has not passed the newest stored hour (a restored
@@ -1648,8 +1656,12 @@ const uint32_t low_battery_mv = 3200;
 const uint32_t no_battery_mv = 3000; // Controller stops delivering current at 2.9V
 #endif
 
-uint32_t read_battery_level()
+// *valid is false when the returned figure is not a measurement: an ADC failure,
+// a missing calibration, or a board with no divider. The figure is still safe to
+// display and to test against the shutdown threshold; it must not be archived.
+uint32_t read_battery_level(bool *valid)
 {
+  *valid = false;
 #if defined(ARDUINO_DFROBOT_FIREBEETLE_2_ESP32E)
   // https://dfimg.dfrobot.com/nobody/wiki/fd28d987619c16281bdc4f40990e5a1c.PDF => looks like 1M/1M divider == x2 ratio
   // GPIO34 (A2) = ADC1 channel 6
@@ -1679,10 +1691,11 @@ uint32_t read_battery_level()
   adc_cali_create_scheme_line_fitting(&lcfg, &cali);
 
   int raw = 0, mv = 0;
+  bool cali_ok = false;
   bool read_ok = (adc_oneshot_read(unit, ADC_CHANNEL_6, &raw) == ESP_OK);
   if (cali)
   {
-    adc_cali_raw_to_voltage(cali, raw, &mv);
+    cali_ok = (adc_cali_raw_to_voltage(cali, raw, &mv) == ESP_OK);
     adc_cali_delete_scheme_line_fitting(cali);
   }
   else
@@ -1699,6 +1712,7 @@ uint32_t read_battery_level()
 
   uint32_t battery_mv = (uint32_t)mv * 2;
   LOGI("Battery level: %d mV", (int)battery_mv);
+  *valid = cali_ok;
   return battery_mv;
 #elif defined(THERMOMETER_C6_BOARD)
   // Custom thermometer-c6 board: high-side switched 100k/100k divider
@@ -1738,10 +1752,11 @@ uint32_t read_battery_level()
   adc_cali_create_scheme_curve_fitting(&cfcfg, &cali);
 
   int raw = 0, mv = 0;
+  bool cali_ok = false;
   bool read_ok = (adc_oneshot_read(unit, ADC_CHANNEL_2, &raw) == ESP_OK);
   if (cali)
   {
-    adc_cali_raw_to_voltage(cali, raw, &mv);
+    cali_ok = (adc_cali_raw_to_voltage(cali, raw, &mv) == ESP_OK);
     adc_cali_delete_scheme_curve_fitting(cali);
   }
   else
@@ -1759,6 +1774,7 @@ uint32_t read_battery_level()
 
   uint32_t battery_mv = (uint32_t)mv * 2;
   LOGI("Battery level: %d mV", (int)battery_mv);
+  *valid = cali_ok;
   return battery_mv;
 #elif defined(ARDUINO_XIAO_ESP32C6)
   // https://wiki.seeedstudio.com/xiao_esp32c6_getting_started/#reading-battery-voltage
@@ -2109,7 +2125,7 @@ bool periodic_display_clear(const time_t now, struct tm nowtm)
 // parked session runs it repeatedly without sleeping between passes — and a hold
 // that skipped it would freeze the hour accumulator and leave a stale frame on
 // the panel, which is how the first attempt at that hold failed.
-static void wake_work(uint32_t battery_mv, float temp)
+static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
 {
   time_t now;
   struct tm nowtm;
@@ -2146,7 +2162,7 @@ static void wake_work(uint32_t battery_mv, float temp)
     update_temp_extremes(temp);
   // Called either way: the hour bookkeeping has to keep moving so the outage is
   // recorded as hours that measured nothing.
-  update_hourly_history(now, &nowtm, temp, temp_trusted);
+  update_hourly_history(now, &nowtm, temp, temp_trusted, battery_code);
 
   LOGI("now: %ld. next clear time: %ld. first boot time: %ld. prev_temp: %.1f",
        (long)now, (long)next_clear_time, (long)first_boot_time, previous_temp);
@@ -2762,7 +2778,11 @@ static void begin_wake_cycle(void)
 // of the sleep, and the wake sources that go with it.
 static void run_wake_cycle(bool ulp_sample_available)
 {
-  const uint32_t battery_mv = read_battery_level();
+  bool battery_valid;
+  const uint32_t battery_mv = read_battery_level(&battery_valid);
+  // VBUS sampled next to the ADC read it qualifies, not when the hour closes.
+  const uint8_t battery_code =
+      history_battery_code(battery_mv, battery_valid, vbus_present());
 
   // Shared even though it can only fire on battery: both of its arms require
   // VBUS to be absent, so inside a window it is a no-op by construction. Running
@@ -2801,7 +2821,7 @@ static void run_wake_cycle(bool ulp_sample_available)
     if (sensor.ReadUlpTemperature(&temp, previous_temp))
     {
       last_sensor_ok = true;
-      wake_work(battery_mv, temp);
+      wake_work(battery_mv, battery_code, temp);
       return;
     }
 
@@ -2831,7 +2851,7 @@ static void run_wake_cycle(bool ulp_sample_available)
 
   crash_log.stage = STAGE_SENSOR;
   temp = read_temperature();
-  wake_work(battery_mv, temp);
+  wake_work(battery_mv, battery_code, temp);
 }
 
 void setup()

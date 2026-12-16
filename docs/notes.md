@@ -1467,9 +1467,10 @@ Open:
 ## Rev A discharge on battery, read at harvest (2026-08-23)
 
 Boards 2 and 4 discharged at −2.93 and −2.92 mV/day over 11.6 days, agreeing
-to 0.4%. Two-point panel readings, not curves: pack voltage is journaled
-nowhere (`HistoryStore.h` has no field), and the end reading was taken before
-USB went in (charger ~100 mA).
+to 0.4%. Two-point panel readings, not curves: this firmware journaled pack
+voltage nowhere, and the end reading was taken before USB went in (charger
+~100 mA). Builds from 2026-12-16 on carry it in each hourly record
+(`batt_mv` in `history.py dump --csv`).
 
 | Board | Panel | Start | End | Elapsed | Rate | Cadence |
 |---|---|---|---|---|---|---|

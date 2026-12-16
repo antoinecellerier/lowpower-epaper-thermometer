@@ -140,11 +140,36 @@ bool history_store_available(void);
 // mean it often never fires at all.
 bool history_store_restore(RtcHistory *out, HistoryDriftState *drift);
 
+// Pack voltage as one byte of the hourly record. It lives only in the journal:
+// neither the RTC ring nor the base snapshot carries it, so the host tool is
+// its only reader. Out-of-range readings get their own codes because a clamped
+// one would decode as a plausible flat line. 0 is what every record without a
+// reading carries, including all those written before the field existed.
+#define HISTORY_BATT_NONE    0    // not measured, or the ADC read failed
+#define HISTORY_BATT_FIRST   1    // HISTORY_BATT_BASE_MV
+#define HISTORY_BATT_LAST    252  // 4506 mV
+#define HISTORY_BATT_BELOW   253
+#define HISTORY_BATT_ABOVE   254
+#define HISTORY_BATT_USB     255  // VBUS present: the ADC sees the charger
+#define HISTORY_BATT_BASE_MV 3000
+#define HISTORY_BATT_STEP_MV 6
+
+static inline uint8_t history_battery_code(uint32_t mv, bool valid, bool on_usb)
+{
+  if (on_usb) return HISTORY_BATT_USB;
+  if (!valid) return HISTORY_BATT_NONE;
+  if (mv < HISTORY_BATT_BASE_MV) return HISTORY_BATT_BELOW;
+  const uint32_t code = HISTORY_BATT_FIRST +
+      (mv - HISTORY_BATT_BASE_MV + HISTORY_BATT_STEP_MV / 2) / HISTORY_BATT_STEP_MV;
+  return code > HISTORY_BATT_LAST ? HISTORY_BATT_ABOVE : (uint8_t)code;
+}
+
 // Append one record. Cheap (single page program, no erase); safe to call on
 // every wake that produces data. min/max ride along with avg at no cost — the
 // record is 16 bytes either way — and the display needs them for the min/max
 // envelope and the derived daily extremes.
-void history_store_append_hourly(time_t hour_start, const HourlyEntry *entry);
+void history_store_append_hourly(time_t hour_start, const HourlyEntry *entry,
+                                 uint8_t battery_code = HISTORY_BATT_NONE);
 void history_store_append_drift(const HistoryDriftSample *s);
 
 // Request a base snapshot at the next flush. Called after a successful NTP

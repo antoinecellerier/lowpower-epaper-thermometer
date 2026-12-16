@@ -37,7 +37,7 @@ bool history_store_available(void) { return false; }
 uint8_t history_store_fault(void) { return HS_FAULT_NONE; }
 uint16_t history_store_flash_format(void) { return 0; }
 bool history_store_restore(RtcHistory *, HistoryDriftState *) { return false; }
-void history_store_append_hourly(time_t, const HourlyEntry *) {}
+void history_store_append_hourly(time_t, const HourlyEntry *, uint8_t) {}
 void history_store_append_drift(const HistoryDriftSample *) {}
 void history_store_mark_base_dirty(void) {}
 void history_store_flush(const RtcHistory *, const HistoryDriftState *, time_t) {}
@@ -147,7 +147,7 @@ struct __attribute__((packed)) HsBaseHeader {
 
 struct __attribute__((packed)) HsRec {
   uint8_t  type;
-  uint8_t  rsvd;
+  uint8_t  battery;    // HISTORY_BATT_*; 0 in records that predate the field
   uint16_t base_seq;   // low 16 bits of the base this record was written under
   uint32_t time;       // start-of-hour this entry covers
   int16_t  a, b, c;    // min, max, avg
@@ -1030,12 +1030,14 @@ bool history_store_restore(RtcHistory *out, HistoryDriftState *drift)
   return true;
 }
 
-void history_store_append_hourly(time_t hour_start, const HourlyEntry *entry)
+void history_store_append_hourly(time_t hour_start, const HourlyEntry *entry,
+                                 uint8_t battery_code)
 {
   if (!store_init()) return;
   HsRec r;
   memset(&r, 0, sizeof(r));
   r.type = REC_HOURLY;
+  r.battery = battery_code;
   r.base_seq = (uint16_t)(s_base_seq & 0xFFFF);
   r.time = (uint32_t)hour_start;
   r.a = entry->min_x10;
