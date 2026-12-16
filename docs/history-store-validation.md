@@ -205,6 +205,7 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 | 2026-09-16 | `xiao-hat` | `seeed_xiao_esp32c6_epaper_release` | none | `bbc7bd7` (1013936 B) | no | back to production after 24 days of arm 4; vanilla LP binary |
 | 2026-09-16 | FireBeetle | `dfrobot_firebeetle2_esp32e_release` | none | `fe3f7cb`, then `68af393` | no | first compensated release; `68af393` adds refit-on-restore |
 | 2026-12-16 14:11Z | board 1, small screen | `thermometer_c6_debug`, `RIG=revA-smallscreen` | none | `9794987` (1176688 B) | no | battery byte test (Plan row 10), over a board back from storage on `9fd9451`; archive backed up first (`hist-revA-board1-20261216.bin`, 1869 hourly, base seq 28) |
+| 2026-12-16 17:02Z | board 1, small screen | `thermometer_c6_release`, `RIG=revA-smallscreen` | none | `e7523f2` (1033088 B) | no | production build after the battery byte test |
 
 Boards 1, 2 and 4 are retired to the bench (2026-08-23); board 3 soaks at
 another location. Board 2 is bench scratch: erase it freely.
