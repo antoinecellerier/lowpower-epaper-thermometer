@@ -18,10 +18,14 @@ OUTPUT = os.path.join(PROJECT_ROOT, "include", "generated", "git_hash.h")
 
 
 def current():
-    """Short commit hash, suffixed `-dirty` when the tree has local changes."""
+    """Short commit hash, suffixed `-dirty` when the tree has local changes.
+
+    Tags are excluded: describe would name the commit after the nearest annotated
+    one, which overflows the archive's 16-byte git_hash fields."""
     try:
         return subprocess.check_output(
-            ["git", "describe", "--always", "--dirty"],
+            ["git", "describe", "--always", "--dirty",
+             "--exclude", "*"],
             cwd=PROJECT_ROOT, text=True, stderr=subprocess.DEVNULL
         ).strip()
     except Exception:
