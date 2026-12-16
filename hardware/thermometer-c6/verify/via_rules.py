@@ -38,6 +38,8 @@ PROJECT = os.path.dirname(HERE)
 BOARD_PATH = os.path.join(PROJECT, "thermometer-c6.kicad_pcb")
 ORIGIN = 100.0  # board-relative mm, as pcb_layout.BOARD["origin"]
 
+# Pads that may hold a via: exposed or centre ground pads whose datasheet
+# calls for ground vias (ESP32-C6-MINI-1 pad 49, SX1231H pad 25).
 VIA_PAD_OK = {("U1", "49"), ("U7", "25")}
 METAL_BODIES = ("J3", "SW1", "SW2", "SW3", "SW4", "SW5", "L1", "Y1")
 MASK_DAM = 0.35  # mm

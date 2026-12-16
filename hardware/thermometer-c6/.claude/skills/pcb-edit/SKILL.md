@@ -50,9 +50,11 @@ Two things the DRU does not tell you:
   `clearance + via_dia/2 + w/2` from a track centre, and `drill/2 + 0.4` from
   any other hole. Derive from the current DRU values rather than reusing a
   number from a previous session.
-- **Via-in-pad is rev A only** (POFV). Rev B allows a via in no pad but U1's
-  GND centre pad; `verify/via_rules.py` checks that, the mask dam, the
-  metal-body and the crystal rules.
+- **Via-in-pad is rev A only** (POFV). Rev B allows a via in a pad only
+  where that pad is an exposed or centre ground pad whose datasheet calls for
+  ground vias. `VIA_PAD_OK` in `verify/via_rules.py` lists the pads that
+  qualify; the tool also checks the mask dam, the metal-body and the crystal
+  rules.
 
 `make hand` copies the `.kicad_dru` into the GUI working copy. Without it the
 GUI and any `kicad-cli pcb drc` run from that directory silently drop every
