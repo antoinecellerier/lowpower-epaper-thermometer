@@ -176,7 +176,7 @@ def main():
           and all(unconnected("U7", p) for p in (8, 9, 10, 11, 12, 19, 23)))
     check("RF chain, chip to antenna: RFIO (21), 4.7nH series, 5.6pF shunt "
           "with a 33nH choke to VR_PA (24, 10nF to GND), 47pF series, then "
-          "6.8nH / 8.2pF / 6.8nH / 6.8pF low-pass into the wire hole AE1",
+          "6.8nH / 8.2pF / 6.8nH / 6.8pF low-pass into the wire land AE1",
           nets.get(N("U7", 21), set()) == {("U7", "21"), ("L3", "1")}
           and nets.get(N("L3", 2), set()) ==
           {("L3", "2"), ("L4", "1"), ("C39", "1"), ("C40", "1")}

@@ -109,18 +109,14 @@ def rel(pos):
 
 
 def check_corner_arcs(board):
-    """Every convex corner rounded R=BOARD['corner_r'], each arc a quarter
-    turn centred on that corner's (r, r) inset, joined by straight edges.
+    """All four corners rounded R=BOARD['corner_r'], each arc a quarter turn
+    centred on that corner's (r, r) inset, joined by the four straight edges.
 
-    The outline is one rectangle: the 45x32 body extended BOARD["north"] mm
-    above its origin, so four convex corners. The corner list is restated
-    here from BOARD's numbers, not read from pcb_layout.outline_vertices(),
-    so a generator slip cannot satisfy it.
-
-    H1 sits on the NW inset and H2 on the SE inset, so hole and edge stay
-    concentric there. A radius change, a moved mount or a corner that
-    reverted to a square would each break that, and none of them shows up in
-    a bounding-box check -- so assert the arcs themselves.
+    The centres are the point of the whole shape: H1/H2 sit on the NW/SE ones,
+    so hole and edge stay concentric and the ring of material around each mount
+    is uniform (r - hole_radius all the way round). A radius change, a moved
+    mount or a corner that reverted to a square would each break that, and none
+    of them shows up in a bounding-box check -- so assert the arcs themselves.
     """
     r = pl.BOARD.get("corner_r")
     if not r:
@@ -128,8 +124,7 @@ def check_corner_arcs(board):
              "the design, a square board is a regression")
         return
     w, h = pl.BOARD["size"]
-    north = pl.BOARD["north"]
-    want = {(r, r - north), (w - r, r - north), (r, h - r), (w - r, h - r)}
+    want = {(r, r), (w - r, r), (r, h - r), (w - r, h - r)}
     # The outer profile is 4 corner arcs + 4 segments; the sensor slot adds
     # its own closed contour (4 arcs + 4 segments, checked by check_slot).
     arcs, segs, other = [], [], 0
@@ -170,18 +165,15 @@ def check_corner_arcs(board):
             fail(f"corner arc centre ({cx:.2f},{cy:.2f}) is not a corner inset")
     for c in sorted(want - seen):
         fail(f"corner ({c[0]:.2f},{c[1]:.2f}) has no R{r} arc")
-    for ref, centre, what in (("H1", (r, r - north),
-                               "concentric with its corner arc"),
-                              ("H2", (w - r, h - r),
-                               "concentric with its corner arc")):
+    for ref, centre in (("H1", (r, r)), ("H2", (w - r, h - r))):
         fp = board.FindFootprintByReference(ref)
         if fp is None:
             fail(f"{ref} mounting hole missing")
             continue
         x, y = rel(fp.GetPosition())
         if abs(x - centre[0]) > 0.01 or abs(y - centre[1]) > 0.01:
-            fail(f"{ref} at ({x:.2f},{y:.2f}) is not {what}, "
-                 f"({centre[0]:.2f},{centre[1]:.2f})")
+            fail(f"{ref} at ({x:.2f},{y:.2f}) is not concentric with its corner "
+                 f"arc at ({centre[0]:.2f},{centre[1]:.2f})")
 
 
 def check_slot(board):
@@ -205,8 +197,7 @@ def check_slot(board):
     hole = polys.Hole(0, 0)
     pts = [rel(hole.CPoint(i)) for i in range(hole.PointCount())]
     w, h = pl.BOARD["size"]
-    top = -pl.BOARD["north"]
-    north = min(y for _, y in pts) - top
+    north = min(y for _, y in pts)
     east = w - max(x for x, _ in pts)
     for what, gap in (("north", north), ("east", east)):
         if not 1.8 <= gap <= 2.5:
@@ -217,7 +208,7 @@ def check_slot(board):
         fail(f"sensor slot vertical leg is {width:.3f}mm wide, want "
              f"{slot['width']} (>= 1.0, JLC non-plated slot minimum)")
     r = pl.BOARD["corner_r"]
-    if any(x > w - r and y < top + r for x, y in pts):
+    if any(x > w - r and y < r for x, y in pts):
         fail("sensor slot reaches into the NE corner arc's square")
 
 
@@ -478,10 +469,10 @@ def main():
             fail("rule area U5-sensor is not the ISLAND rectangle")
     bx1, by1, bx2, by2 = pl.BRIDGE_GND
     ix1, iy1, ix2, iy2 = pl.ISLAND
-    if not (bx1 == ix1 and by1 == iy1 and bx2 <= 41.0 and by2 <= 2.0):
+    if not (bx1 == ix1 and by1 == iy1 and bx2 <= ix1 + 2.4 and by2 <= 2.0):
         fail(f"BRIDGE_GND {pl.BRIDGE_GND} is not a box on the north bridge "
-             "(west and north sides on ISLAND's, east side <= 41.0, south "
-             "side <= 2.0)")
+             "(west and north sides on ISLAND's, east side <= 2.4mm east of "
+             "its west side, south side <= 2.0)")
     if pl.LAYERS == 2:
         check_bridge_track_2l(board)
     in1_island = 0.0
@@ -538,10 +529,9 @@ def main():
     else:
         bb = outlines.BBox()
         w, h = bb.GetWidth() / 1e6, bb.GetHeight() / 1e6
-        ew = pl.BOARD["size"][0]
-        eh = pl.BOARD["size"][1] + pl.BOARD["north"]
+        ew, eh = pl.BOARD["size"]
         if abs(w - ew) > 0.2 or abs(h - eh) > 0.2:
-            fail(f"outline {w:.1f}x{h:.1f} != BOARD size {ew}x{eh}")
+            fail(f"outline {w:.1f}x{h:.1f} != pcb_layout.BOARD {ew}x{eh}")
     check_corner_arcs(board)
     check_slot(board)
 

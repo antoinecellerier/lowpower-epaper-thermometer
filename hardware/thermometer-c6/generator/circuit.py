@@ -275,7 +275,8 @@ COMPONENTS = [
     # and table 32, 868MHz column). Designators there map to ours as noted on
     # each part. NSS on GPIO8, MISO on GPIO16, SCK and MOSI shared with the
     # panel bus, DIO0 on GPIO17, DIO2 on a bench pad. The antenna is 86mm of
-    # wire soldered into AE1. PA_BOOST is unused: RFIO carries both
+    # wire lap-soldered onto AE1, a top-side land at the board edge that the
+    # wire leaves over. PA_BOOST is unused: RFIO carries both
     # directions, so there is no RF switch.
     dict(ref="U7", lib_id="RF:SX1231IMLTRT", value="SX1231HIMLTRT",
          footprint="Package_DFN_QFN:QFN-24-1EP_5x5mm_P0.65mm_EP3.25x3.25mm",
@@ -320,8 +321,8 @@ COMPONENTS = [
     dict(ref="R31", lib_id="Device:R", value="100k", footprint=R0402,
          lcsc="C25741", zone="L: 868MHz radio"),  # MOSI pull-down
     dict(ref="AE1", lib_id="Device:Antenna", value="86mm wire",
-         footprint="local:WireHole_D1.4mm_Drill0.7mm",
-         lcsc="", zone="L: 868MHz radio"),  # plated hole for the quarter-wave wire, hand-soldered
+         footprint="local:WireLand_1.5x3.0mm_Drill0.9mm",
+         lcsc="", zone="L: 868MHz radio"),  # top-side edge land for the quarter-wave wire, hand-soldered; plated anchor hole at its inner end
 
     # ---- M: Buttons (one ADC ladder on GPIO5, wakes the chip) ----
     # A press pulls BTN from 3.3V to 0.03V (MODE), 0.30V (MINUS) or 0.60V

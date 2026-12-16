@@ -26248,7 +26248,7 @@
         )
       )
     )
-    (property "Footprint" "local:WireHole_D1.4mm_Drill0.7mm"
+    (property "Footprint" "local:WireLand_1.5x3.0mm_Drill0.9mm"
       (at 261.62 323.85 0)
       (effects
         (font
