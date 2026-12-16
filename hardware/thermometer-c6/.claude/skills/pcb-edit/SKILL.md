@@ -4,8 +4,9 @@ description: >-
   Changing the thermometer-c6 PCB and getting it past the gate — what DRC
   actually enforces, the geometry traps that make a clearance read wrong, pcbnew
   scripting conventions, the two rendering instabilities that produce phantom
-  results, the verify/ tool index, the placement-before-routing order, and how
-  to prove a part's geometry. Use when placing or moving parts,
+  results and the verify/ tool index, with reference files for the
+  placement-before-routing checklist, routing conventions, pcbnew scripting and
+  proving a part's geometry. Use when placing or moving parts,
   editing generator/pcb_layout.py or pcb_routes.py, harvesting a GUI
   hand-routing pass, chasing a DRC violation, writing ad-hoc pcbnew, or
   verifying a footprint, orientation, pin 1 or placement datum.
@@ -22,6 +23,17 @@ one thing from it is worth repeating because it is destructive:
 > Harvest with `extract_tracks.py … -o generator/pcb_routes.py`. **Never a shell
 > `>` redirect** — it truncates `pcb_routes.py` before the harvester's own
 > imports run, and `pcb_routes.py` is the board's copper.
+
+## Reference files
+
+Read the one the task needs, from this skill's directory:
+
+| File | Read it when |
+|---|---|
+| `placement.md` | placing, moving or turning parts, or before routing a new area: the placement-before-routing checklist and its metric loop |
+| `routing-conventions.md` | laying or seeding copper: widths, angles, return vias, grid, layer choice |
+| `scripting.md` | writing ad-hoc pcbnew, or needing `pcb.py`'s environment switches and the installed toolchain |
+| `proving-geometry.md` | claiming a land pattern, orientation, pin 1 or placement datum: what a proof directory holds |
 
 ## What DRC actually enforces
 
@@ -44,8 +56,7 @@ Two things the DRU does not tell you:
 
 `make hand` copies the `.kicad_dru` into the GUI working copy. Without it the
 GUI and any `kicad-cli pcb drc` run from that directory silently drop every
-scoped rule and report violations the real board does not have (68 vs 7,
-observed).
+scoped rule and report violations the real board does not have.
 
 ## Geometry traps
 
@@ -85,99 +96,6 @@ These are why a clearance check reads wrong, in both directions.
 Also: `verify/drc_summary.py` only digests `out/drc.json`. Run `make drc` after
 every `make pcb`, before the gate; `make drc` exits 1 while nets are unrouted.
 
-## Scripting the board (pcbnew, KiCad 10)
-
-Prefer the `verify/` tools below; write ad-hoc pcbnew only for one-off geometry —
-and start from the shared helper (board origin is (100,100); pcbnew coords are
-nm):
-
-```python
-import sys; sys.path.insert(0, "verify")
-from geom import load, rel, vi, seg_width
-b = load()                       # committed board; load("out/hand/...", fill=False)
-x, y = rel(pad.GetPosition())    # nm -> board-mm, origin removed
-```
-
-- **Track vs via width differ**: `track.GetWidth()` takes no argument;
-  `via.GetWidth(pcbnew.F_Cu)` does. Calling `GetWidth()` on a via spams
-  `PCB_VIA::GetWidth called without a layer` to stderr — harmless, drop with
-  `2>/dev/null`.
-- Element type: `t.Type() == pcbnew.PCB_VIA_T` / `PCB_TRACE_T` / `PCB_ARC_T`.
-- To import a `verify/` or `generator/` module, `sys.path.insert(0, "verify")`
-  then `import gnd_islands`; run with `PYTHONDONTWRITEBYTECODE=1`.
-
-`generator/pcb.py` env interface: `PCB_NO_ROUTES=1` (authored copper only),
-`PCB_OUT_DIR=<dir>` (render target), `FAB_STAMP="<hash> <date>"` (silk stamp).
-
-Toolchain present: `kicad-cli` 10.x, the `pcbnew` python module, `inkscape`,
-`convert`/`magick`, `freecad`/`freecadcmd` (lowercase), `pdftoppm`, `gs`.
-Absent: `rsvg-convert`, `openscad`, `zip` (use `python3 -m zipfile`).
-
-## Placing before routing
-
-Placement and orientation remove crossings; copper cannot. Settle them on the
-metrics before laying a track, in this order. It is the order rev B was built
-in (git log 2026-11-12, from `2a9d8bb`).
-
-1. **Constraints first.** Fab minimums, vendor placement rules and the layer
-   decision go into `REV-B.md` before any part moves.
-2. **Anchors.** Outline, module, connectors, buttons, mounting holes, sensor
-   island. Unrouted, with DRC showing nothing but open connections.
-3. **Regroup small parts per area**, scored on `crossings.py`: crossings
-   first, airwire length second. Reserve a lane for any bus that must cross
-   the board (the six panel lines).
-4. **Adjacency audit** with `adjacency.py`: every non-anchor part against its
-   nearest same-net pad, GND and long-haul nets left out. Split a block by
-   function when its halves serve different pins. Turn parts so signal pads
-   face their partners. Make nets leave a pin row in pin order.
-5. **Seed** GND vias with their pad stubs, then the short links between pads
-   that sit beside their partner. A GND pad left without a via gets a comment
-   in `pcb_layout.py` saying which lane or decision it waits for.
-6. **Route by priority**: the booster loop, the reserved bus, the supply
-   trunk, then region by region. A crossing placement could not remove is
-   where a via hop goes. Try B.Cu before In2: every signal on In2 is a net the
-   2-layer variant (`make drc2`) cannot connect.
-7. **A part moved during routing** is recorded in its commit with the
-   `crossings.py --vs` and `adjacency.py` deltas. Trading airwire length for
-   via access is legitimate when the message says so.
-
-A region brief for a routing subagent gives it authority to rework seeding,
-move stitch vias and nudge or turn small passives before reporting a net open.
-Anchors stay fixed unless the user agrees.
-
-No part-density target is recorded. The limits are courtyard overlap (DRC),
-the fab minimums in `REV-B.md` and the screw-head circles `check_pcb.py`
-enforces.
-
-## Routing conventions
-
-Checks enforce some of these; the rest are how rev B was routed (git log
-2026-11-12) and nothing fails when they slip.
-
-- **Trial before seed.** A planned path or via field is laid as trial copper
-  with its obstacles in place and passes DRC before it is seeded. The plan
-  comment in `pcb_layout.py` then carries the verified coordinates.
-- **Reserve via spots.** Do not seed a GND via on a spot a net still to be
-  routed needs. Leave the pad open and say in `pcb_layout.py` which path it
-  waits for.
-- **Widths.** Plain signals 0.2 mm. Supply trunks and the booster switch node
-  0.5 mm. 0.3 mm only for the links into J4's 0.5 mm pitch, inside the
-  `fpc-fanout` area. A net keeps one width; `track_rules.py` fails a neck
-  outside a pad.
-- **Angles.** 45 and 90 degree segments only, right-angle corners chamfered,
-  no acute corner at a via.
-- **Return path.** A signal that changes layer gets a GND via beside its
-  via. GND pads that sit close may share one via; the comment at the GND
-  block of `pcb_layout.py` says which pads may not.
-- **Grid.** Vias and track vertices sit on a 0.01 mm grid. `hand_diff.py`
-  rounds there, so a finer coordinate reads as a moved via on a fresh copy.
-- **Layer choice.** B.Cu is the second signal layer because a trace there
-  can be probed and reworked. In2 stays GND as the reference under B.Cu.
-- **A pad whose centre lies in a keep-out** takes its stub from a point
-  inside the pad and outside the keep-out.
-- **Double-backs.** When a new approach reaches a pad from another side,
-  re-lay the seeded link at that pad so no track runs back over its own pad.
-
 ## Review tools (`verify/`)
 
 Usage is in each module's top docstring — **they do not parse `--help`.**
@@ -212,36 +130,3 @@ each zone's frame from its dashed `rectangle` in the generated `.kicad_sch`;
 schematic change, not a silk or placement one.
 
 Either way: a render you have not looked at is not a review.
-
-## Proving a part's geometry
-
-A claim about a land pattern, a part's orientation, pin 1 or a placement datum
-ships a proof directory, `archive/proofs/<ref>-<topic>/` (`j3-datum`,
-`j4-proof`). Start it there, not in `out/`: the code and docs that act on the
-claim cite it, and `out/` is gitignored.
-
-- **`VERDICT.md`**: the claim and the result first, then each number with the
-  datum it is measured from.
-- **Scripts** that produce every number, run from the board directory with
-  relative paths. Reference `local.3dmodels/` and `datasheets/`, don't copy
-  them.
-- **An annotated image per claim**: the real part (STEP projection or KiCad 3D
-  render) or the vendor drawing, overlaid with copper taken from the board file,
-  with pin 1, the mouth and the datum labelled and the measured dimensions drawn
-  on. A plain render doesn't count. J3's render looked right because its model
-  sat 180° off the copper.
-- **Independent sources checked separately**: STEP, vendor drawing, board
-  copper. The claim holds when they agree. Record any disagreement in the
-  verdict.
-
-Then add a row to `archive/proofs/README.md` and cite the path from every
-generator comment, check and doc that encodes the result.
-
-Techniques that worked here:
-- Isolating contacts in a STEP by their gold colour (`j4-proof/` part A).
-- Bounding boxes from face vertices only (`j3-land/` §7).
-- Parsing the datasheet's vector content stream, cross-checked by raster
-  (`j3-datum/`).
-- Footprint bounding boxes projected onto images
-  (`archive/order-2026-07-20/xray/annotate.py`).
-- Pad-crosshair overlays on the JLC preview (`generator/fab_cpl.py`).
