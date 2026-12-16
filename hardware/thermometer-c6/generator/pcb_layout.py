@@ -29,8 +29,11 @@ SILK_SHAPES: [("rect"|"line", x1, y1, x2, y2[, layer[, width]])]  silk GRAPHIC
         = one unfilled rectangle (opposite corners), "line" = one straight
         segment; layer defaults "F.SilkS", width defaults 0.15mm
 
-Rev B floorplan (45x32, 4 layers, every assembled part on the top side):
-  NW        H1 mount, then the EN/BOOT buttons along the north edge
+Rev B floorplan (45x32 body, 4 layers, every assembled part on the top side):
+  north     button row on the north border (y -9..-1.4): MINUS, PLUS, MODE,
+            a gap, RST, BOOT; H1 in the NW corner west of it
+  NW        the SX1231H between the button row and U1, its RF chain in a
+            band under the buttons running east to the antenna wire hole
   west      U1 MINI-1, antenna end at the west edge, antenna strip under a
             four-layer copper keep-out that starts 3mm south of H1's head
   SW        charger, LDO, battery FET and VBAT divider below U1
@@ -60,21 +63,38 @@ LAYERS = int(_os.environ.get("PCB_LAYERS", "4"))
 if LAYERS not in (2, 4):
     raise SystemExit(f"pcb_layout: PCB_LAYERS={LAYERS}, want 2 or 4")
 
-# corner_r rounds all four corners with arcs centred on each corner's
-# (corner_r, corner_r) inset point. H1 (NW) and H2 (SE) sit exactly on two of
-# those inset points, so each holed corner's arc is CONCENTRIC with its hole
-# and each 2.2mm hole keeps a uniform 1.10mm of material out to the edge. The
-# NE/SW corners carry the same arc with no hole so the outline reads as one
-# shape. Radius == the mount inset is what makes the arc tangent to both
-# edges. size is the CENTRELINE rectangle (plots show it plus the 0.1mm
-# Edge.Cuts stroke).
+# size is the 45x32 body, whose NW corner is the coordinate origin. corner_r
+# rounds every convex corner of the outline with an arc centred on that
+# corner's (corner_r, corner_r) inset point. H2 (SE) sits exactly on its inset
+# point, so that corner's arc is CONCENTRIC with the hole and the 2.2mm hole
+# keeps a uniform 1.10mm of material out to the edge. H1 sits on the body's
+# NW inset point, 2.2mm from the west edge. Radius == the mount inset is what
+# makes the arc tangent to both edges. size is the CENTRELINE rectangle (plots
+# show it plus the 0.1mm Edge.Cuts stroke).
 #
 # 45mm, not 44: J3's courtyard (mouth on the south edge) and J4's (centred on
 # y16) overlap in y, so J3 must end west of J4; J1's courtyard must stay 10mm
 # from the antenna strip; and the two connectors keep 3mm between their
 # courtyards. At 44mm those three leave J1 0.6mm short of the antenna
 # distance; at 45mm J1 clears it by 0.01mm and J3 clears J4 by 0.36mm.
-BOARD = dict(origin=(100.0, 100.0), size=(45.0, 32.0), corner_r=2.2)
+#
+# The board extends `north` mm above that rectangle for the button row, so the
+# north edge lies at y = -north and every coordinate of the 45x32 body keeps
+# its value. H1 sits on the NW inset point of the extended outline.
+BOARD = dict(origin=(100.0, 100.0), size=(45.0, 32.0), corner_r=2.2,
+             north=9.0)
+NORTH_Y = -BOARD["north"]
+# Bounding box of the outline, (x1, y1, x2, y2).
+BBOX = (0.0, NORTH_Y, BOARD["size"][0], BOARD["size"][1])
+
+
+def outline_vertices():
+    """Outline corner points clockwise from the NW corner, each with its
+    corner radius: [(x, y, r), ...]."""
+    w, h = BOARD["size"]
+    r = BOARD["corner_r"]
+    return [(0.0, NORTH_Y, r), (w, NORTH_Y, r), (w, h, r), (0.0, h, r)]
+
 
 # Sensor island: a closed L-shaped slot, 1.0mm wide (JLC non-plated slot
 # minimum), drawn as the path a 1.0mm bit leaves. Its centreline runs down a
@@ -87,17 +107,17 @@ BOARD = dict(origin=(100.0, 100.0), size=(45.0, 32.0), corner_r=2.2)
 # bounding region out to the north and east edges, island and both bridges.
 # No layer pours there except In1.Cu inside BRIDGE_GND: the north bridge
 # carries GND as an In1.Cu strip, which ends at the stitch via at
-# (40.65, 1.6) just east of the bridge (thermal model: verify/thermal.py).
-# The strip is the return path for the three F.Cu tracks of the bridge
-# (+3V3, SCL, SDA at y0.6/1.0/1.4).
-SLOT = dict(leg_x=39.1, leg_y=6.5, width=1.0, bend_r=1.0, bridge=2.0)
-SLOT_N_END = SLOT["bridge"] + SLOT["width"] / 2           # centre y, north end
+# (40.65, NORTH_Y + 1.6) just east of the bridge (thermal model:
+# verify/thermal.py). The strip is the return path for the three F.Cu tracks
+# of the bridge (+3V3, SCL, SDA at 0.6/1.0/1.4mm below the north edge).
+SLOT = dict(leg_x=39.1, leg_y=NORTH_Y + 6.5, width=1.0, bend_r=1.0, bridge=2.0)
+SLOT_N_END = NORTH_Y + SLOT["bridge"] + SLOT["width"] / 2  # centre y, north end
 SLOT_E_END = BOARD["size"][0] - SLOT["bridge"] - SLOT["width"] / 2  # centre x
-ISLAND = (SLOT["leg_x"] - SLOT["width"] / 2, 0.0,
+ISLAND = (SLOT["leg_x"] - SLOT["width"] / 2, NORTH_Y,
           BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
 # In1.Cu GND strip across the north bridge, the return path under the three
 # F.Cu tracks; its east and south sides stop 0.3mm past the bridge via.
-BRIDGE_GND = (ISLAND[0], ISLAND[1], 40.95, 1.9)
+BRIDGE_GND = (ISLAND[0], ISLAND[1], 40.95, NORTH_Y + 1.9)
 EAST_BRIDGE = (SLOT_E_END, SLOT["leg_y"] - SLOT["width"] / 2,
                BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
 
@@ -106,18 +126,16 @@ STITCH_VIA = dict(diameter=0.5, drill=0.3)
 
 PLACE = {
     # mounts: NW and SE corner insets, concentric with the corner arcs
-    "H1": (2.2, 2.2, 0),
+    "H1": (2.2, -6.8, 0),
     "H2": (42.8, 29.8, 0),
 
     # U1: antenna end 0.3mm inside the west edge, antenna strip starting 3mm
     # south of H1's screw head
     "U1": (11.35, 14.15, 90),
 
-    # buttons on the north edge above U1; BOOT and GPIO8 pull-ups between SW2
-    # and the EPD gate
-    "SW1": (8.7, 2.9, 0),
-    "SW2": (16.6, 2.9, 0),
-    "R7": (21.5, 2.75, 180),
+    # RST and BOOT buttons above U1; the BOOT pull-up between SW2 and the
+    # EPD gate
+    "R7": (32.2, -0.2, 90),
     "R25": (21.5, 3.8, 180),
 
     # under U1's south row, outside its 1.2mm fan-out ring: C7/C8 at pin 3, C29
@@ -132,7 +150,6 @@ PLACE = {
     # of U1 its +3V3 pad sat east of the VBAT_ADC and VDIV_EN tracks with no
     # F.Cu path and no via spot; here EN surfaces for SW1 anyway and +3V3
     # costs one via off the B.Cu trunk
-    "R6": (8.7, 6.6, 180),
 
     # VBAT divider below the south row: Q5 gate driver with R19 (VDIV_EN from
     # pin 6, on F.Cu down x12.25 between C29.2 and C9.1), Q4 high-side switch
@@ -230,9 +247,9 @@ PLACE = {
 
     # sensor island (U5 escapes toward the north bridge) and its I2C pull-ups
     # west of the bridge, +3V3 pads north on the y0.73 feed
-    "U5": (41.6, 3.0, 270),
-    "C12": (43.5, 2.95, 270),
-    "C13": (41.6, 4.9, 0),
+    "U5": (41.6, -6.0, 270),
+    "C12": (43.5, -6.05, 270),
+    "C13": (41.6, -4.1, 0),
     "R10": (35.15, 1.24, 270),
     "R11": (36.2, 1.24, 270),
 
@@ -242,14 +259,64 @@ PLACE = {
     # TP4..TP7 DC/CS/SCK/MOSI in one bottom row south of the EPD via row,
     # behind U1's north pin row, west to east in lane order.
     "TP1": (33.0, 1.85, 0),
-    "TP2": (17.8, 3.4, 0, "B"),
-    "TP3": (15.0, 3.4, 0, "B"),
+    "TP2": (21.0, 2.9, 0, "B"),
+    "TP3": (24.4, 4.0, 0, "B"),
     "TP8": (9.84, 8.4, 0, "B"),
-    "TP9": (9.9, 4.2, 0, "B"),
+    "TP9": (10.3, 4.5, 0, "B"),
     "TP4": (12.04, 8.4, 0, "B"),
     "TP5": (14.24, 8.4, 0, "B"),
     "TP6": (16.6, 8.4, 0, "B"),
     "TP7": (18.95, 8.4, 0, "B"),
+
+    # ---- button row on the north border, west to east ----
+    # Turned 90 degrees: pin 1 is each button's west pad pair, pin 2 (GND) its
+    # east pair. MINUS, PLUS, MODE, then RST and BOOT behind a 2.6mm gap.
+    "SW3": (7.85, -5.15, 90),
+    "SW4": (13.6, -5.15, 90),
+    "SW5": (19.35, -5.15, 90),
+    "SW1": (27.6, -5.15, 90),
+    "SW2": (33.35, -5.15, 90),
+    # ---- 868MHz radio, between the button row and U1 ----
+    # U7 SX1231H unrotated: RF pins north, supply/crystal/reset west, DIO
+    # south, SPI east. North side e->w 19 RXTX, 20 GND, 21 RFIO, 22 GND,
+    # 23 PA_BOOST, 24 VR_PA; west side n->s 1 VBAT1, 2 VR_ANA, 3 VR_DIG,
+    # 4 XTA, 5 XTB, 6 RESET; south side w->e 7 DIO0 .. 12 DIO5; east side
+    # s->n 13 VBAT2, 14 GND, 15 SCK, 16 MISO, 17 MOSI, 18 NSS.
+    "U7": (12.3, 2.95, 0),
+    # RF chain in one row east from RFIO, in the band between the button
+    # row and U7: L3, the node's shunt C39, C40, then the low-pass L5, C41,
+    # L6, C42 into AE1, the wire hole in the gap between the button groups.
+    # The choke L4 and VR_PA's capacitor C36 stand west of L3 over pin 24.
+    "L3": (13.11, -0.74, 0),
+    "L4": (11.16, -0.74, 180),
+    "C36": (9.2, -0.74, 180),
+    "C39": (16.2, -0.26, 270),
+    "C40": (17.7, -0.74, 0),
+    "L5": (19.65, -0.74, 0),
+    "C41": (21.15, -0.26, 270),
+    "L6": (22.65, -0.74, 0),
+    "C42": (24.15, -0.26, 270),
+    "AE1": (25.6, -0.3, 0),
+    # crystal west of pins 4/5, decoupling north-west of pins 1..3
+    "Y2": (6.3, 4.0, 0),
+    "C37": (8.4, 3.7, 270),
+    "C38": (8.4, 5.62, 270),
+    "C31": (8.6, 0.75, 90),
+    "C34": (7.58, 0.75, 90),
+    "C35": (6.56, 0.75, 90),
+    "C33": (15.98, 4.405, 90),
+    "C32": (5.28, 0.75, 90),
+    "R30": (18.5, 0.9, 0),
+    "R31": (19.2, 2.375, 0),
+    # ladder: one resistor under each user button's pin 1, pull-up R26
+    "R27": (2.1, -2.4, 90),
+    "R28": (3.15, -2.4, 90),
+    "R29": (4.2, -2.4, 90),
+    "R26": (3.5, -0.8, 0),
+    "R6": (30.0, -0.6, 0),
+    # bench pads, bottom side: +3V3 and the radio's RESET
+    "TP10": (12.3, -0.55, 0, "B"),
+    "TP11": (2.6, 4.5, 0, "B"),
 }
 
 # EPD lane. The six EPD lines leave U1 pins 29..24 in the order J4 pins 9..14
@@ -278,11 +345,11 @@ PLACE = {
 # lane is open to the south, at the y6.9 via row: each stub leaves its via
 # south and fans out to a pad on y8.4, behind U1's north pin row, 1.4mm or
 # more from every via (pad edge to via annulus 0.35mm, the mask dam). TP8
-# (UART_TX) takes the row's west end: pin 31 runs 1.3mm on F.Cu to a 0.5mm via
+# (RF_MISO, TXD0) takes the row's west end: pin 31 runs 1.3mm on F.Cu to a 0.5mm via
 # at (10.94, 9.36) midway between the TX and DC pads, as U1.51's GND via sits
 # between CS and SCK. TX, DC and CS are 2.2mm apart: the +3V3 drop on B.Cu
 # west of TX and U1.51's via east of CS bound the three. The row leaves y9.15..9.81 between the pads and the
-# +3V3 trunk, and the back-silk names sit over the trunk. TP9 (UART_RX) is
+# +3V3 trunk, and the back-silk names sit over the trunk. TP9 (RF_DIO, RXD0) is
 # apart from the row, behind SW1: pin 30 runs north on F.Cu to a via at
 # (11.35, 6.9), the west end of the y6.9 via row, and B.Cu carries it
 # north-west to the pad at (9.9, 4.2).
@@ -336,9 +403,10 @@ PLACE = {
 # a via at (21.6, 13.5) between U2 and C1. On F.Cu it feeds U2.1 and U2.3
 # along y13.5 and C1.1, and C1.1 drops straight to D2.1.
 #
-# BOOT and GPIO8 leave pins 23/22 north on F.Cu at x17.5 and x17.9, in the
+# BOOT and RF_NSS (GPIO8) leave pins 23/22 north on F.Cu at x17.5 and x17.9, in the
 # gap between MOSI's stub and C4. BOOT joins SW2's two pin-1 pads along y1.025
-# and climbs x20.99 to R7.2; GPIO8 passes north of the SW2.2 via along y3.0.
+# and climbs x20.99 to R7.2; RF_NSS passes north of the SW2.2 via along y3.0
+# to a via at (20.6, 3.9), and B.Cu takes it north into the radio strip.
 # USB D+ leaves pin 18 east along y14.15 and D- jogs from pin 17 to y14.55,
 # between the VSYS join (south edge y13.75) and the I2C escape vias. The
 # C1.1-D2.1 link closes F.Cu between C1 and D2, so the pair turns south at
@@ -425,10 +493,6 @@ TRACKS = [
     ('GND', 'F.Cu', 0.25, [(16.25, 17.35), (15.2, 17.35)]),  # U1.14
     ('GND', 'F.Cu', 0.25, [(15.35, 20.05), (15.2, 20.05), (15.2, 19.0)]),  # U1.11
     ('GND', 'F.Cu', 0.25, [(16.3, 20.1), (15.75, 19.55), (15.2, 19.55)]),  # U1.52, onto U1.11's stub
-    ('GND', 'F.Cu', 0.3, [(5.7, 4.775), (5.7, 3.725)]),  # SW1.2 west
-    ('GND', 'F.Cu', 0.3, [(11.7, 4.775), (11.7, 3.725)]),  # SW1.2 east
-    ('GND', 'F.Cu', 0.3, [(13.6, 4.775), (13.6, 3.725)]),  # SW2.2 west
-    ('GND', 'F.Cu', 0.3, [(19.6, 4.775), (19.6, 3.575)]),  # SW2.2 east
     ('GND', 'F.Cu', 0.3, [(8.9, 22.68), (9.85, 22.68)]),  # C8.2
     ('GND', 'F.Cu', 0.3, [(7.5, 23.575), (8.6, 23.575)]),  # C7.2
     ('GND', 'F.Cu', 0.3, [(7.25, 26.85), (7.25, 25.45)]),  # C6.2
@@ -462,7 +526,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(24.45, 11.8), (25.6, 11.8)]),  # C2.2
     ('GND', 'F.Cu', 0.3, [(19.55, 12.338), (19.55, 11.7), (20.05, 11.2), (21.3, 11.2)]),  # U2.2, between U2's pad rows
     ('GND', 'F.Cu', 0.3, [(18.6, 7.57), (19.495, 6.675), (19.9, 6.675)]),  # C4.2 -> C3.2
-    ('GND', 'F.Cu', 0.3, [(19.9, 6.675), (19.9, 5.075), (19.6, 4.775)]),  # C3.2 -> SW2.2 east
+    ('GND', 'F.Cu', 0.3, [(19.9, 6.675), (19.9, 5.075), (19.6, 4.775), (19.6, 3.575)]),  # C3.2
     ('GND', 'F.Cu', 0.3, [(25.1, 9.825), (25.1, 10.3), (25.75, 10.95)]),  # C14.2
     ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.6, 17.42), (21.6, 18.6)]),  # C11.2, east of R9, west of the USB pair
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (22.03, 20.2)]),  # C10.2
@@ -479,12 +543,23 @@ TRACKS = [
     ('GND', 'F.Cu', 0.25, [(38.45, 13.75), (39.3, 13.75), (39.7, 13.35), (39.7, 12.95)]),  # J4.8
     ('GND', 'F.Cu', 0.25, [(38.45, 18.25), (44.2, 18.25)]),  # J4.17
     # sensor island, joined on the island only
-    ('GND', 'F.Cu', 0.2, [(42.3625, 3.0), (42.3625, 3.5)]),  # U5.9 - U5.8
-    ('GND', 'F.Cu', 0.2, [(42.3625, 3.5), (42.3625, 3.43), (43.5, 3.43)]),  # U5.8 - C12.2
-    ('GND', 'F.Cu', 0.2, [(42.08, 4.9), (42.08, 4.6), (42.3625, 4.3175), (42.3625, 3.5)]),  # C13.2 - U5.8
-    ('GND', 'F.Cu', 0.2, [(40.8375, 2.5), (40.65, 2.3125), (40.65, 1.6)]),  # U5.3 -> bridge via
-    ('GND', 'F.Cu', 0.25, [(43.5, 3.43), (43.5, 4.45)]),  # C12.2 -> hop via
-    ('GND', 'B.Cu', 0.25, [(40.65, 1.6), (43.5, 4.45)]),  # hop under U5 to the bridge via
+    ('GND', 'F.Cu', 0.2, [(42.3625, -6.0), (42.3625, -5.5)]),  # U5.9 - U5.8
+    ('GND', 'F.Cu', 0.2, [(42.3625, -5.5), (42.3625, -5.57), (43.5, -5.57)]),  # U5.8 - C12.2
+    ('GND', 'F.Cu', 0.2, [(42.08, -4.1), (42.08, -4.4), (42.3625, -4.6825), (42.3625, -5.5)]),  # C13.2 - U5.8
+    ('GND', 'F.Cu', 0.2, [(40.8375, -6.5), (40.65, -6.6875), (40.65, -7.4)]),  # U5.3 -> bridge via
+    ('GND', 'F.Cu', 0.25, [(43.5, -5.57), (43.5, -4.55)]),  # C12.2 -> hop via
+    ('GND', 'B.Cu', 0.25, [(40.65, -7.4), (43.5, -4.55)]),  # hop under U5 to the bridge via
+    # --- rev B radio TRACKS (begin) ---
+    ('GND', 'F.Cu', 0.2, [(13.275, 0.5), (13.275, 1.9)]),
+    ('GND', 'F.Cu', 0.2, [(11.975, 0.5), (11.975, 1.9)]),
+    ('GND', 'F.Cu', 0.2, [(14.75, 3.925), (13.3, 3.925)]),
+    ('GND', 'F.Cu', 0.2, [(14.75, 3.925), (15.98, 3.925)]),
+    ('GND', 'F.Cu', 0.2, [(16.2, 0.22), (15.25, 0.35)]),
+    ('GND', 'F.Cu', 0.2, [(21.15, 0.22), (20.2, 0.55)]),
+    ('GND', 'F.Cu', 0.2, [(24.15, 0.22), (23.2, 0.2)]),
+    ('GND', 'F.Cu', 0.3, [(8.72, -0.74), (8.72, -1.75)]),
+    ('GND', 'F.Cu', 0.2, [(5.28, -0.025), (6.56, 0.27), (7.58, 0.27), (8.6, 0.27), (8.72, -0.74)]),
+    # --- rev B radio TRACKS (end) ---
 ]
 VIAS = []
 STITCH = [
@@ -502,9 +577,6 @@ STITCH = [
     (7.75, 18.95, 0.6, 0.3),
     (15.2, 17.35, 0.6, 0.3),
     (15.2, 19.0, 0.6, 0.3),
-    (5.7, 3.725, 0.6, 0.3),
-    (11.7, 3.725, 0.6, 0.3),
-    (13.6, 3.725, 0.6, 0.3),
     (19.6, 3.575),
     (9.85, 22.68),
     (8.6, 23.575),
@@ -547,13 +619,22 @@ STITCH = [
     (31.75, 2.6, 0.6, 0.3),
     (39.7, 12.95),
     (44.2, 18.25, 0.6, 0.3),
-    (10.55, 5.9, 0.6, 0.3),
     (44.2, 15.5, 0.6, 0.3),
     (42.05, 14.3, 0.6, 0.3),
     (41.45, 17.25, 0.6, 0.3),
     (6.0, 6.6, 0.6, 0.3),
-    (40.65, 1.6, 0.6, 0.3),
-    (43.5, 4.45, 0.6, 0.3),
+    (40.65, -7.4, 0.6, 0.3),
+    (43.5, -4.55, 0.6, 0.3),
+    # --- rev B radio STITCH (begin) ---
+    (11.975, 1.9, 0.5, 0.3),
+    (13.275, 1.9, 0.5, 0.3),
+    (11.975, 3.925, 0.5, 0.3),
+    (13.3, 3.925, 0.5, 0.3),
+    (15.25, 0.35, 0.5, 0.3),
+    (20.2, 0.55, 0.5, 0.3),
+    (23.2, 0.2, 0.5, 0.3),
+    (8.72, -1.75, 0.5, 0.3),
+    # --- rev B radio STITCH (end) ---
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
@@ -566,7 +647,8 @@ STITCH = [
 # minus copper_edge_clearance, and the keep-outs below cut the antenna strip
 # out of every layer and the sensor island out of every layer but In1.Cu's
 # bridge strip (BRIDGE_GND).
-_FULL = [(0, 0), (BOARD["size"][0], 0), BOARD["size"], (0, BOARD["size"][1])]
+_FULL = [(BBOX[0], BBOX[1]), (BBOX[2], BBOX[1]), (BBOX[2], BBOX[3]),
+         (BBOX[0], BBOX[3])]
 COPPER_ZONES = [
     ("GND", "In1.Cu", _FULL),
     ("GND", "In2.Cu", _FULL),
@@ -601,7 +683,8 @@ KEEPOUTS = [
     # corner (H1's courtyard and the strip south of it down to the antenna
     # keep-out) is clear on In1.Cu, In2.Cu and B.Cu. It ends 0.3mm west of
     # SW1's west pads, whose GND via keeps its plane connection. Tracks and
-    # vias stay legal.
+    # vias stay legal. The radio strip north of y0 keeps its planes: they are
+    # the antenna wire's counterpoise and the RF chain's reference.
     dict(name="h1-corner", layers=["In1.Cu", "In2.Cu", "B.Cu"],
          rect=(0.0, 0.0, 4.9, ANTENNA[1]),
          tracks=False, vias=False, fills=True, pads=False),
@@ -718,12 +801,11 @@ SILK = [
     # SW1 is RST (net EN), SW2 is BOOT (net BOOT, GPIO9). Each name sits on
     # its button's outer side, the only free silk beside them. Neither fits
     # turned 90 degrees: BOOT is 3.1mm long and the gaps beside SW2 are 0.5mm
-    # (east, before R7/R25) and 0.8mm (between the buttons). The line south
+    # (east, before R7) and 0.8mm (between the buttons). The line south
     # of the buttons is the download-mode key sequence: hold BOOT while
     # tapping RST. It ends 0.3mm short of C3, as far east under SW2 as it goes.
-    ("RST", 4.75, 5.22, 0.8, 0, "F.SilkS", "R"),     # W of SW1, under H1
-    ("BOOT", 20.6, 1.3, 0.8, 0, "F.SilkS", "L"),     # E of SW2, N of R7
-    ("BOOT+RST:flash", 9.75, 6.475, 0.8, 0, "F.SilkS", "L"),  # S of SW2
+    ("RST", 27.6, -8.6, 0.8, 0),
+    ("BOOT", 33.35, -8.6, 0.8, 0),
     ("CHG", 26.05, 26.7, 0.8, 90),    # E of D1 (charge LED), in the J1/J3 gap
     # D3 (status LED) carries no label: no silk spot is free within 3 mm of it
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
@@ -739,6 +821,10 @@ SILK = [
     # "24" marks the south end
     ("24", 37.2, 23.6, 0.8, 90),
     ("GND", 30.65, 1.85, 0.8, 0),     # bench pad TP1, west of it
+    # user buttons, each named on its body's north side
+    ("-", 7.85, -8.6, 0.9, 0),
+    ("+", 13.6, -8.6, 0.9, 0),
+    ("MODE", 19.35, -8.6, 0.8, 0),
 
     # === BACK (B.SilkS, mirrored) ===
     # Project block, a footer along the south edge west of J3: URL, product
@@ -751,8 +837,11 @@ SILK = [
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
     # bench pads: each name sits beside its pad
-    ("GND", 17.8, 1.75, 0.8, 0, "B.SilkS"),    # TP2
-    ("BSY", 15.0, 1.75, 0.8, 0, "B.SilkS"),    # TP3
+    ("GND", 21.0, 1.25, 0.8, 0, "B.SilkS"),    # TP2
+    ("BSY", 23.1, 5.05, 0.8, 0, "B.SilkS"),    # TP3
+    ("3V3", 14.3, -0.55, 0.8, 0, "B.SilkS"),    # TP10
+    ("RFRST", 2.6, 6.15, 0.8, 0, "B.SilkS"),   # TP11, the radio's RESET
+    ("ANT", 25.9, 1.3, 0.8, 0, "B.SilkS"),     # AE1, the antenna wire hole
     ("TX", 9.84, 10.15, 0.8, 0, "B.SilkS"),   # TP8
     ("RX", 8.0, 4.2, 0.8, 0, "B.SilkS"),      # TP9
     ("DC", 12.04, 10.15, 0.8, 0, "B.SilkS"),   # TP4
@@ -781,6 +870,11 @@ if not _os.environ.get("PCB_NO_ROUTES"):
         import pcb_routes as _routes
         TRACKS = TRACKS + _routes.TRACKS
         VIAS = VIAS + _routes.VIAS
+        if LAYERS == 2:
+            # The radio and button lines cross under the old north edge on
+            # In2.Cu, which the two-layer variant does not have: there those
+            # nets stay open.
+            TRACKS = [t for t in TRACKS if t[1] in ("F.Cu", "B.Cu")]
         HAND_ROUTED = getattr(_routes, "HAND_ROUTED", False)
     except ImportError:
         pass

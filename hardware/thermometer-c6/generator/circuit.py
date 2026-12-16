@@ -33,6 +33,7 @@ C25744 10k stocks in and out — in stock 2026-07-20; fallback YAGEO C60490.
 REV = "B"
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"
+L0402 = "Inductor_SMD:L_0402_1005Metric"
 R0805 = "Resistor_SMD:R_0805_2012Metric"
 C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
@@ -126,7 +127,7 @@ COMPONENTS = [
     dict(ref="R7", lib_id="Device:R", value="10k", footprint=R0402,
          lcsc="C25744", zone="D: ESP32-C6"),  # GPIO9 pull-up
     dict(ref="R25", lib_id="Device:R", value="10k", footprint=R0402,
-         lcsc="C25744", zone="D: ESP32-C6"),  # GPIO8 pull-up: strap high for download boot
+         lcsc="C25744", zone="D: ESP32-C6"),  # GPIO8 pull-up: strap high for download boot, and the radio's NSS idle level
     dict(ref="D3", lib_id="Device:LED", value="STATUS white", footprint=LED0603,
          lcsc="C2290", zone="D: ESP32-C6"),  # basic part (green 0603 has no basic option)
     dict(ref="R8", lib_id="Device:R", value="1k", footprint=R0402,
@@ -243,7 +244,7 @@ COMPONENTS = [
     # ---- K: Bench pads ----
     # Bare 1.5mm pads for a soldered wire or a probe tip (user decision
     # 2026-11-12). Nothing is assembled on them: no LCSC number keeps them out
-    # of the BOM, the TP prefix out of the placement file. These eight are the
+    # of the BOM, the TP prefix out of the placement file. These eleven are the
     # board's only test points; check_pcb.py and invariants.py hold the roster.
     dict(ref="TP1", lib_id="Connector:TestPoint", value="GND", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # top, north of the booster
@@ -259,10 +260,87 @@ COMPONENTS = [
          lcsc="", zone="K: Bench pads"),
     dict(ref="TP7", lib_id="Connector:TestPoint", value="EPD_MOSI", footprint=TP,
          lcsc="", zone="K: Bench pads"),
-    dict(ref="TP8", lib_id="Connector:TestPoint", value="UART_TX", footprint=TP,
-         lcsc="", zone="K: Bench pads"),  # UART0 TXD0 console output
-    dict(ref="TP9", lib_id="Connector:TestPoint", value="UART_RX", footprint=TP,
-         lcsc="", zone="K: Bench pads"),  # UART0 RXD0, UART download and console input
+    dict(ref="TP8", lib_id="Connector:TestPoint", value="RF_MISO", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # GPIO16: radio MISO, and UART0 TXD0 (boot ROM log, console output)
+    dict(ref="TP9", lib_id="Connector:TestPoint", value="RF_DIO", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # GPIO17: radio DIO0 (packet interrupt), and UART0 RXD0
+    dict(ref="TP10", lib_id="Connector:TestPoint", value="+3V3", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # power for an add-on; never back-feed the LDO
+    dict(ref="TP11", lib_id="Connector:TestPoint", value="RF_RESET", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # radio RESET (active high, floating in use)
+
+    # ---- L: 868MHz radio (optional; acova-sdr INTEGRATION.md plan V3) ----
+    # A bare SX1231H, the chip inside the RFM69CW module the bench work used,
+    # on Semtech's +13dBm reference design (SX1231H datasheet rev 1, figure 41
+    # and table 32, 868MHz column). Designators there map to ours as noted on
+    # each part. NSS on GPIO8, MISO on GPIO16, SCK and MOSI shared with the
+    # panel bus, DIO0 on GPIO17, DIO2 on a bench pad. The antenna is 86mm of
+    # wire soldered into AE1. PA_BOOST is unused: RFIO carries both
+    # directions, so there is no RF switch.
+    dict(ref="U7", lib_id="RF:SX1231IMLTRT", value="SX1231HIMLTRT",
+         footprint="Package_DFN_QFN:QFN-24-1EP_5x5mm_P0.65mm_EP3.25x3.25mm",
+         lcsc="C3606792", zone="L: 868MHz radio"),  # 8 in stock at JLC 2026-12-16; SX1231IMLTRT C2654649 (10) is the fallback
+    dict(ref="Y2", lib_id="Device:Crystal_GND24", value="32MHz 10pF",
+         footprint="Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
+         lcsc="C383840", zone="L: 868MHz radio"),  # X201632MMB4SI, 10ppm, ESR 80R (chip allows 140R); the 3225 case does not fit south of U7
+    dict(ref="C37", lib_id="Device:C", value="15pF", footprint=C0402,
+         lcsc="C106997", zone="L: 868MHz radio"),  # ref C11: XTA foot; 15pF each side is 7.5pF plus stray against the crystal's 10pF
+    dict(ref="C38", lib_id="Device:C", value="15pF", footprint=C0402,
+         lcsc="C106997", zone="L: 868MHz radio"),  # ref C12: XTB foot
+    dict(ref="C31", lib_id="Device:C", value="100nF", footprint=C0402,
+         lcsc="C1525", zone="L: 868MHz radio"),  # ref C8: VBAT1
+    dict(ref="C33", lib_id="Device:C", value="100nF", footprint=C0402,
+         lcsc="C1525", zone="L: 868MHz radio"),  # ref C13: VBAT2
+    dict(ref="C34", lib_id="Device:C", value="100nF", footprint=C0402,
+         lcsc="C1525", zone="L: 868MHz radio"),  # ref C9: VR_ANA
+    dict(ref="C35", lib_id="Device:C", value="100nF", footprint=C0402,
+         lcsc="C1525", zone="L: 868MHz radio"),  # ref C10: VR_DIG
+    dict(ref="C36", lib_id="Device:C", value="10nF", footprint=C0402,
+         lcsc="C327025", zone="L: 868MHz radio"),  # ref C1: VR_PA, at the cold end of the PA choke
+    dict(ref="C32", lib_id="Device:C", value="10uF", footprint=C0603,
+         lcsc="C19702", zone="L: 868MHz radio"),  # bulk for the 45mA transmit burst, 30mm of track from the LDO
+    dict(ref="L3", lib_id="Device:L", value="4.7nH", footprint=L0402,
+         lcsc="C86065", zone="L: 868MHz radio"),  # ref L1: series from RFIO; LQG15HS multilayer
+    dict(ref="L4", lib_id="Device:L", value="33nH", footprint=L0402,
+         lcsc="C86062", zone="L: 868MHz radio"),  # ref L2: PA choke from VR_PA
+    dict(ref="C39", lib_id="Device:C", value="5.6pF", footprint=C0402,
+         lcsc="C505468", zone="L: 868MHz radio"),  # ref C2: shunt, C0G
+    dict(ref="C40", lib_id="Device:C", value="47pF", footprint=C0402,
+         lcsc="C60137", zone="L: 868MHz radio"),  # ref C3: DC block, C0G
+    dict(ref="L5", lib_id="Device:L", value="6.8nH", footprint=L0402,
+         lcsc="C77110", zone="L: 868MHz radio"),  # ref L3: harmonic filter, first series arm
+    dict(ref="C41", lib_id="Device:C", value="8.2pF", footprint=C0402,
+         lcsc="C327205", zone="L: 868MHz radio"),  # ref C5: harmonic filter, middle shunt
+    dict(ref="L6", lib_id="Device:L", value="6.8nH", footprint=L0402,
+         lcsc="C77110", zone="L: 868MHz radio"),  # ref L4: harmonic filter, second series arm
+    dict(ref="C42", lib_id="Device:C", value="6.8pF", footprint=C0402,
+         lcsc="C189470", zone="L: 868MHz radio"),  # ref C7: harmonic filter, antenna-side shunt
+    dict(ref="R30", lib_id="Device:R", value="100k", footprint=R0402,
+         lcsc="C25741", zone="L: 868MHz radio"),  # SCK pull-down: the shared line floats in deep sleep
+    dict(ref="R31", lib_id="Device:R", value="100k", footprint=R0402,
+         lcsc="C25741", zone="L: 868MHz radio"),  # MOSI pull-down
+    dict(ref="AE1", lib_id="Device:Antenna", value="86mm wire",
+         footprint="local:WireHole_D1.4mm_Drill0.7mm",
+         lcsc="", zone="L: 868MHz radio"),  # plated hole for the quarter-wave wire, hand-soldered
+
+    # ---- M: Buttons (one ADC ladder on GPIO5, wakes the chip) ----
+    # A press pulls BTN from 3.3V to 0.03V (MODE), 0.30V (MINUS) or 0.60V
+    # (PLUS), all under the 0.25 x VDD logic-low limit, so any button wakes
+    # the chip and ADC1 channel 5 tells which.
+    dict(ref="SW3", lib_id="Switch:SW_Push", value="MINUS",
+         footprint="local:SW_TS-1187A", lcsc="C318884", zone="M: Buttons"),
+    dict(ref="SW4", lib_id="Switch:SW_Push", value="PLUS",
+         footprint="local:SW_TS-1187A", lcsc="C318884", zone="M: Buttons"),
+    dict(ref="SW5", lib_id="Switch:SW_Push", value="MODE",
+         footprint="local:SW_TS-1187A", lcsc="C318884", zone="M: Buttons"),
+    dict(ref="R26", lib_id="Device:R", value="100k", footprint=R0402,
+         lcsc="C25741", zone="M: Buttons"),  # ladder pull-up
+    dict(ref="R27", lib_id="Device:R", value="10k", footprint=R0402,
+         lcsc="C25744", zone="M: Buttons"),  # MINUS
+    dict(ref="R28", lib_id="Device:R", value="22k", footprint=R0402,
+         lcsc="C25768", zone="M: Buttons"),  # PLUS; LCSC number unverified, check at order
+    dict(ref="R29", lib_id="Device:R", value="1k", footprint=R0402,
+         lcsc="C11702", zone="M: Buttons"),  # MODE; 1k not 0R: bounds the current if GPIO5 is ever driven high
 ]
 
 # ---------------------------------------------------------------------------
@@ -278,6 +356,8 @@ NETS = {
     "VSYS": [("D2", 1), ("Q1", 2), ("U2", 1), ("U2", 3), ("C1", 1), ("C2", 1)],
     "+3V3": [("U2", 5), ("C3", 1), ("C4", 1),
              ("U1", 3), ("C7", 1), ("C8", 1), ("R6", 1), ("R7", 1), ("R25", 1),
+             ("U7", 1), ("U7", 13), ("C31", 1), ("C32", 1), ("C33", 1),
+             ("R26", 1), ("TP10", 1),
              ("U5", 1), ("U5", 10), ("U5", 5), ("U5", 6),
              ("R10", 1), ("R11", 1), ("C12", 1), ("C13", 1),
              ("Q2", 2), ("R12", 1), ("C28", 1)],
@@ -300,7 +380,12 @@ NETS = {
              ("C19", 2), ("C20", 2), ("C21", 2), ("C22", 2), ("C23", 2),
              ("C24", 2), ("C25", 2),
              ("Q5", 2), ("R19", 2), ("R21", 2), ("Q6", 1), ("R23", 2),
-             ("C29", 2), ("D7", 2), ("TP1", 1), ("TP2", 1)]
+             ("C29", 2), ("D7", 2), ("TP1", 1), ("TP2", 1),
+             ("U7", 14), ("U7", 20), ("U7", 22), ("U7", 25),
+             ("C31", 2), ("C32", 2), ("C33", 2), ("C34", 2), ("C35", 2),
+             ("C36", 2), ("C37", 2), ("C38", 2), ("C39", 2), ("C41", 2),
+             ("C42", 2), ("Y2", 2), ("Y2", 4),
+             ("R30", 2), ("R31", 2), ("SW3", 2), ("SW4", 2), ("SW5", 2)]
             + [("U1", n) for n in _MINI_GND_PINS]),
 
     # USB
@@ -322,17 +407,41 @@ NETS = {
     # MCU support
     "EN": [("U1", 8), ("R6", 2), ("C9", 1), ("SW1", 1)],
     "BOOT": [("U1", 23), ("R7", 2), ("SW2", 1)],
-    "GPIO8": [("U1", 22), ("R25", 2)],
+    # GPIO8: boot strap (high for download) and the radio's chip select. R25
+    # keeps the radio deselected while the processor sleeps or boots.
+    "RF_NSS": [("U1", 22), ("R25", 2), ("U7", 18)],
     "XTAL_32K_P": [("U1", 12), ("Y1", 1), ("C10", 1), ("R9", 1)],
     "XTAL_32K_N": [("U1", 13), ("Y1", 2), ("C11", 1), ("R9", 2)],
     "LED_STATUS": [("U1", 20), ("R8", 1)],
     "~LED_A": [("R8", 2), ("D3", 2)],
-    # UART0 TXD0 (GPIO16) to a bench pad: boot ROM and console output for a
-    # serial adapter when USB Serial/JTAG is unavailable
-    "UART_TX": [("U1", 31), ("TP8", 1)],
-    # UART0 RXD0 (GPIO17) to a bench pad: with TP8, a serial adapter can run
-    # ROM UART download and a console without USB
-    "UART_RX": [("U1", 30), ("TP9", 1)],
+    # GPIO16 (UART0 TXD0): radio MISO, which the radio drives only while
+    # selected, so the boot ROM log on this pin is harmless. TP8 still gives a
+    # serial adapter the ROM and console output.
+    "RF_MISO": [("U1", 31), ("TP8", 1), ("U7", 16)],
+    # GPIO17 (UART0 RXD0): the radio's DIO0 (packet interrupt). TP9 is the pad
+    # for it, and with TP8 for a serial adapter. DIO2, the data line of
+    # continuous mode, is left unconnected: plan V3 runs packet mode only.
+    "RF_DIO": [("U1", 30), ("TP9", 1), ("U7", 7)],
+    # radio RESET: no processor pin is left, so it goes to a bench pad
+    "RF_RESET": [("U7", 6), ("TP11", 1)],
+    # RF chain, chip to antenna: RFIO, L3, node RF_PA (C39 to ground, L4 up to
+    # VR_PA), C40, L5, node RF_FLT (C41 to ground), L6, RF_ANT (C42 to ground)
+    "RF_IO": [("U7", 21), ("L3", 1)],
+    "RF_PA": [("L3", 2), ("L4", 1), ("C39", 1), ("C40", 1)],
+    "RF_VRPA": [("U7", 24), ("L4", 2), ("C36", 1)],
+    "RF_MATCH": [("C40", 2), ("L5", 1)],
+    "RF_FLT": [("L5", 2), ("C41", 1), ("L6", 1)],
+    "RF_ANT": [("L6", 2), ("C42", 1), ("AE1", 1)],
+    "RF_VRANA": [("U7", 2), ("C34", 1)],
+    "RF_VRDIG": [("U7", 3), ("C35", 1)],
+    "RF_XTA": [("U7", 4), ("Y2", 3), ("C37", 1)],
+    "RF_XTB": [("U7", 5), ("Y2", 1), ("C38", 1)],
+
+    # buttons: one line, GPIO5 (ADC1 channel 5, deep-sleep wake-up pin)
+    "BTN": [("U1", 10), ("R26", 2), ("R27", 1), ("R28", 1), ("R29", 1)],
+    "~BTN_MINUS": [("SW3", 1), ("R27", 2)],
+    "~BTN_PLUS": [("SW4", 1), ("R28", 2)],
+    "~BTN_MODE": [("SW5", 1), ("R29", 2)],
 
     # sensor (LP I2C — GPIO6/7 fixed by silicon)
     "SDA": [("U1", 15), ("U5", 4), ("R10", 2)],
@@ -368,8 +477,10 @@ NETS = {
     "EPD_RST": [("U1", 28), ("J4", 10), ("R17", 2)],
     "EPD_DC": [("U1", 27), ("J4", 11), ("TP4", 1)],
     "EPD_CS": [("U1", 26), ("J4", 12), ("TP5", 1)],
-    "EPD_SCK": [("U1", 25), ("J4", 13), ("TP6", 1)],
-    "EPD_MOSI": [("U1", 24), ("J4", 14), ("TP7", 1)],
+    # SCK and MOSI also clock the radio (plan V3); the panel is unpowered
+    # between refreshes and R30/R31 hold the lines low in deep sleep
+    "EPD_SCK": [("U1", 25), ("J4", 13), ("TP6", 1), ("U7", 15), ("R30", 1)],
+    "EPD_MOSI": [("U1", 24), ("J4", 14), ("TP7", 1), ("U7", 17), ("R31", 1)],
 
     # panel-side storage caps
     "~EPD_VGL": [("J4", 4), ("C19", 1)],
@@ -384,9 +495,9 @@ NETS = {
 NC = [
     # MINI-1 NC pins
     ("U1", 4), ("U1", 7), ("U1", 21), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
-    # GPIO5: unused. Flashing and the console run over USB Serial/JTAG; TXD0
-    # (GPIO16) and RXD0 (GPIO17) go to bench pads TP8 and TP9.
-    ("U1", 10),
+    # radio DIO1, DIO3, DIO4, DIO5: unused in packet mode. RXTX would drive an
+    # RF switch and PA_BOOST a +17dBm stage; the design has neither.
+    ("U7", 8), ("U7", 9), ("U7", 10), ("U7", 11), ("U7", 12), ("U7", 19), ("U7", 23),
     # BMP58x INT pins unconnected: firmware must set int_en=1, int_od=0,
     # pad_int_drv=0 per datasheet (protects against future int_en=push-pull
     # into a hard short that a grounded pad would have been)

@@ -201,6 +201,7 @@ def main():
         check(not bad_rot, f"cpl: rotation not in [0,360): {sorted(set(bad_rot))}")
         ox, oy = pl.BOARD["origin"]
         w, h = pl.BOARD["size"]
+        north = oy - pl.BOARD["north"]  # the north edge lies at negative y
         margin = 1.0  # edge-launch USB pads reach slightly past the centre band
         oob = []
         for r in cpl_rows:
@@ -211,7 +212,7 @@ def main():
                 continue
             y = -my  # CPL Mid Y is negated; (Mid X, -Mid Y) is the board point
             if not (ox - margin <= x <= ox + w + margin
-                    and oy - margin <= y <= oy + h + margin):
+                    and north - margin <= y <= oy + h + margin):
                 oob.append(r[0])
         check(not oob, f"cpl: placements outside board bbox: {sorted(oob)}")
 

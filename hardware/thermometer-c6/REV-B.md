@@ -15,11 +15,12 @@ No spare parts are on hand, so no item may depend on a bench swap.
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
 | Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
-| Outline | 45×32mm rectangle, R2.2 corners, holes NW and SE | placed 2026-11-12; 44mm did not fit the battery and USB connectors on the south edge |
+| Outline | 45×32mm body, R2.2 corners, holes NW and SE; a 38.1×19mm strip north of it since 2026-12-16 | placed 2026-11-12; 44mm did not fit the battery and USB connectors on the south edge; strip in [radio strip](#radio-strip-2026-12-16) |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
-| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
+| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
+| Radio and buttons | RFM69CW, wire antenna hole and three buttons on GPIO5 added 2026-12-16 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3 |
 | D2 | stays SS14 | the part the sleep floor was measured with |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
@@ -84,6 +85,64 @@ Open:
   copper patch on the island (2.1), a 0.8 mm board (2.6).
 - LCSC stock check on the thin parts.
 - D3 carries no silk label. No spot is free within 3 mm of it.
+
+## Radio strip, 2026-12-16
+
+The RFM69CW, its antenna hole and three buttons fit on a 38.1×19mm strip
+north of the body, fully routed and gate-clean. The 45×32mm body keeps every
+part and track except R25, which moved into the strip. The change is not
+committed to a fab export, and nothing here is measured on hardware.
+
+Conditions: working tree on `5d8434a`, `make check`, `make drc`,
+`verify/drc_summary.py --gate`, `verify/check_pcb.py`, `verify/via_rules.py`,
+`verify/track_rules.py`, `verify/hand_diff.py thermometer-c6.kicad_pcb`.
+`make fab` was not run.
+
+| Figure | Before | With the strip | Source |
+|---|---|---|---|
+| Outline bounding box | 45×32 mm | **45×51 mm** | `pcb_layout.BOARD`, `check_pcb.py` |
+| Board area, outline polygon | unrecorded | 2151 mm² | `check_pcb.py` area check, first run |
+| DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
+| Vias | 115 | 136 | `verify/via_rules.py` |
+| Placements / BOM lines / unique parts | 74 / 34 / 32 | 86 / 39 / 34 | `bom/thermometer-c6-bom.csv` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 816 mm / 538 mm | `verify/copper_stats.py` |
+| Tracks on In2.Cu | 0 | 4 (SCK, MOSI, MISO, BTN) | `generator/pcb_routes.py` |
+| AE1 to the 2.4GHz antenna keep-out | n/a | 39 mm | (37.1, −15.0) to (4.85, 7.45) |
+| U7 body to the 2.4GHz antenna keep-out | n/a | 18 mm | (20.0, −1.5) to (4.85, 7.45) |
+
+The strip stops at x=38.1, 0.5mm west of the sensor slot, so the sensor island
+stays an outer corner with its slot and bridges unchanged. U7 sits at the
+strip's east end with its antenna pin at the outer corner. The buttons are a
+row on the strip's north border, parallel to RST and BOOT, with a silk line
+between the two rows. F.Cu along the body's old north edge is full, so the
+four lines from U1 cross it on In2.Cu. RF_NSS, RF_DIO and the pull-up supply
+cross on B.Cu. The plane keep-out beside the 2.4GHz antenna runs on through
+the strip's west 4.9mm.
+
+A full re-layout around the radio was weighed and not done. The estimate is a
+bounding box about 7mm shorter for the same parts, from summed courtyard
+areas, at the cost of re-routing the whole board.
+
+Deviations from `INTEGRATION.md`: MODE grounds BTN through 1k instead of a
+short, and the SCK and MOSI pull-downs are fitted, not only provided for.
+
+Open:
+- The underside of the RFM69CW was not inspected. F.Cu tracks and one GND via
+  run under the module, covered by solder mask only.
+- Plan V3 shares SCK and MOSI with the panel and is untested. Plan V2, a bus
+  of its own, has no copper here.
+- No third mounting hole. A press on the button row is about 18mm off the
+  H1 to H2 axis.
+- 2.4GHz RSSI with the strip beside the antenna, against rev A.
+- The RF_ANT trace is 0.4mm wide and about 7mm long. Its impedance was not
+  calculated against the JLC stack-up.
+- LCSC stock: C21882353 was at zero on 2026-12-16. C25768 for the 22k part is
+  unverified.
+- The 2-layer variant has no In2.Cu, so `make drc2` reports SCK, MOSI, MISO
+  and BTN unconnected. Its quote is for the old outline.
+- The bare-PCB quotes and the order estimate below are for 45×32mm.
+- `ORDERING.md` and the first-article plan do not cover the radio.
+- U7 has no 3D model, and `out/hand/` predates the strip.
 
 ## Candidates
 

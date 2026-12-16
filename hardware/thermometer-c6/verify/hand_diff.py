@@ -490,7 +490,9 @@ def check_outline(board, rep):
         bb = outlines.BBox()
         x0, y0 = bb.GetX() / 1e6 - OX, bb.GetY() / 1e6 - OY
         w, h = bb.GetWidth() / 1e6, bb.GetHeight() / 1e6
-        ew, eh = pl.BOARD["size"]
+        ew = pl.BOARD["size"][0]
+        eh = pl.BOARD["size"][1] + pl.BOARD["north"]
+        y0 += pl.BOARD["north"]   # the north edge lies at negative y
         if abs(x0) > 0.05 or abs(y0) > 0.05:
             lines.append(f"outline origin ({x0:.3f},{y0:.3f}) != board (0,0)")
         if abs(w - ew) > 0.05 or abs(h - eh) > 0.05:

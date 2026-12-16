@@ -28,17 +28,20 @@ H = "H: EPD FPC"
 I = "I: Battery sense"
 J = "J: Mounting holes"
 K = "K: Bench pads"
+L = "L: 868MHz radio"
+M = "M: Buttons"
 
-ZONES = (A, B, C, D, E, F, G, H, I, J, K)
+ZONES = (A, B, C, D, E, F, G, H, I, J, K, L, M)
 
 # Sheet arrangement: rows top to bottom; each row lists columns left to
 # right, and a tuple stacks zones top to bottom in one column. The generator
 # heads each zone with its title, fits the frame to the content and packs
 # the frames (generate.py pack_zones), so a zone's origin is arbitrary.
-PAPER = "A3"
+PAPER = "A2"
 SHEET = [
     [(A, B), C, D],
     [G, H, (F, I), (E, J), K],
+    [L, M],
 ]
 
 PLACE = {
@@ -144,6 +147,41 @@ PLACE = {
     "TP7": (K, 10.16, 71.12, 270),
     "TP8": (K, 10.16, 81.28, 270),
     "TP9": (K, 10.16, 91.44, 270),
+    "TP10": (K, 10.16, 101.6, 270),
+    "TP11": (K, 10.16, 111.76, 270),
+    # ---- L ----
+    # every radio pin takes its net from a label or power symbol; the
+    # pull-downs, decoupling, jumper and antenna stand beside the module
+    "C31": (L, 10.16, 20.32, 0),
+    "C33": (L, 22.86, 20.32, 0),
+    "C34": (L, 35.56, 20.32, 0),
+    "C35": (L, 48.26, 20.32, 0),
+    "C36": (L, 60.96, 20.32, 0),
+    "C32": (L, 73.66, 20.32, 0),
+    "C37": (L, 10.16, 60.96, 0),
+    "C38": (L, 22.86, 60.96, 0),
+    "R30": (L, 35.56, 60.96, 0),
+    "R31": (L, 48.26, 60.96, 0),
+    "L3": (L, 175.26, 20.32, 0),
+    "L4": (L, 187.96, 20.32, 0),
+    "C39": (L, 200.66, 20.32, 0),
+    "C40": (L, 213.36, 20.32, 0),
+    "L5": (L, 226.06, 20.32, 0),
+    "C41": (L, 238.76, 20.32, 0),
+    "L6": (L, 175.26, 60.96, 0),
+    "C42": (L, 187.96, 60.96, 0),
+    "Y2": (L, 73.66, 60.96, 0),
+    "AE1": (L, 246.38, 58.42, 0),
+    "U7": (L, 132.08, 71.12, 0),
+    # ---- M ----
+    # pull-up on the left, then one switch over its ladder resistor per button
+    "R26": (M, 10.16, 20.32, 0),
+    "SW3": (M, 35.56, 40.64, 270),
+    "R27": (M, 35.56, 24.13, 0),
+    "SW4": (M, 60.96, 40.64, 270),
+    "R28": (M, 60.96, 24.13, 0),
+    "SW5": (M, 86.36, 40.64, 270),
+    "R29": (M, 86.36, 24.13, 0),
 }
 
 WIRES = [
@@ -277,6 +315,14 @@ WIRES = [
     (I, ["Q5.1", "R19.1"]),
     (I, ["C29.1", (30.48, 34.29)]),
 
+    # ---- L: the chip's two supply pins share one +3V3 symbol ----
+    (L, ["U7.1", (129.54, 48.26), (132.08, 48.26), (132.08, 44.45)]),
+    (L, ["U7.13", (134.62, 48.26), (132.08, 48.26)]),
+
+    # ---- M: ladder resistor straight down into its switch ----
+    (M, ["R27.2", "SW3.1"]),
+    (M, ["R28.2", "SW4.1"]),
+    (M, ["R29.2", "SW5.1"]),
 ]
 
 # Authored power-symbol placements: (zone, net, x, y[, rot]).
@@ -292,6 +338,7 @@ POWER = [
     (H, "GND", 45.72, 30.48),
     (H, "GND", -1.27, 82.55),
     (F, "+3V3", 43.18, 11.43),
+    (L, "+3V3", 132.08, 44.45),
 ]
 
 # Authored global labels: (zone, net, x, y, angle). Anchor must lie on a
@@ -309,7 +356,7 @@ LABELS = [
     (C, "VBAT", 80.01, 66.04, 0),
     (D, "EN", 82.55, 30.48, 180),
     (D, "BOOT", 82.55, 62.23, 180),
-    (D, "GPIO8", 120.65, 62.23, 0),
+    (D, "RF_NSS", 120.65, 62.23, 0),
     (D, "LED_STATUS", 82.55, 74.93, 180),
     (D, "XTAL_32K_P", 15.24, 88.9, 180),
     (D, "XTAL_32K_N", 35.56, 88.9, 0),

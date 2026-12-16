@@ -110,15 +110,15 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 2 | VBAT_ADC (ADC1_CH2) | sense node of switched divider; 0V when divider off |
 | 3 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep |
 | 4 | VBUS_SENSE (100k/100k from VBUS) | USB-presence detect, suppresses the SoC shutdown on USB; divider is dead (0V, zero drain) with USB unplugged |
-| 5 | NC | strap-adjacent (SDIO clock-edge only at default eFuses); rev A routes it to J5 |
+| 5 | BTN (ADC1_CH5, wake-up pin) | three buttons on one resistor ladder, 100k pull-up ([radio and buttons](#868mhz-radio-and-buttons-rev-b)); rev A routes it to J5 |
 | 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3 |
-| 8 | 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); rev A leaves it floating on J5 |
+| 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | EPD_PWR_EN (P-FET gate) | chosen because it is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975); 10k pull-up → panel off at reset/sleep |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | UART0 TX to bench pad TP8 / RX to bench pad TP9 | module pins TXD0/RXD0; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
-| 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless |
+| 16 / 17 | RF_MISO with bench pad TP8 / RF_DIO (radio DIO0 or DIO2 by JP1) with bench pad TP9 | module pins TXD0/RXD0, still usable for a serial adapter with the radio deselected and JP1 open; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
+| 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30) |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
 
@@ -146,7 +146,7 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Nine bare 1.5mm round pads take a soldered wire or a probe tip. Nothing is
+Eleven bare 1.5mm round pads take a soldered wire or a probe tip. Nothing is
 assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
 `verify/invariants.py`). The panel RES line has no pad, and the mounting holes
@@ -161,15 +161,60 @@ are not grounded.
 | TP5 | EPD_CS (GPIO20) | bottom | 14.24, 8.4 | `CS` | stub south from the lane via at U1 |
 | TP6 | EPD_SCK (GPIO19) | bottom | 16.6, 8.4 | `SCK` | stub south from the lane via at U1 |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 18.95, 8.4 | `SDI` | stub south off the MOSI lane |
-| TP8 | UART_TX (GPIO16, TXD0) | bottom | 9.84, 8.4 | `TX` | one via at (10.94, 9.36) under U1 |
-| TP9 | UART_RX (GPIO17, RXD0) | bottom | 9.9, 4.2 | `RX` | one via at (11.35, 6.9), west end of the EPD via row |
+| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 9.84, 8.4 | `TX` | one via at (10.94, 9.36) under U1 |
+| TP9 | RF_DIO (GPIO17, RXD0) | bottom | 9.9, 4.2 | `RX` | one via at (11.35, 6.9), west end of the EPD via row |
+| TP10 | +3V3 | bottom | 35.3, −3.6 | `3V3` | one via at (36.9, −2.6), behind the radio |
+| TP11 | RF_RESET | bottom | 33.0, −3.0 | `RFRST` | one via at (33.0, −0.3), behind the radio |
 
-Positions are board-relative, origin at the top-left corner seen from the top.
+Positions are board-relative, origin at the north-west corner of the 45×32mm
+body seen from the top. The radio strip lies north of it, at negative y.
+TP10 is an output for an add-on: never feed 3V3 in through it.
 The bottom row reads TX, DC, CS, SCK, SDI from the U1 antenna end; TP2 and
 TP3 sit behind SW2, north of the EPD lanes; TP9 sits behind SW1. Pads on one side are 2.0mm or more
 apart centre to centre. The footprint is `local:TestPoint_Pad_D1.5mm_Bare`,
 KiCad's `TestPoint_Pad_D1.5mm` with its silk ring and the courtyard 0.2mm
 outside the pad.
+
+## 868MHz radio and buttons (rev B)
+
+Rev B carries an optional RFM69CW (U7) and three user buttons, which turn the
+thermometer into a thermostat. The wiring is plan V3 of `INTEGRATION.md` in
+the `acova-sdr` repository, sections 4.3 to 4.5. Firmware does not exist yet.
+The parts sit on a 38.1×19mm strip north of the 45×32mm body
+([`REV-B.md`](REV-B.md#radio-strip-2026-12-16)).
+
+| Radio pin | Net | Goes to |
+|---|---|---|
+| 7 NSS | RF_NSS | GPIO8, with the 10k strap pull-up R25 |
+| 6 SCK | EPD_SCK | GPIO19, shared with the panel; 100k pull-down R30 |
+| 5 MOSI | EPD_MOSI | GPIO18, shared with the panel; 100k pull-down R31 |
+| 8 MISO | RF_MISO | GPIO16, bench pad TP8 |
+| 9 DIO0 | RF_DIO0 | JP1 pad 3 (silk `0`) |
+| 10 DIO2 | RF_DIO2 | JP1 pad 1 (silk `2`) |
+| 13 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
+| 1 ANA | RF_ANT | AE1, a plated 0.7mm hole for 86mm of wire |
+| 2 3.3V | +3V3 | always-on rail; C31 100nF and C32 10µF beside the module |
+| 3, 14 GND | GND | |
+| 4, 11, 12 | none | DIO3, DIO1 and DIO5 are unconnected |
+
+JP1 is a three-pad solder jumper, open as built. Its centre pad is RF_DIO
+(GPIO17, TP9). Bridge centre to `0` for the packet interrupt, or centre to `2`
+for the data line. The pad order and pin 1 of U7 are proven in
+[`archive/proofs/u7-rfm69cw-land/`](archive/proofs/u7-rfm69cw-land/VERDICT.md).
+
+The buttons share GPIO5. R26 pulls BTN up to 3V3 with 100k, and each button
+grounds BTN through its own resistor. All three levels are below the 0.825V
+wake-up threshold (0.25 × 3.3V), so any press wakes the chip and one ADC read
+names the button.
+
+| Button | Silk | Resistor | BTN when pressed (computed) |
+|---|---|---|---|
+| SW5 | `MODE` | R29 1k | 0.033V |
+| SW3 | `-` | R27 10k | 0.300V |
+| SW4 | `+` | R28 22k | 0.595V |
+
+`INTEGRATION.md` draws MODE as a direct short to ground. R29 makes it 1k, so a
+pin driven high by mistake sources 3.3mA instead of a short-circuit current.
 
 ## Charging rule (product decision, 2026-07-07)
 
@@ -257,6 +302,8 @@ Re-verify stock at order time for every line. Notable parts:
 | SWPA4030S100MT | C38117 | |
 | FC-135 | C32346 | |
 | BMP581 | C5362283 | restocked at LCSC as of 2026-07-17 (3,675 pcs); U5 is the only sensor site, so there is no on-board fallback |
+| RFM69CW-868S2 | C21882353 | zero stock at JLC on 2026-12-16, per `INTEGRATION.md` 4.5; pre-order, or leave U7 unplaced and hand-solder |
+| 22k 0402 (R28) | C25768 | LCSC number not verified against the catalogue; check at order |
 
 ### FPC socket, a measured requirement
 

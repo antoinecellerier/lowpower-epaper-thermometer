@@ -125,30 +125,31 @@ def build_net_maps():
 
 
 def outline_geometry():
-    """The Edge.Cuts profile as real primitives, clockwise from the north edge:
-    four straight runs alternating with four R=corner_r arcs, each arc centred
-    on its corner's inset point (see pcb_layout.BOARD). Returns
-    ([(x1,y1,x2,y2), ...] segments, [(cx,cy,start,mid,end), ...] arcs) in
-    board-relative mm. Emitting arcs (not a chord approximation) is what keeps
-    the outline a closed profile for `kicad-cli pcb export gerbers`; consecutive
-    primitives share endpoints EXACTLY so the profile never opens up."""
-    w, h = pl.BOARD["size"]
-    r = pl.BOARD["corner_r"]
-    d = r / math.sqrt(2.0)
-    # (centre, arc start, arc end) per corner, walking clockwise
-    corners = [
-        ((w - r, r), (w - r, 0.0), (w, r)),          # NE
-        ((w - r, h - r), (w, h - r), (w - r, h)),    # SE
-        ((r, h - r), (r, h), (0.0, h - r)),          # SW
-        ((r, r), (0.0, r), (r, 0.0)),                # NW
-    ]
-    # the arc midpoint is the 45-degree point on the far side of the centre
-    mids = [(+d, -d), (+d, +d), (-d, +d), (-d, -d)]
-    arcs = [(cx, cy, st, (cx + mx, cy + my), en)
-            for ((cx, cy), st, en), (mx, my) in zip(corners, mids)]
+    """The Edge.Cuts profile as real primitives, clockwise from the north-west
+    corner: pcb_layout.outline_vertices() gives the corner points and each
+    one's radius, and every corner becomes a quarter-circle arc tangent to
+    its two edges, centred on the inset point. Returns ([(x1,y1,x2,y2), ...]
+    segments, [(cx,cy,start,mid,end), ...] arcs) in board-relative mm.
+    Emitting arcs (not a chord approximation) is what keeps the outline a
+    closed profile for `kicad-cli pcb export gerbers`; consecutive primitives
+    share endpoints EXACTLY so the profile never opens up."""
+    verts = pl.outline_vertices()
+    n = len(verts)
+    arcs = []
+    for i, (x, y, r) in enumerate(verts):
+        px, py, _ = verts[i - 1]
+        nx, ny, _ = verts[(i + 1) % n]
+        din = ((x > px) - (x < px), (y > py) - (y < py))      # unit, axis-aligned
+        dout = ((nx > x) - (nx < x), (ny > y) - (ny < y))
+        st = (x - r * din[0], y - r * din[1])
+        en = (x + r * dout[0], y + r * dout[1])
+        cx, cy = st[0] + r * dout[0], st[1] + r * dout[1]
+        q = 1.0 / math.sqrt(2.0)
+        mid = (cx + (x - cx) * q, cy + (y - cy) * q)
+        arcs.append((cx, cy, st, mid, en))
     segs = []
     for i, (_, _, _, _, end) in enumerate(arcs):
-        nxt_start = arcs[(i + 1) % 4][2]
+        nxt_start = arcs[(i + 1) % n][2]
         segs.append((end[0], end[1], nxt_start[0], nxt_start[1]))
     return segs, arcs
 

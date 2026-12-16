@@ -119,16 +119,101 @@ def main():
     check("Status LED on GPIO15 (pin 20) — NOT on strap GPIO8/GPIO9 (pins 22/23)",
           N("R8", 1) == N("U1", 20) and N("D3", 2) == N("R8", 2)
           and N("D3", 1) == "GND")
-    check("GPIO8 (pin 22) carries nothing but a 10k pull-up to 3V3 (strap high "
-          "so BOOT-held reset enters download mode)",
-          nets.get(N("U1", 22), set()) == {("U1", "22"), ("R25", "2")}
+    check("GPIO8 (pin 22) carries a 10k pull-up to 3V3 (strap high so "
+          "BOOT-held reset enters download mode) and the radio's NSS, an "
+          "input that cannot pull the strap low",
+          nets.get(N("U1", 22), set()) ==
+          {("U1", "22"), ("R25", "2"), ("U7", "18")}
           and N("R25", 1) == "+3V3")
-    check("GPIO5 (pin 10) unconnected",
-          unconnected("U1", 10))
-    check("UART0 RXD0 (pin 30) goes to bench pad TP9 and nothing else",
-          nets.get(N("U1", 30), set()) == {("U1", "30"), ("TP9", "1")})
-    check("UART0 TXD0 (pin 31) goes to bench pad TP8 and nothing else",
-          nets.get(N("U1", 31), set()) == {("U1", "31"), ("TP8", "1")})
+
+    # --- 868MHz radio (acova-sdr INTEGRATION.md, plan V3) ----------------
+    # SX1231H pin numbers are from its datasheet (rev 1, table 1); the part
+    # values from the +13dBm reference design (figure 41, table 32, 868MHz).
+    check("Radio supply: VBAT1 and VBAT2 (pins 1, 13) on the always-on 3V3 "
+          "rail, each with 100nF; GND pins 14, 20, 22 and the exposed pad on "
+          "GND; a 10uF bulk capacitor on the rail",
+          N("U7", 1) == "+3V3" and N("U7", 13) == "+3V3"
+          and all(N("U7", p) == "GND" for p in (14, 20, 22, 25))
+          and all(N(c, 1) == "+3V3" and N(c, 2) == "GND"
+                  for c in ("C31", "C33", "C32"))
+          and V("C31") == "100nF" and V("C33") == "100nF"
+          and V("C32") == "10uF")
+    check("Radio regulators: VR_ANA (pin 2) and VR_DIG (pin 3) each carry "
+          "100nF to GND and nothing else",
+          nets.get(N("U7", 2), set()) == {("U7", "2"), ("C34", "1")}
+          and nets.get(N("U7", 3), set()) == {("U7", "3"), ("C35", "1")}
+          and N("C34", 2) == "GND" and N("C35", 2) == "GND"
+          and V("C34") == "100nF" and V("C35") == "100nF")
+    check("Radio crystal: 32MHz across XTA/XTB (pins 4, 5), 15pF from each "
+          "to GND, case pads grounded",
+          {N("Y2", 1), N("Y2", 3)} == {N("U7", 4), N("U7", 5)}
+          and N("U7", 4) != N("U7", 5)
+          and len(nets.get(N("U7", 4), set())) == 3
+          and len(nets.get(N("U7", 5), set())) == 3
+          and N("C37", 1) == N("U7", 4) and N("C38", 1) == N("U7", 5)
+          and N("C37", 2) == "GND" and N("C38", 2) == "GND"
+          and N("Y2", 2) == "GND" and N("Y2", 4) == "GND"
+          and V("C37") == "15pF" and V("C38") == "15pF"
+          and V("Y2").startswith("32MHz"))
+    check("Radio SPI: SCK (15) and MOSI (17) share the panel's GPIO19 and "
+          "GPIO18 (U1 pins 25, 24), MISO (16) on GPIO16 (U1 pin 31) with "
+          "bench pad TP8",
+          N("U7", 15) == N("U1", 25) == N("J4", 13)
+          and N("U7", 17) == N("U1", 24) == N("J4", 14)
+          and nets.get(N("U1", 31), set()) ==
+          {("U1", "31"), ("TP8", "1"), ("U7", "16")})
+    check("Shared SCK and MOSI each carry a 100k pull-down",
+          N("R30", 1) == N("U7", 15) and N("R31", 1) == N("U7", 17)
+          and N("R30", 2) == "GND" and N("R31", 2) == "GND"
+          and V("R30") == "100k" and V("R31") == "100k")
+    check("GPIO17 (pin 30) reaches bench pad TP9 and the radio's DIO0 "
+          "(pin 7) and nothing else",
+          nets.get(N("U1", 30), set()) ==
+          {("U1", "30"), ("TP9", "1"), ("U7", "7")})
+    check("Radio RESET (pin 6) goes to bench pad TP11 and nothing else; "
+          "DIO1..DIO5, RXTX and PA_BOOST are unconnected",
+          nets.get(N("U7", 6), set()) == {("U7", "6"), ("TP11", "1")}
+          and all(unconnected("U7", p) for p in (8, 9, 10, 11, 12, 19, 23)))
+    check("RF chain, chip to antenna: RFIO (21), 4.7nH series, 5.6pF shunt "
+          "with a 33nH choke to VR_PA (24, 10nF to GND), 47pF series, then "
+          "6.8nH / 8.2pF / 6.8nH / 6.8pF low-pass into the wire hole AE1",
+          nets.get(N("U7", 21), set()) == {("U7", "21"), ("L3", "1")}
+          and nets.get(N("L3", 2), set()) ==
+          {("L3", "2"), ("L4", "1"), ("C39", "1"), ("C40", "1")}
+          and nets.get(N("U7", 24), set()) ==
+          {("U7", "24"), ("L4", "2"), ("C36", "1")}
+          and nets.get(N("C40", 2), set()) == {("C40", "2"), ("L5", "1")}
+          and nets.get(N("L5", 2), set()) ==
+          {("L5", "2"), ("C41", "1"), ("L6", "1")}
+          and nets.get(N("L6", 2), set()) ==
+          {("L6", "2"), ("C42", "1"), ("AE1", "1")}
+          and all(N(c, 2) == "GND" for c in ("C36", "C39", "C41", "C42"))
+          and (V("L3"), V("L4"), V("L5"), V("L6")) ==
+          ("4.7nH", "33nH", "6.8nH", "6.8nH")
+          and (V("C36"), V("C39"), V("C40"), V("C41"), V("C42")) ==
+          ("10nF", "5.6pF", "47pF", "8.2pF", "6.8pF"))
+
+    # --- buttons (one ADC ladder on GPIO5) ---------------------------------
+    check("GPIO5 (pin 10) is the button line: 100k pull-up to 3V3 and the "
+          "three ladder resistors, nothing else",
+          nets.get(N("U1", 10), set()) ==
+          {("U1", "10"), ("R26", "2"), ("R27", "1"), ("R28", "1"),
+           ("R29", "1")}
+          and N("R26", 1) == "+3V3" and V("R26") == "100k")
+    check("Each button switches its own ladder resistor to GND: MINUS 10k, "
+          "PLUS 22k, MODE 1k",
+          all(nets.get(N(sw, 1), set()) == {(sw, "1"), (r, "2")}
+              and N(sw, 2) == "GND" and V(sw) == name and V(r) == val
+              for sw, r, name, val in (("SW3", "R27", "MINUS", "10k"),
+                                       ("SW4", "R28", "PLUS", "22k"),
+                                       ("SW5", "R29", "MODE", "1k"))))
+    ladder = {"MODE": 1e3, "MINUS": 10e3, "PLUS": 22e3}
+    volts = {k: 3.3 * r / (r + 100e3) for k, r in ladder.items()}
+    check("Every button level is under the 0.25 x VDD wake-up limit "
+          "(0.825V) and at least 0.2V from the next",
+          max(volts.values()) < 0.825
+          and min(b - a for a, b in zip(sorted(volts.values()),
+                                        sorted(volts.values())[1:])) > 0.2)
 
     # --- sensor ---------------------------------------------------------
     check("BMP581 on LP I2C: SDA=GPIO6 (pin 15), SCL=GPIO7 (pin 16)",
@@ -210,17 +295,24 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly nine test points, TP1..TP9",
-          tps == {f"TP{i}" for i in range(1, 10)})
+    check("Exactly eleven test points, TP1..TP11",
+          tps == {f"TP{i}" for i in range(1, 12)})
+    check("TP10 is the 3V3 pad",
+          N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
           N("TP1", 1) == "GND" and N("TP2", 1) == "GND")
-    check("Panel bus pads: TP3 BUSY, TP4 D/C, TP5 CS, TP6 SCLK, TP7 SDI, each "
-          "net carrying only its GPIO, its FPC pin and its pad",
+    check("Panel bus pads: TP3 BUSY, TP4 D/C, TP5 CS, each net carrying only "
+          "its GPIO, its FPC pin and its pad; TP6 SCLK and TP7 SDI, which "
+          "also carry the radio pin and a pull-down",
           all(nets.get(N(tp, 1), set()) ==
               {("U1", str(u1)), ("J4", str(j4)), (tp, "1")}
               for tp, u1, j4 in (("TP3", 29, 9), ("TP4", 27, 11),
-                                 ("TP5", 26, 12), ("TP6", 25, 13),
-                                 ("TP7", 24, 14))))
+                                 ("TP5", 26, 12)))
+          and all(nets.get(N(tp, 1), set()) ==
+                  {("U1", str(u1)), ("J4", str(j4)), (tp, "1"),
+                   ("U7", str(u7)), (r, "1")}
+                  for tp, u1, j4, u7, r in (("TP6", 25, 13, 15, "R30"),
+                                            ("TP7", 24, 14, 17, "R31"))))
     check("Panel RES (FPC pin 10) has no test point: GPIO22, FPC pin and "
           "pull-up only",
           nets.get(N("J4", 10), set()) ==

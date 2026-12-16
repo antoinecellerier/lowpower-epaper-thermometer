@@ -16,6 +16,7 @@ How to write a new proof: the `pcb-edit` skill, "Proving a part's geometry".
 | [`j3-proof/MODEL-SEATING.md`](j3-proof/MODEL-SEATING.md) | 2026-07-20 | J3 3D model offset after the flip | pegs, posts and tails register | `26cebbc` | `seating_before.png`, `seating_after.png` |
 | [`j3-datum/`](j3-datum/VERDICT.md) | 2026-07-20 | HRO "5.79" datum | J3 sat 1.415mm too far north | `aae8b6c` | `datum-proof.png`, `side-by-side.png` |
 | [`j3-land/`](j3-land/VERDICT.md) | 2026-07-20 | J3 land vs measured solder foot | heel +0.080, below IPC Least; shift the row 0.170 | `aae8b6c` | `land-proof.png` |
+| [`u7-rfm69cw-land/`](u7-rfm69cw-land/VERDICT.md) | 2026-12-16 | U7 RFM69CW land and pin 1 at rot 90 | matches the datasheet; pin 1 at the north row's east end; datasheet only, no part in hand | none needed | `land-proof.png` |
 
 `j4-proof/` quotes a 6.55mm tail-to-mouth depth. `j3-land/` §7 replaced it
 with 4.95mm (body 5.40). The orientation verdict is unaffected.

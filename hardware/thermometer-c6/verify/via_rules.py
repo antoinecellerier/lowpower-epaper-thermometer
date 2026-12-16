@@ -38,8 +38,8 @@ PROJECT = os.path.dirname(HERE)
 BOARD_PATH = os.path.join(PROJECT, "thermometer-c6.kicad_pcb")
 ORIGIN = 100.0  # board-relative mm, as pcb_layout.BOARD["origin"]
 
-VIA_PAD_OK = {("U1", "49")}
-METAL_BODIES = ("J3", "SW1", "SW2", "L1", "Y1")
+VIA_PAD_OK = {("U1", "49"), ("U7", "25")}
+METAL_BODIES = ("J3", "SW1", "SW2", "SW3", "SW4", "SW5", "L1", "Y1")
 MASK_DAM = 0.35  # mm
 XTAL_NETS = {"XTAL_32K_P", "XTAL_32K_N"}
 XTAL_REF = "Y1"

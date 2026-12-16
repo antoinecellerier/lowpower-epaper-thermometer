@@ -26,7 +26,9 @@ import pcb_layout as pl  # noqa: E402
 
 SCALE = 50  # px/mm
 OX, OY = pl.BOARD["origin"]
-W, H = pl.BOARD["size"]
+W = pl.BBOX[2] - pl.BBOX[0]
+H = pl.BBOX[3] - pl.BBOX[1]
+OY += pl.BBOX[1]  # the outline starts north of the body origin
 MARGIN = 3.0
 
 
@@ -243,8 +245,8 @@ def main():
     d.text((10, 5), label, fill="black", font=font)
 
     if crop:
-        x1, y1 = to_px(OX + crop[0], OY + crop[1])
-        x2, y2 = to_px(OX + crop[2], OY + crop[3])
+        x1, y1 = to_px(OX + crop[0], OY - pl.BBOX[1] + crop[1])
+        x2, y2 = to_px(OX + crop[2], OY - pl.BBOX[1] + crop[3])
         img = img.crop((int(x1), int(y1), int(x2), int(y2)))
         img = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
 
