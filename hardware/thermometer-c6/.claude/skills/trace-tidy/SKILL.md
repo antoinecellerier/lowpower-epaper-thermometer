@@ -1,0 +1,101 @@
+---
+name: trace-tidy
+description: >-
+  Tidying the thermometer-c6 board's routed copper as a repeatable loop —
+  straightening wiggles, shortening detours, pulling vias beside what they
+  serve and away from the board edge. Covers the mechanical pass
+  (generator/straighten.py), the survey (verify/tidy_survey.py), the rules for
+  re-planning what one polyline cannot fix, the subagent brief, and the
+  attempts log (verify/tidy_log.py) that stops a failed attempt being
+  repeated. Use when asked to tidy, simplify, straighten or shorten traces,
+  to review detours or via placement, or after any rework that left the
+  copper untidy.
+---
+
+# Tidying the copper
+
+All commands run from `hardware/thermometer-c6/`. The gate, the geometry
+traps and the `verify/` tools are the `pcb-edit` skill: read it first.
+
+## The loop
+
+Run the steps in order and repeat from step 1 until a whole round changes
+nothing.
+
+1. **Mechanical pass.** `make tidy` runs `generator/straighten.py` on the
+   signal tracks, the GND tracks and the stitch vias. Each move is gated on
+   both board variants. Rerun until its summaries accept nothing. Commit.
+2. **Survey.** `python3 verify/tidy_survey.py` prints one line per section.
+   `--wiggles`, `--detours` and `--vias` print the tables.
+3. **Check the log.** `python3 verify/tidy_log.py check`. An entry that
+   STANDS is not worth repeating. An entry marked RETRY lost a blocker and
+   is a candidate again.
+4. **Pick candidates**: nets 3 mm or more over their floor, vias with copper
+   under 1.0 mm from the edge or a long stub to their pad, and whatever
+   jogs, micro segments and acute turns the mechanical pass left. Skip what
+   STANDS.
+5. **Trial each candidate** under the rules below, one commit per net.
+6. **Record every trial**, kept or not: `python3 verify/tidy_log.py add`.
+7. Go to 1. A re-planned net leaves new corners for the mechanical pass.
+
+## What the mechanical pass cannot do
+
+`straighten.py` replaces a stretch of one polyline by the shortest 45-degree
+path between the same two points, and slides a stitch via along its own
+stub. It moves no other net. Reordering lanes, moving a via past another
+net, changing which side a pad is entered from and re-planning a detour are
+trials.
+
+## Rules for a trial
+
+- **Vias and neighbours move; parts do not.** Every via is movable, signal
+  or stitch, on any net, and a neighbouring lane may shift to open a path.
+  The one placement change allowed is turning a two-pad passive end for end
+  in place. It changes the fab placement file, so say so in the commit.
+- **Only a check pins copper.** A via or lane is fixed when
+  `verify/via_rules.py`, `verify/check_pcb.py` or DRC says so, and for no
+  other reason. Do not report a path as blocked by a via or a lane without
+  having tried to move it.
+- **Find the cause before routing.** List each obstacle on the direct line
+  with its coordinates and what it is (`verify/who.py`, `verify/pads.py`).
+  A detour whose cause is a pad boxed in on three sides needs a different
+  fix from one whose cause is lane order.
+- **Three materially different attempts** before calling a detour forced.
+  Moving the same lane by another 0.1 mm is not a different attempt.
+- **Keep a change only if** the net loses 3 mm or a via, no neighbour grows
+  by more than the saving, no copper comes nearer than 1.0 mm to the board
+  edge that was not already there, and it leaves no new jog, micro segment
+  or acute turn.
+- **Gate both variants** with `make gate` before every commit. A change can
+  pass on 4 layers and fail on the 2-layer variant (`pcb-edit`).
+- **Style** is `routing-conventions.md` in the `pcb-edit` skill.
+
+## What the survey does not say
+
+- The detour floor is the shortest tree over pad centres with nothing in
+  the way. Extra over the floor ranks where to look. It is not a defect
+  count: a bus that must go round the module is over its floor by design.
+- A via's stub length means something for a ground via beside a pad. For a
+  signal via it is only the run to the next pad on that layer.
+- `straighten.py` skips the nets in its `SKIP_NETS` (the USB pair and the
+  32 kHz crystal). Tidy those two tracks together, by hand.
+
+## Delegating
+
+Trials are gate-bound grind and suit a subagent. Run **one at a time**:
+every trial edits `generator/pcb_routes.py` and the gate renders the board
+in place, so two agents corrupt each other's results. `brief.md` in this
+directory is the brief; fill in the candidates and the commit to start from.
+Verify the result yourself (`make gate`, then look at a render) before
+reporting it, and write the log entries from the agent's report.
+
+## Log entries
+
+`verify/tidy_log.py`'s docstring has the fields. Two things make an entry
+useful later:
+
+- **Blockers are coordinates, not prose.** `check` can only re-test a via,
+  a track point or a part position. Put the reasoning in `tried` and
+  `evidence`, and the copper that stood in the way in `blockers`.
+- **Quote the failing line.** "DRC failed" cannot be told from a typo. The
+  check's own line, with its coordinates, can.

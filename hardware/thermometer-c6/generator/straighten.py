@@ -1,38 +1,42 @@
 #!/usr/bin/env python3
-"""Board-wide squiggle straightener for generator/pcb_routes.py.
+"""Board-wide trace tidier for the authored copper.
 
-Simplifies hand-routed polylines by (1) merging exactly-collinear runs and
-(2) deleting interior vertices whose removal shortens the copper, gated by a
-render + DRC + check_pcb cycle so nothing that breaks clearance or
-connectivity survives. Endpoints never move (they anchor to pads/vias/other
-tracks); interior vertices that coincide with a same-net vertex or a via are
-load-bearing junctions and are left alone.
+Runs moves that simplify a polyline without changing what it connects, each
+one gated by a render + DRC + rule-check cycle on BOTH board variants, and
+repeats until no move improves the board:
 
-    python3 generator/straighten.py [--layout] [--dry-run] [--sep MM] [--min-save MM]
+  re-route   replace the vertices between two points of one polyline by the
+             shortest 45-degree path between them (none or one corner). This
+             collapses Z-kinks, bumps and pad-entry dog-legs. It never creates
+             an off-45 segment.
+  collinear  drop vertices that sit on the line between their neighbours.
+  via slide  (--vias) move a GND stitch via along its own stub towards the pad
+             it grounds, as close as the pre-screen and the gate allow.
 
---layout straightens pcb_layout.py's GND TRACKS instead of pcb_routes.py's
-signal TRACKS (same gate; the GND lacing polylines take the identical
-interior-vertex-delete + collinear-merge treatment).
+    python3 generator/straighten.py [--layout | --vias] [--dry-run] [--fast]
+                                    [--sep MM] [--min-gain MM] [--span N]
 
---dry-run reports what the collinear pass and shortcut candidates would do
-without rendering or touching pcb_routes.py. A real run rewrites pcb_routes.py
-in place (same net order + float formatting, so the diff is only the changed
-polylines) and leaves thermometer-c6.kicad_pcb rendered from the result.
+Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
+TRACKS. --vias: pcb_layout.py's STITCH vias and their stubs. --dry-run lists
+candidates without rendering or writing. --fast gates on the 4-layer DRC and
+check_pcb only (exploration; rerun without it before committing).
 
-Gate (a candidate/batch is rejected on any of): pcb.py failure; a DRC
-violation whose type is not starved_thermal/silk_*; a non-GND unconnected
-item; or verify/check_pcb.py failure. Geographically separated candidates
-(> --sep apart) are batch-tested together and bisected on failure to isolate
-the offenders, keeping the render/DRC count down.
+A move is a candidate when it lowers the polyline's cost:
+length + BEND_W per corner + MICRO_W per segment under MICRO_LEN + ACUTE_W per
+turn over 90 degrees + SKEW_W per off-45 segment. Ends never move; a vertex
+that carries a via or a same-net tee stays.
 
-A render+DRC cycle costs ~10s, so candidates are pre-screened geometrically
-first: the shortcut chord must keep DRC clearance (0.2mm, 0.3mm for HV nets
-outside the fpc-fanout area) to every other-net segment/via/pad (pad bboxes
-read once from the rendered board) and stay out of the tracks-forbidden
-keep-outs; and every same-net tee endpoint / via touching the replaced
-segments mid-span must still lie on the chord. The screen is conservative
-(pad bboxes, no J4-pad relaxation), which only costs missed candidates --
-the DRC gate stays the source of truth for everything that passes.
+Gate (a candidate/batch is rejected on any of): pcb.py failure; drc_summary
+--gate not clean; an unconnected item; schematic parity; check_pcb, via_rules
+or track_rules failing; and the same on the 2-layer variant with zero DRC
+items. Candidates more than --sep apart are batch-tested and bisected on
+failure. A cycle is slow, so candidates are pre-screened geometrically first:
+clearance to other-net segments, vias and pad boxes, keep-outs and the board
+edge, and every same-net tee end, via or pad the old path touched must still
+touch the new one. The screen only costs missed candidates; the gate decides.
+
+What this tool cannot do is topological: reorder lanes, move a via past
+another net, re-plan a detour. That is the trace-tidy skill.
 """
 import json
 import math
@@ -65,7 +69,17 @@ WAIVED = {"starved_thermal", "silk_edge_clearance", "silk_overlap",
           "silk_over_copper"}
 
 SEP = 5.0          # min mm between two candidates batched together
-MIN_SAVE = 0.05    # skip shortcuts saving less than this
+MIN_GAIN = 0.05    # skip moves that lower the cost by less than this
+MAX_SPAN = 6       # most segments one re-route may replace
+FAST = False       # --fast: 4-layer DRC + check_pcb only
+BEND_W = 0.5       # cost of one corner, in mm of track
+MICRO_LEN = 0.15   # a segment shorter than this is a micro segment
+MICRO_W = 0.3
+ACUTE_W = 2.0      # a turn sharper than 90 degrees
+SKEW_W = 5.0       # a segment off the 45-degree grid
+# Never re-routed one track at a time: the USB pair stays side by side, and the
+# 32 kHz crystal's two tracks are laid out against verify/via_rules.py rule d.
+SKIP_NETS = {"USB_D+", "USB_D-", "XTAL_32K_P", "XTAL_32K_N"}
 COLLINEAR_TOL = 1e-3   # mm perpendicular offset counted as collinear
 BATCH_CAP = 32     # max candidates per batch (bounds bisection depth)
 INDIV_THRESH = 6   # bisect down to this size, then test members one by one
@@ -139,52 +153,53 @@ def load():
                 del os.environ["PCB_NO_ROUTES"]
             else:
                 os.environ["PCB_NO_ROUTES"] = prev
+        _remember(tracks)
         return tracks, vias
     import pcb_routes
     importlib.reload(pcb_routes)
     tracks = [[n, l, w, [tuple(p) for p in pts]]
               for n, l, w, pts in pcb_routes.TRACKS]
+    _remember(tracks)
     return tracks, list(pcb_routes.VIAS)
 
 
+_ON_DISK = []      # the target's polylines as its file holds them now
+
+
+def _fmt(pts):
+    return "[" + ", ".join(f"({x}, {y})" for x, y in pts) + "]"
+
+
 def write(tracks, vias):
-    """Rewrite the target file's TRACKS, preserving everything else and the
-    extract_tracks.py formatting so unchanged entries stay byte-identical."""
-    if TARGET == "layout":
-        write_layout(tracks)
-        return
-    orig = open(ROUTES).read()
-    head = orig[:orig.index("\nTRACKS = [\n") + 1]
-    lines = [head + "TRACKS = ["]
-    for net, layer, width, pts in tracks:
-        body = ", ".join(f"({x}, {y})" for x, y in pts)
-        lines.append(f"    ({net!r}, {layer!r}, {width}, [{body}]),")
-    lines.append("]\n\nVIAS = [")
-    for net, x, y in vias:
-        lines.append(f"    ({net!r}, {x}, {y}),")
-    lines.append("]")
-    tmp = ROUTES + ".tmp"
-    open(tmp, "w").write("\n".join(lines) + "\n")
-    os.replace(tmp, ROUTES)
-
-
-def write_layout(tracks):
-    """Splice the GND TRACKS block back into pcb_layout.py in place, leaving
-    VIAS/STITCH/PLACE/zones untouched. Double-quoted strings match the checked-in
-    style so unchanged rows stay byte-identical."""
-    src = open(LAYOUT).read()
-    body = "\n".join(
-        '    ("{}", "{}", {}, [{}]),'.format(
-            net, layer, width,
-            ", ".join(f"({x}, {y})" for x, y in pts))
-        for net, layer, width, pts in tracks)
-    m = re.search(r"TRACKS = \[\n.*?\n\]\nVIAS = \[\]", src, re.DOTALL)
-    if not m:
-        raise SystemExit("straighten: pcb_layout TRACKS/VIAS block not found")
-    src = src[:m.start()] + "TRACKS = [\n" + body + "\n]\nVIAS = []" + src[m.end():]
-    tmp = LAYOUT + ".tmp"
+    """Replace only the changed polylines in the target file, as text, so
+    comments, order and every untouched row stay byte-identical. `tracks` is
+    index-aligned with what load() returned. Vias never move here."""
+    path = target_file()
+    src = open(path).read()
+    for (_net, _layer, _width, pts), old in zip(tracks, _ON_DISK):
+        if list(pts) == old:
+            continue
+        if src.count(_fmt(old)) != 1:
+            raise SystemExit(f"straighten: {_fmt(old)[:70]}... is not unique "
+                             f"in {os.path.basename(path)}")
+        src = src.replace(_fmt(old), _fmt(pts))
+    tmp = path + ".tmp"
     open(tmp, "w").write(src)
-    os.replace(tmp, LAYOUT)
+    os.replace(tmp, path)
+    _ON_DISK[:] = [list(t[3]) for t in tracks]
+
+
+def _remember(tracks):
+    """Record the file's polylines and refuse a file this writer cannot edit
+    text-exactly."""
+    src = open(target_file()).read()
+    bad = [t for t in tracks if src.count(_fmt(t[3])) != 1]
+    if bad:
+        raise SystemExit(
+            f"straighten: {len(bad)} polylines are not written in "
+            f"{os.path.basename(target_file())} the way this tool formats "
+            f"them, or occur twice; first: {bad[0][0]} {_fmt(bad[0][3])[:60]}")
+    _ON_DISK[:] = [list(t[3]) for t in tracks]
 
 
 def nverts(tracks):
@@ -198,47 +213,88 @@ def length(tracks):
 
 # --- gate ------------------------------------------------------------------
 
-def _run(cmd):
+L2DIR = os.path.join(PROJECT, "out", "2layer")
+L2BOARD = os.path.join(L2DIR, "thermometer-c6.kicad_pcb")
+DRC2_JSON = os.path.join(PROJECT, "out", "drc2.json")
+RULE_CHECKS = ("check_pcb.py", "via_rules.py", "track_rules.py")
+
+
+def _run(cmd, **extra):
     # PYTHONDONTWRITEBYTECODE: this tool rewrites pcb_routes.py many times a
     # minute; a same-second same-size rewrite makes a stale __pycache__ entry
     # look valid and pcb.py then renders copper that is not on disk (phantom
     # DRC shorts). Disable bytecode caching for every child.
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", **extra)
     return subprocess.run(cmd, cwd=PROJECT, capture_output=True, text=True,
                           env=env)
 
 
-def gate():
-    """Render + DRC + check_pcb. Returns (ok, reason)."""
-    r = _run([sys.executable, os.path.join(HERE, "pcb.py")])
-    if r.returncode != 0:
-        return False, "pcb.py:" + (r.stderr.strip().splitlines() or ["?"])[-1]
+def _drc(board, out):
     r = _run(["kicad-cli", "pcb", "drc", "--severity-all",
               "--schematic-parity", "--refill-zones", "--format", "json",
-              "-o", DRC_JSON, BOARD])
-    if r.returncode not in (0, 5):   # 5 = violations found (we judge from json)
-        return False, "drc-cli:" + r.stderr.strip()[:80]
-    dd = json.load(open(DRC_JSON))
-    real = [v for v in dd.get("violations", []) if v.get("type") not in WAIVED]
-    if real:
+              "-o", out, board])
+    if r.returncode not in (0, 5):   # 5 = violations found (judged from json)
+        return None, "drc-cli:" + r.stderr.strip()[:80]
+    return json.load(open(out)), ""
+
+
+def _tail(r):
+    return ((r.stdout + r.stderr).strip().splitlines() or ["?"])[-1][:90]
+
+
+def gate():
+    """Render + DRC + rule checks on the 4-layer board, then on the 2-layer
+    variant. Returns (ok, reason)."""
+    r = _run([sys.executable, os.path.join(HERE, "pcb.py")])
+    if r.returncode != 0:
+        return False, "pcb.py:" + _tail(r)
+    dd, why = _drc(BOARD, DRC_JSON)
+    if dd is None:
+        return False, why
+    r = _run([sys.executable, os.path.join(PROJECT, "verify", "drc_summary.py"),
+              "--gate"])
+    if r.returncode != 0:
         h = {}
-        for v in real:
-            h[v["type"]] = h.get(v["type"], 0) + 1
+        for v in dd.get("violations", []):
+            if v.get("type") not in WAIVED:
+                h[v["type"]] = h.get(v["type"], 0) + 1
         return False, "viol:" + ",".join(f"{k}x{n}" for k, n in h.items())
-    # This tool straightens a FINISHED board (0 unconnected baseline), so any
-    # new unconnected is a regression -- including GND. Waiving GND here (a
-    # routing-era habit, where the pour reconnects it later) is unsafe: a GND
-    # pad under a fills=False sensor keep-out has no pour to fall back on, so a
-    # deleted vertex that was its only spur silently disconnects it.
+    # A finished board has no unconnected item, so any is a regression,
+    # GND included: a pad under a no-fill keep-out has no pour to fall back on.
     nunc = len(dd.get("unconnected_items", []))
     if nunc:
         return False, f"unconnected:{nunc}"
     if dd.get("schematic_parity"):
         return False, f"parity:{len(dd['schematic_parity'])}"
-    r = _run([sys.executable, os.path.join(PROJECT, "verify", "check_pcb.py")])
+    for chk in (RULE_CHECKS[:1] if FAST else RULE_CHECKS):
+        r = _run([sys.executable, os.path.join(PROJECT, "verify", chk)])
+        if r.returncode != 0:
+            return False, f"{chk[:-3]}:" + _tail(r)
+    if FAST:
+        return True, "ok (fast: 4-layer DRC and check_pcb only)"
+    # 2-layer variant: same sources, rendered beside the board (make pcb2)
+    os.makedirs(L2DIR, exist_ok=True)
+    for name in ("thermometer-c6.kicad_pro", "thermometer-c6.kicad_sch"):
+        with open(os.path.join(PROJECT, name), "rb") as f:
+            open(os.path.join(L2DIR, name), "wb").write(f.read())
+    r = _run([sys.executable, os.path.join(HERE, "pcb.py")],
+             PCB_LAYERS="2", PCB_OUT_DIR=L2DIR)
     if r.returncode != 0:
-        tail = (r.stdout.strip().splitlines() or ["?"])[-1]
-        return False, "check_pcb:" + tail[:80]
+        return False, "2L pcb.py:" + _tail(r)
+    dd, why = _drc(L2BOARD, DRC2_JSON)
+    if dd is None:
+        return False, "2L " + why
+    n = sum(len(dd.get(k, [])) for k in
+            ("violations", "unconnected_items", "schematic_parity"))
+    if n:
+        first = next(v for k in ("violations", "unconnected_items",
+                                 "schematic_parity") for v in dd.get(k, []))
+        return False, f"2L drc:{n} ({first.get('type')})"
+    for chk in RULE_CHECKS:
+        r = _run([sys.executable, os.path.join(PROJECT, "verify", chk), L2BOARD],
+                 PCB_LAYERS="2")
+        if r.returncode != 0:
+            return False, f"2L {chk[:-3]}:" + _tail(r)
     return True, "ok"
 
 
@@ -331,8 +387,18 @@ def load_obstacles():
     return dict(
         pads=pads, hv=set(pcbgen.HV_NETS),
         fanout=next(k["rect"] for k in pl.KEEPOUTS if k["name"] == "fpc-fanout"),
-        keepouts=[k["rect"] for k in pl.KEEPOUTS if k.get("tracks", True)],
-        size=pl.BOARD["size"])
+        keepouts=[(k["layers"], k["rect"]) for k in pl.KEEPOUTS
+                  if k.get("tracks", True)],
+        size=pl.BOARD["size"], slot=_slot(pl))
+
+
+def _slot(pl):
+    """The island slot as (centreline segments, half width). The corner is
+    taken square, outside the real arc, which only costs candidates."""
+    sl = pl.SLOT
+    corner = (sl["leg_x"], sl["leg_y"])
+    return ([((sl["leg_x"], pl.SLOT_N_END), corner),
+             (corner, (pl.SLOT_E_END, sl["leg_y"]))], sl["width"] / 2)
 
 
 def _clr(net1, net2, obst, a, b):
@@ -346,122 +412,227 @@ def _clr(net1, net2, obst, a, b):
     return 0.20
 
 
-def prescreen(tracks, vias, obst, ti, vi):
-    """Cheap geometric screen for deleting vertex vi of track ti. Returns
-    (ok, why). Conservative in the reject direction only for pads (bbox)."""
+# --- cost ------------------------------------------------------------------
+
+def _turn(a, b, c):
+    """Unsigned direction change at b, degrees."""
+    t = math.degrees(math.atan2(c[1] - b[1], c[0] - b[0])
+                     - math.atan2(b[1] - a[1], b[0] - a[0]))
+    return abs((t + 180) % 360 - 180)
+
+
+def cost(pts):
+    """What a move must lower: length plus a price for each corner, micro
+    segment, acute turn and off-45 segment."""
+    c = 0.0
+    for i in range(len(pts) - 1):
+        ln = d(pts[i], pts[i + 1])
+        c += ln
+        if ln < MICRO_LEN:
+            c += MICRO_W
+        else:
+            ang = math.degrees(math.atan2(pts[i + 1][1] - pts[i][1],
+                                          pts[i + 1][0] - pts[i][0])) % 45
+            if min(ang, 45 - ang) > 0.6:
+                c += SKEW_W
+    for i in range(1, len(pts) - 1):
+        t = _turn(pts[i - 1], pts[i], pts[i + 1])
+        if t > 1:
+            c += BEND_W
+        if t > 91:
+            c += ACUTE_W
+    return c
+
+
+def one_bend(a, b):
+    """The shortest 45-degree paths from a to b, as lists of interior
+    vertices: [[]] when a-b is already on the grid, else the two one-corner
+    paths (diagonal first, straight first)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ax, ay = abs(dx), abs(dy)
+    if ax < 1e-6 or ay < 1e-6 or abs(ax - ay) < 1e-6:
+        return [[]]
+    m = min(ax, ay)
+    sx, sy = math.copysign(m, dx), math.copysign(m, dy)
+    return [[r3((a[0] + sx, a[1] + sy))], [r3((b[0] - sx, b[1] - sy))]]
+
+
+# --- pre-screen ------------------------------------------------------------
+
+def _segs(path):
+    return [(path[k], path[k + 1]) for k in range(len(path) - 1)]
+
+
+def _touch(p, segs):
+    return min(seg_pt_dist(p, a, b) for a, b in segs) < EPS
+
+
+def prescreen(tracks, vias, obst, ti, i, j, mid):
+    """Cheap geometric screen for replacing pts[i..j] of track ti by
+    [pts[i]] + mid + [pts[j]]. Returns (ok, why)."""
     net, layer, w, pts = tracks[ti]
-    a, c, b = pts[vi - 1], pts[vi], pts[vi + 1]
-    # same-net copper touching the replaced segments mid-span (a tee created
-    # by pcb.py's split_tees, or a via) must still touch the chord
+    old = _segs(pts[i:j + 1])
+    new = _segs([pts[i]] + list(mid) + [pts[j]])
+    # whatever same-net copper met the old path must meet the new one
     for tj, (n2, _l2, _w2, p2) in enumerate(tracks):
         if n2 != net or tj == ti:
             continue
         for p in (p2[0], p2[-1]):
-            if min(seg_pt_dist(p, a, c), seg_pt_dist(p, c, b)) < EPS \
-                    and seg_pt_dist(p, a, b) >= EPS:
+            if _touch(p, old) and not _touch(p, new):
                 return False, "tee"
     for n2, x, y in vias:
-        if n2 == net and min(seg_pt_dist((x, y), a, c),
-                             seg_pt_dist((x, y), c, b)) < EPS \
-                and seg_pt_dist((x, y), a, b) >= EPS:
+        if n2 == net and _touch((x, y), old) and not _touch((x, y), new):
             return False, "via-tee"
-    # clearance: chord vs other-net copper / keep-outs / board edge
-    half = w / 2
-    bx1, by1 = min(a[0], b[0]) - 2.0, min(a[1], b[1]) - 2.0
-    bx2, by2 = max(a[0], b[0]) + 2.0, max(a[1], b[1]) + 2.0
-    for n2, l2, w2, p2 in tracks:
-        if n2 == net or l2 != layer:
-            continue
-        need = half + w2 / 2 + _clr(net, n2, obst, a, b) - SLACK
-        for i in range(len(p2) - 1):
-            q1, q2 = p2[i], p2[i + 1]
-            if max(q1[0], q2[0]) < bx1 or min(q1[0], q2[0]) > bx2 \
-                    or max(q1[1], q2[1]) < by1 or min(q1[1], q2[1]) > by2:
-                continue
-            if seg_seg_dist(a, b, q1, q2) < need:
-                return False, f"trk:{n2}"
-    for n2, x, y in vias:
-        if n2 == net or not (bx1 <= x <= bx2 and by1 <= y <= by2):
-            continue
-        if seg_pt_dist((x, y), a, b) < half + VIA_R \
-                + _clr(net, n2, obst, a, b) - SLACK:
-            return False, f"via:{n2}"
     for n2, on_f, on_b, rect in obst["pads"]:
-        if n2 == net or not (on_f if layer == "F.Cu" else on_b):
+        if n2 != net or not (on_f if layer == "F.Cu" else on_b):
             continue
-        if rect[2] < bx1 or rect[0] > bx2 or rect[3] < by1 or rect[1] > by2:
-            continue
-        if seg_rect_dist(a, b, rect) < half + _clr(net, n2, obst, a, b) - SLACK:
-            return False, f"pad:{n2}"
-    for rect in obst["keepouts"]:
-        if seg_rect_dist(a, b, rect) < half - SLACK:
-            return False, "keepout"
+        if min(seg_rect_dist(a, b, rect) for a, b in old) == 0.0 \
+                and min(seg_rect_dist(a, b, rect) for a, b in new) > 0.0:
+            return False, "own-pad"
+    half = w / 2
     bw, bh = obst["size"]
-    edge = min(a[0], b[0], a[1], b[1], bw - a[0], bw - b[0],
-               bh - a[1], bh - b[1])
-    if edge < half + 0.2 - SLACK:
-        return False, "edge"
+    for a, b in new:
+        bx1, by1 = min(a[0], b[0]) - 2.0, min(a[1], b[1]) - 2.0
+        bx2, by2 = max(a[0], b[0]) + 2.0, max(a[1], b[1]) + 2.0
+        for n2, l2, w2, p2 in tracks:
+            if n2 == net or l2 != layer:
+                continue
+            need = half + w2 / 2 + _clr(net, n2, obst, a, b) - SLACK
+            for k in range(len(p2) - 1):
+                q1, q2 = p2[k], p2[k + 1]
+                if max(q1[0], q2[0]) < bx1 or min(q1[0], q2[0]) > bx2 \
+                        or max(q1[1], q2[1]) < by1 or min(q1[1], q2[1]) > by2:
+                    continue
+                if seg_seg_dist(a, b, q1, q2) < need:
+                    return False, f"trk:{n2}"
+        for n2, x, y in vias:
+            if n2 == net or not (bx1 <= x <= bx2 and by1 <= y <= by2):
+                continue
+            if seg_pt_dist((x, y), a, b) < half + VIA_R \
+                    + _clr(net, n2, obst, a, b) - SLACK:
+                return False, f"via:{n2}"
+        for n2, on_f, on_b, rect in obst["pads"]:
+            if n2 == net or not (on_f if layer == "F.Cu" else on_b):
+                continue
+            if rect[2] < bx1 or rect[0] > bx2 or rect[3] < by1 or rect[1] > by2:
+                continue
+            if seg_rect_dist(a, b, rect) < half + _clr(net, n2, obst, a, b) - SLACK:
+                return False, f"pad:{n2}"
+        for layers, rect in obst["keepouts"]:
+            if layer in layers and seg_rect_dist(a, b, rect) < half - SLACK:
+                return False, "keepout"
+        edge = min(a[0], b[0], a[1], b[1], bw - a[0], bw - b[0],
+                   bh - a[1], bh - b[1])
+        if edge < half + 0.3 - SLACK:
+            return False, "edge"
+        cuts, sw = obst["slot"]
+        if min(seg_seg_dist(a, b, c, e) for c, e in cuts) < sw + half + 0.3 - SLACK:
+            return False, "edge"
     return True, ""
 
 
-def candidates(tracks, vias, blacklist, min_save, obst, screened=None):
-    """List of (saved, ti, vi, coord) for every deletable interior vertex
-    that survives the geometric pre-screen."""
+def all_vias(vias):
+    """Every via on the board as (net, x, y): signal vias and stitch vias,
+    whichever file the target is."""
+    import pcb_layout as pl
+    import pcb_routes as pr
+    out, seen = [], set()
+    for n, x, y in list(vias) + [(e[0], e[1], e[2]) for e in pr.VIAS] \
+            + [("GND", e[0], e[1]) for e in pl.STITCH]:
+        if (n, r3((x, y))) not in seen:
+            seen.add((n, r3((x, y))))
+            out.append((n, x, y))
+    return out
+
+
+def all_tracks(tracks):
+    """Target tracks first (index-aligned), then the rest of the board's
+    copper from both files, so the screen sees every polyline."""
+    import pcb_layout as pl
+    import pcb_routes as pr
+    seen = {(t[0], t[1], tuple(t[3])) for t in tracks}
+    out = list(tracks)
+    for n, l, w, pts in list(pl.TRACKS) + list(pr.TRACKS):
+        key = (n, l, tuple(tuple(p) for p in pts))
+        if key not in seen:
+            seen.add(key)
+            out.append([n, l, w, [tuple(p) for p in pts]])
+    return out
+
+
+def candidates(tracks, vias, blacklist, min_gain, obst, screened=None):
+    """[(gain, ti, i, j, mid, centre)] for every span whose one-corner
+    replacement lowers the polyline's cost and survives the pre-screen. Best
+    gain first, at most one per track."""
     per_net, vset = protected_coords(tracks, vias)
+    world = all_tracks(tracks)
+    wvias = all_vias(vias)
     out = []
-    for ti, (net, _, _, pts) in enumerate(tracks):
-        for vi in range(1, len(pts) - 1):
-            a, c, b = pts[vi - 1], pts[vi], pts[vi + 1]
-            cc = r3(c)
-            if per_net[net][cc] >= 2 or cc in vset:
-                continue
-            if (net, cc) in blacklist:
-                continue
-            saved = d(a, c) + d(c, b) - d(a, b)
-            if saved < min_save:
-                continue
-            ok, why = prescreen(tracks, vias, obst, ti, vi)
-            if not ok:
-                if screened is not None:
-                    screened[why.split(":")[0]] = \
-                        screened.get(why.split(":")[0], 0) + 1
-                continue
-            out.append((saved, ti, vi, c))
+    for ti, (net, layer, _w, pts) in enumerate(tracks):
+        if net in SKIP_NETS:
+            continue
+        base = cost(pts)
+        best = None
+        for i in range(len(pts) - 2):
+            for j in range(i + 2, min(len(pts), i + MAX_SPAN + 1)):
+                inner = pts[i + 1:j]
+                if any(per_net[net][r3(p)] >= 2 or r3(p) in vset for p in inner):
+                    break   # a load-bearing vertex ends every longer span too
+                for mid in one_bend(pts[i], pts[j]):
+                    if list(mid) == list(inner):
+                        continue
+                    key = (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
+                    if key in blacklist:
+                        continue
+                    gain = base - cost(pts[:i + 1] + list(mid) + pts[j:])
+                    if gain < min_gain or (best and gain <= best[0]):
+                        continue
+                    ok, why = prescreen(world, wvias, obst, ti, i, j, mid)
+                    if not ok:
+                        if screened is not None:
+                            k = why.split(":")[0]
+                            screened[k] = screened.get(k, 0) + 1
+                        continue
+                    ctr = ((pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2)
+                    best = (gain, ti, i, j, tuple(mid), ctr)
+        if best:
+            out.append(best)
     out.sort(reverse=True)
     return out
 
 
-def apply_removals(tracks, picks):
-    """Return a deep-ish copy of tracks with the picked (ti, vi) vertices
-    removed. picks vertices on the same track are non-adjacent by construction
-    so index-set removal is well defined."""
-    drop = {}
-    for _, ti, vi, _ in picks:
-        drop.setdefault(ti, set()).add(vi)
+def apply_moves(tracks, picks):
+    """Copy of tracks with each picked span replaced (one pick per track)."""
+    by = {ti: (i, j, mid) for _, ti, i, j, mid, _ in picks}
     new = []
     for ti, (net, layer, width, pts) in enumerate(tracks):
-        if ti in drop:
-            pts = [p for j, p in enumerate(pts) if j not in drop[ti]]
+        if ti in by:
+            i, j, mid = by[ti]
+            pts = pts[:i + 1] + list(mid) + pts[j:]
         new.append([net, layer, width, list(pts)])
     return new
 
 
 def commit_and_gate(base, picks, vias):
     """Write base+picks, render, gate. Returns (ok, reason)."""
-    write(apply_removals(base, picks), vias)
+    write(apply_moves(base, picks), vias)
     return gate()
 
 
+def _key(base, cand):
+    _, ti, i, j, mid, _ = cand
+    net, layer, _w, pts = base[ti]
+    return (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
+
+
 def _reject(base, cand, reason, stats):
-    s, ti, _vi, coord = cand
-    stats["rejected"].append((base[ti][0], coord, s, reason))
+    stats["rejected"].append((base[cand[1]][0], cand[5], cand[0], reason))
 
 
 def _sift(base, batch, vias, stats):
     """Bisect to isolate offenders; below INDIV_THRESH test members one by
-    one. Returns candidates that each passed in a gated group (a whole-passing
-    sub-batch or a passing singleton). No cross-group guarantee -- resolve()
-    adds the single top-level union confirm."""
+    one. Returns candidates that each passed in a gated group. No cross-group
+    guarantee: resolve() adds the single top-level union confirm."""
     ok, reason = commit_and_gate(base, batch, vias)
     stats["gates"] += 1
     if ok:
@@ -488,13 +659,12 @@ def resolve(base, batch, vias, stats):
     """Subset of `batch` guaranteed to pass the gate as a whole."""
     keep = _sift(base, batch, vias, stats)
     if len(keep) == len(batch) or len(keep) < 2:
-        return keep  # whole batch passed, or 0/1 survivor: already validated
+        return keep
     ok, _ = commit_and_gate(base, keep, vias)
     stats["gates"] += 1
     if ok:
         return keep
-    # rare cross-candidate interaction: rebuild greedily (batch is saved-sorted)
-    acc = []
+    acc = []   # rare cross-candidate interaction: rebuild greedily
     for c in keep:
         ok, _ = commit_and_gate(base, acc + [c], vias)
         stats["gates"] += 1
@@ -504,21 +674,172 @@ def resolve(base, batch, vias, stats):
 
 
 def build_batch(cands):
-    """Greedy max batch of mutually compatible candidates: > SEP apart, and
-    non-adjacent when on the same track."""
+    """Greedy batch of candidates more than SEP apart (one per track by
+    construction)."""
     batch = []
     for cand in cands:
-        _, ti, vi, coord = cand
-        ok = True
-        for _, tj, vj, cj in batch:
-            if d(coord, cj) <= SEP or (ti == tj and abs(vi - vj) < 2):
-                ok = False
-                break
-        if ok:
+        if all(d(cand[5], o[5]) > SEP for o in batch):
             batch.append(cand)
             if len(batch) >= BATCH_CAP:
                 break
     return batch
+
+
+# --- via slide (--vias) ----------------------------------------------------
+
+VIA_DAM = 0.35 + 0.05   # mask dam to a pad's opening, plus the pad's own mask expansion
+VIA_STEP = 0.05
+VIA_MIN_GAIN = 0.3
+
+
+def _along(pts, s):
+    """Point at arc length s from pts[0], and the polyline cut there."""
+    acc = 0.0
+    for k in range(len(pts) - 1):
+        ln = d(pts[k], pts[k + 1])
+        if acc + ln >= s - 1e-9:
+            t = (s - acc) / ln if ln else 0.0
+            p = r3((pts[k][0] + t * (pts[k + 1][0] - pts[k][0]),
+                    pts[k][1] + t * (pts[k + 1][1] - pts[k][1])))
+            head = list(pts[:k + 1])
+            if head[-1] != p:
+                head.append(p)
+            return p, head
+        acc += ln
+    return pts[-1], list(pts)
+
+
+def via_ok(p, world, wvias, obst, self_xy):
+    """Pre-screen a GND via at p: clear of other-net tracks on both layers,
+    0.8 mm from other vias, the mask dam from every pad, keep-outs, and no
+    nearer the board edge than 1.0 mm of copper."""
+    for n2, _l2, w2, p2 in world:
+        if n2 == "GND":
+            continue
+        need = VIA_R + w2 / 2 + (0.3 if n2 in obst["hv"] else 0.2) - SLACK
+        for k in range(len(p2) - 1):
+            if seg_pt_dist(p, p2[k], p2[k + 1]) < need:
+                return False
+    for n2, x, y in wvias:
+        if r3((x, y)) == self_xy:
+            continue
+        if d(p, (x, y)) < 0.8 - SLACK:
+            return False
+    for _n2, _f, _b, rect in obst["pads"]:
+        if seg_rect_dist(p, p, rect) < VIA_R + VIA_DAM - SLACK:
+            return False
+    for _layers, rect in obst["keepouts"]:
+        if seg_rect_dist(p, p, rect) < VIA_R - SLACK:
+            return False
+    cuts, sw = obst["slot"]
+    if min(seg_pt_dist(p, c, e) for c, e in cuts) < sw + VIA_R + 0.3:
+        return False
+    bw, bh = obst["size"]
+    return min(p[0], p[1], bw - p[0], bh - p[1]) >= VIA_R + 1.0
+
+
+def via_candidates(tracks, obst, blacklist):
+    """[(gain, ti, old_xy, new_xy, new_pts)] for stitch vias that end exactly
+    one authored GND stub whose other end sits in a GND pad, and that can sit
+    nearer that pad."""
+    import pcb_layout as pl
+    import pcb_routes as pr
+    stitch = [r3((e[0], e[1])) for e in pl.STITCH]
+    world = all_tracks(tracks)
+    wvias = all_vias([("GND", x, y) for x, y in stitch])
+    variant = [r3(p) for t in getattr(pl, "TRACKS_2L", []) for p in t[3]] \
+        + [r3(p) for t in pr.TRACKS if t[0] == "GND" for p in t[3]]
+    out = []
+    for v in stitch:
+        if v in variant:
+            continue    # variant-only or harvested copper also lands on it
+        hits = [(ti, k) for ti, t in enumerate(tracks)
+                for k, p in enumerate(t[3]) if r3(p) == v]
+        if len(hits) != 1:
+            continue
+        ti, k = hits[0]
+        pts = tracks[ti][3]
+        if k not in (0, len(pts) - 1):
+            continue
+        run = list(pts) if k == len(pts) - 1 else list(reversed(pts))
+        pad = [rect for n2, on_f, on_b, rect in obst["pads"] if n2 == "GND"
+               and (on_f if tracks[ti][1] == "F.Cu" else on_b)
+               and rect[0] <= run[0][0] <= rect[2]
+               and rect[1] <= run[0][1] <= rect[3]]
+        if not pad:
+            continue
+        total = sum(d(run[q], run[q + 1]) for q in range(len(run) - 1))
+        s = VIA_STEP
+        while s < total - VIA_MIN_GAIN:
+            p, head = _along(run, s)
+            if ("via", v, p) not in blacklist and via_ok(p, world, wvias, obst, v):
+                new = head if k == len(pts) - 1 else list(reversed(head))
+                out.append((total - s, ti, v, p, new))
+                break
+            s += VIA_STEP
+    out.sort(reverse=True)
+    return out
+
+
+def write_via(tracks, ti, old_xy, new_xy, new_pts):
+    """Move one STITCH via and its stub in pcb_layout.py, text-exact."""
+    src = open(LAYOUT).read()
+    old = tracks[ti][3]
+    a = "[" + ", ".join(f"({x}, {y})" for x, y in old) + "]"
+    b = "[" + ", ".join(f"({x}, {y})" for x, y in new_pts) + "]"
+    va = f"({old_xy[0]}, {old_xy[1]}"
+    vb = f"({new_xy[0]}, {new_xy[1]}"
+    if src.count(a) != 1:
+        return False
+    # the STITCH entry and, when the 2-layer variant drops the via, its
+    # STITCH_DROP_2L entry: both are the only places the bare pair opens a tuple
+    spots = [m.start() for m in re.finditer(re.escape(va) + r"[,)]", src)]
+    if not 1 <= len(spots) <= 2:
+        return False
+    src = src.replace(a, b)
+    src = re.sub(re.escape(va) + r"([,)])", vb + r"\1", src)
+    tmp = LAYOUT + ".tmp"
+    open(tmp, "w").write(src)
+    os.replace(tmp, LAYOUT)
+    return True
+
+
+def vias_main(dry):
+    tracks, _ = load()
+    obst = load_obstacles()
+    blacklist = set()
+    moved = gates = 0
+    if dry:
+        cands = via_candidates(tracks, obst, blacklist)
+        print(f"straighten --vias --dry-run: {len(cands)} stitch vias could sit "
+              f"nearer their pad")
+        for gain, ti, v, p, _new in cands:
+            print(f"  GND via {v} -> {p}  stub -{gain:.2f} mm")
+        return
+    while True:
+        cands = via_candidates(tracks, obst, blacklist)
+        if not cands:
+            break
+        gain, ti, v, p, new = cands[0]
+        before = open(LAYOUT).read()
+        ok = write_via(tracks, ti, v, p, new)
+        reason = "not text-unique"
+        if ok:
+            ok, reason = gate()
+            gates += 1
+        if ok:
+            moved += 1
+            print(f"GND via {v} -> {p}  stub -{gain:.2f} mm", flush=True)
+            tracks, _ = load()
+        else:
+            open(LAYOUT, "w").write(before)
+            blacklist.add(("via", v, p))
+            print(f"GND via {v} -> {p}  rejected: {reason}", flush=True)
+    ok, reason = gate()
+    print(f"\n=== straighten --vias summary ===\nmoved {moved} vias, "
+          f"{gates} gate cycles; final gate: {reason}")
+    if not ok:
+        sys.exit(1)
 
 
 # --- main ------------------------------------------------------------------
@@ -526,45 +847,55 @@ def build_batch(cands):
 def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
-    global SEP, MIN_SAVE, TARGET
-    if "--layout" in args:
-        TARGET = "layout"
+    global SEP, MIN_GAIN, MAX_SPAN, TARGET, FAST
+    FAST = "--fast" in args
     if "--sep" in args:
         SEP = float(args[args.index("--sep") + 1])
-    if "--min-save" in args:
-        MIN_SAVE = float(args[args.index("--min-save") + 1])
+    if "--min-gain" in args:
+        MIN_GAIN = float(args[args.index("--min-gain") + 1])
+    if "--span" in args:
+        MAX_SPAN = int(args[args.index("--span") + 1])
+    if "--vias" in args:
+        TARGET = "layout"
+        return vias_main(dry)
+    if "--layout" in args:
+        TARGET = "layout"
 
     tracks, vias = load()
     v0, l0 = nverts(tracks), length(tracks)
+    c0 = sum(cost(t[3]) for t in tracks)
 
     coll = collinear_pass(tracks, vias)
     obst = load_obstacles()
     screened = {}
-    cands = candidates(tracks, vias, set(), MIN_SAVE, obst, screened)
+    cands = candidates(tracks, vias, set(), MIN_GAIN, obst, screened)
 
     if dry:
-        print(f"straighten --dry-run  (sep={SEP} min-save={MIN_SAVE})")
-        print(f"  vertices: {v0}  track length: {l0:.1f}mm")
+        print(f"straighten --dry-run  target={TARGET} sep={SEP} "
+              f"min-gain={MIN_GAIN} span={MAX_SPAN}")
+        print(f"  vertices: {v0}  track length: {l0:.1f}mm  cost: {c0:.1f}")
         print(f"  collinear merges available: {coll}")
-        print(f"  shortcut candidates: {len(cands)}  "
-              f"potential save (single pass) ~"
-              f"{sum(c[0] for c in cands):.2f}mm")
+        print(f"  re-route candidates (best per track): {len(cands)}  "
+              f"cost gain (single pass) ~{sum(c[0] for c in cands):.2f}")
         print(f"  pre-screened out: {sum(screened.values())}  {screened}")
-        print(f"  projected vertices after collinear pass: {nverts(tracks)}")
+        for gain, ti, i, j, mid, ctr in cands[:40]:
+            net, layer, _w, pts = tracks[ti]
+            print(f"    {net:16} {layer} {r3(pts[i])}..{r3(pts[j])} "
+                  f"{j - i - 1} -> {len(mid)} vertices, gain {gain:.2f}")
         print("  (dry run: nothing written, no DRC)")
         return
 
-    # collinear pass is free but still validated by the first gate.
+    # the collinear pass is free but still validated by the first gate
     baseline = open(target_file()).read()
     write(tracks, vias)
     ok, reason = gate()
     if not ok:
-        # restore the pre-run file and re-render -- never leave the tree
-        # in a failed intermediate state
+        # restore the pre-run file and re-render: never leave the tree in a
+        # failed intermediate state
         open(target_file(), "w").write(baseline)
         _run([sys.executable, os.path.join(HERE, "pcb.py")])
-        print(f"straighten: collinear pass failed the gate ({reason}); "
-              f"aborted and restored")
+        print(f"straighten: the board does not pass the gate as it stands "
+              f"({reason}); restored, nothing changed")
         sys.exit(1)
     print(f"collinear pass: removed {coll} vertices, gate ok "
           f"({nverts(tracks)} verts, {length(tracks):.1f}mm)", flush=True)
@@ -574,16 +905,16 @@ def main():
     accepted = 0
     it = 0
     while True:
-        cands = candidates(tracks, vias, blacklist, MIN_SAVE, obst)
+        cands = candidates(tracks, vias, blacklist, MIN_GAIN, obst)
         if not cands:
             break
         batch = build_batch(cands)
         it += 1
         keep = resolve(tracks, batch, vias, stats)
-        for _, ti, vi, coord in batch:
-            if all((ti, vi) != (kt, kv) for _, kt, kv, _ in keep):
-                blacklist.add((tracks[ti][0], r3(coord)))
-        tracks = apply_removals(tracks, keep)
+        for c in batch:
+            if c not in keep:
+                blacklist.add(_key(tracks, c))
+        tracks = apply_moves(tracks, keep)
         accepted += len(keep)
         print(f"iter {it:3d}: batch {len(batch):2d}  accepted {len(keep):2d}  "
               f"(total {accepted}, rejected {len(stats['rejected'])}, "
@@ -592,20 +923,17 @@ def main():
     write(tracks, vias)
     ok, reason = gate()
     v1, l1 = nverts(tracks), length(tracks)
-    tried = accepted + len(stats["rejected"])
+    c1 = sum(cost(t[3]) for t in tracks)
     print("\n=== straighten summary ===")
-    print(f"vertices:     {v0} -> {v1}  ({v0 - v1} removed; "
-          f"{coll} collinear + {accepted} shortcut)")
+    print(f"vertices:     {v0} -> {v1}  ({coll} collinear, {accepted} re-routes)")
     print(f"track length: {l0:.2f} -> {l1:.2f} mm  (-{l0 - l1:.2f})")
-    print(f"candidates:   tried {tried}, accepted {accepted}, "
-          f"rejected {len(stats['rejected'])}")
+    print(f"cost:         {c0:.2f} -> {c1:.2f}")
+    print(f"candidates:   accepted {accepted}, rejected {len(stats['rejected'])}")
     print(f"gate cycles:  {stats['gates']};  final gate: {reason}")
     if stats["rejected"]:
-        print("rejections (net @ coord, saved, reason):")
-        for net, coord, s, why in sorted(stats["rejected"],
-                                         key=lambda x: -x[2])[:15]:
-            print(f"  {net:14} @({coord[0]},{coord[1]})  "
-                  f"{s:.2f}mm  {why}")
+        print("rejections (net @ centre, gain, reason):")
+        for net, ctr, g, why in sorted(stats["rejected"], key=lambda x: -x[2])[:15]:
+            print(f"  {net:14} @({ctr[0]:.2f},{ctr[1]:.2f})  {g:.2f}  {why}")
         if len(stats["rejected"]) > 15:
             print(f"  ... +{len(stats['rejected']) - 15} more")
     if not ok:

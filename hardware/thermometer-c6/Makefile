@@ -12,7 +12,7 @@ REV       = $(shell python3 -c 'import sys; sys.path.insert(0,"generator"); impo
 FABPCB   := $(FAB)/board/$(PCB)
 
 .PHONY: all gen erc netlist check invariants pdf svg fab clean pcb route route-pf freeroute drc pcb-img hand \
-	pcb2 drc2 gerbers2 gerbers4
+	pcb2 drc2 gerbers2 gerbers4 gate tidy
 
 all: check pdf
 
@@ -160,6 +160,34 @@ drc2: pcb2 | $(OUT)
 [print(v['severity'],v['type'],'-',v['description'],[i.get('description') for i in v.get('items',[])]) \
 for k in ('violations','unconnected_items','schematic_parity') for v in d.get(k,[])]" | head -80; exit 1)
 	@echo "DRC2: clean"
+
+# The board gate: every check a copper or placement change must pass, on the
+# 4-layer board and on the 2-layer variant. Order matters: the rule checks
+# read the board `pcb` renders and drc_summary digests the json `drc` writes.
+# A change can pass on 4 layers and fail on the variant, whose back-side pour
+# is its only ground plane (pcb-edit skill).
+gate: check
+	rm -rf generator/__pycache__
+	$(MAKE) --no-print-directory drc
+	python3 verify/drc_summary.py --gate
+	python3 verify/check_pcb.py
+	python3 verify/via_rules.py
+	python3 verify/track_rules.py
+	python3 verify/hand_diff.py $(PCB)
+	$(MAKE) --no-print-directory drc2
+	PCB_LAYERS=2 python3 verify/check_pcb.py $(L2PCB)
+	PCB_LAYERS=2 python3 verify/via_rules.py $(L2PCB)
+	PCB_LAYERS=2 python3 verify/track_rules.py $(L2PCB)
+	@echo "GATE: clean (4-layer board and 2-layer variant)"
+
+# Mechanical trace clean-up, each move gated on both variants (trace-tidy
+# skill). Slow: one render + DRC pair per candidate batch. Rerun until the
+# three summaries accept nothing, then `make gate` and commit.
+tidy:
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --layout
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --vias
+	python3 verify/tidy_survey.py
 
 gerbers2: pcb2
 	$(call gerbers,$(GBR_2L),$(L2PCB),$(L2),$(L2)/thermometer-c6-2layer-gerbers.zip)

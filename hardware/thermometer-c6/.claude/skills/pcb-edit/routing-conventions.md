@@ -24,5 +24,12 @@ slip.
   probed and reworked. In2 stays GND, the reference under B.Cu.
 - **A pad whose centre lies in a keep-out** takes its stub from a point
   inside the pad and outside the keep-out.
+- **Nothing routed is fixed.** When a path is blocked, the via or lane in
+  the way is a candidate to move, on any net. Earlier placement picks are
+  not constraints. Only a rule check pins copper: `verify/via_rules.py`,
+  `verify/check_pcb.py` or DRC.
+- **Vias sit beside what they serve.** A ground via goes at the mask-dam
+  minimum from its pad, on the pad's axis. No via nearer the board edge than
+  its lane needs.
 - **Double-backs.** When a new approach reaches a pad from another side,
   re-lay the seeded link at that pad so no track runs back over its own pad.

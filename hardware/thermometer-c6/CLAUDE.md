@@ -32,7 +32,8 @@ describes it (`REV-B.md`: scope, layout state, open items). rev A: tag `rev-a`.
 | `EE-PRIMER.md`, `SCHEMATIC-VERIFICATION.md`, `REVIEW-KICAD-HAPPY.md` | background and review records |
 
 Skills in `.claude/skills/`: **`pcb-edit`** (board edits, DRC, geometry traps,
-`verify/` tools) and **`pcb-fab`** (`make fab` → JLCPCB bundle).
+`verify/` tools), **`trace-tidy`** (the copper clean-up loop and its attempts
+log) and **`pcb-fab`** (`make fab` → JLCPCB bundle).
 
 ## Generated artifacts — never hand-edit
 
@@ -53,10 +54,8 @@ way.
 
 `make check` must be fully green before committing. `LAYOUT ERRORS` output is a
 build failure by design — fix the layout, never weaken the check. For a board
-change run, in this order: `make pcb`, `make drc`, `verify/drc_summary.py
---gate` (REAL=0), `verify/check_pcb.py`, `verify/via_rules.py`,
-`verify/track_rules.py`, `verify/hand_diff.py` (exit 0). The gate digests
-`out/drc.json` and refuses one older than the board.
+change run **`make gate`**: every check on the 4-layer board, then on the
+2-layer variant, which can fail where the other passes (`pcb-edit` skill).
 
 A circuit-intent change touches three files together: `generator/circuit.py`,
 `verify/invariants.py` (an independent restatement of the intent) and the README
@@ -113,8 +112,9 @@ The reasoning lives in the cited file; this list exists to stop re-litigation.
 - **Standard PCBA, top side only**, ENIG. U1 + U5 are Standard-only parts, so
   Economy is impossible (`ORDERING.md`).
 - 4 layers (F.Cu signals, In1/In2 GND, B.Cu second signal layer), plugged
-  vias, no via in a pad except the exposed GND pads of U1 and U7, eleven bare
-  bench pads and no other test points (`REV-B.md`, `verify/via_rules.py`).
+  vias, no via in a pad except the exposed GND pads of U1 and U7, bare bench
+  pads listed in `verify/check_pcb.py` `TEST_POINTS` and no other test points
+  (`REV-B.md`, `verify/via_rules.py`).
 - **No order mark** — JLC discontinued the order-number-at-a-specified-position
   service (`ORDERING.md`).
 - LDO not buck; 100mA charge; indoor-only charging 0–45°C (silkscreen)

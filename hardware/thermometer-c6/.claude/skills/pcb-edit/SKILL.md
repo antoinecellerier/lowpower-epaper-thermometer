@@ -32,6 +32,7 @@ Read the one the task needs, from this skill's directory:
 |---|---|
 | `placement.md` | placing, moving or turning parts, or before routing a new area: the placement-before-routing checklist and its metric loop |
 | `routing-conventions.md` | laying or seeding copper: widths, angles, return vias, grid, layer choice |
+| the `trace-tidy` skill | tidying routed copper: the straighten loop, the survey, trial rules and the attempts log |
 | `scripting.md` | writing ad-hoc pcbnew, or needing `pcb.py`'s environment switches and the installed toolchain |
 | `proving-geometry.md` | claiming a land pattern, orientation, pin 1 or placement datum: what a proof directory holds |
 
@@ -97,6 +98,25 @@ These are why a clearance check reads wrong, in both directions.
 
 Also: `verify/drc_summary.py` only digests `out/drc.json`. Run `make drc` after
 every `make pcb`, before the gate; `make drc` exits 1 while nets are unrouted.
+`make gate` runs the whole sequence in order, on both board variants.
+
+## The 2-layer variant
+
+The same sources render a 2-layer board (`make pcb2` into `out/2layer/`,
+`PCB_LAYERS=2`). It has no inner planes: the B.Cu pour is its only ground
+plane, cut up by every B.Cu lane. `make gate` checks it after the 4-layer
+board, with zero DRC items allowed.
+
+- **A change can pass on 4 layers and fail on the variant.** A new or moved
+  B.Cu lane can close a pour pocket. On 4 layers a ground via in the pocket
+  reaches In1 and In2. On the variant the pocket is an island, and DRC
+  reports a missing GND connection at a pad or via inside it.
+- **Fix it with variant-only copper**, not by undoing the lane: a short F.Cu
+  link in `TRACKS_2L` and a via in `STITCH_2L` (`generator/pcb_layout.py`)
+  that tie the pocket to ground. `STITCH_DROP_2L` lists 4-layer stitch vias
+  the variant must not render.
+- **Run the rule checks on the variant's board file** with `PCB_LAYERS=2`
+  set, as `make gate` does. Without it they apply the 4-layer expectations.
 
 ## Review tools (`verify/`)
 
@@ -115,6 +135,10 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `crossings.py [BOARD] [--exclude NETS] [--vs REF]` | placement quality: airwire crossings and length from pad positions only, with a before/after delta |
 | `adjacency.py [BOARD] [--all] [--gnd-pairs]` | placement quality: parts sitting far from, or facing away from, the pads they connect to |
 | `freespot.py W H [--ignore=…] [--near=…]` | courtyard-aware free rectangles — has a starved part anywhere else to go? |
+| `netmap.py OUT.png NET [NET …] [--crop …]` | chosen nets in colour over the whole board, back copper dashed: where a net goes and what it wraps around |
+| `padspot.py NET [NET …] [--dia MM]` | legal back-side spots for a bare bench pad on or near a net's B.Cu copper |
+| `tidy_survey.py [BOARD] [--wiggles\|--detours\|--vias]` | copper tidiness: micro segments, jogs, acute turns, per-net detour over the pad-to-pad floor, vias near the edge or far from their pad |
+| `tidy_log.py [list\|check\|add]` | the record of clean-up attempts; `check` re-tests each forced detour's blockers against the board (`trace-tidy` skill) |
 | `occupancy.py` / `reach.py` / `probe.py` / `gap.py` | corridor and reachability analysis; built for the retired A* and documented in `ROUTER-NOTES.md`, still useful for "why can't this net get there" |
 
 Reason about corridors from `occupancy.py`, never from intuition or from the
