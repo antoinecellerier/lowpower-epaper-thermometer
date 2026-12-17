@@ -85,7 +85,6 @@ Open:
 - Untried, from SNOA967A: hatched GND planes on the main board (2.1), a bare
   copper patch on the island (2.1), a 0.8 mm board (2.6).
 - LCSC stock check on the thin parts.
-- D3 carries no silk label. No spot is free within 3 mm of it.
 
 ## Discrete radio and new outline, 2026-12-17
 
@@ -94,20 +93,20 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `5019150` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `7bbec00` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B 5019150 2026-12-17`) all pass.
+`rev B 7bbec00 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `5019150` | Source |
+| Figure | `18dcdd3`, no radio | `7bbec00` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 143 | `verify/via_rules.py` |
+| Vias | 115 | 148 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 775 mm / 901 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 901 mm | `verify/copper_stats.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
 | U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
@@ -138,7 +137,8 @@ For bench handling, the four lanes along the north edge run 1.0 mm or more
 inside the outline, and track corners are 45 degree chamfers. Bench pads on
 the back are 1.0 mm or more apart edge to edge, and the GND and 3V3 pads
 2.2 mm. The back silk names each pad and both antennas in full; the
-battery label sits beside J1's pins, clear of the connector body.
+battery label sits beside J1's pins, clear of the connector body. D3 is
+labelled `STATUS`.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
@@ -177,8 +177,10 @@ Open, layout:
   on B.Cu run under it.
 - The crystal's two ground groups have one tie each. Y2.4, C38.2, R30.2 and
   R31.2 reach ground through one 0.2 mm F.Cu neck.
-- `verify/gnd_islands.py` counts 51 single-via ground ties and 18 narrow
-  necks on the board.
+- `verify/gnd_islands.py` counts 46 single-via ground ties and 18 narrow
+  necks on the board. J1.2, Q6.1, the SW3 to SW5 rail, U4.2 and C33.2 have
+  a second via. No legal spot was found for a second via on the sensor
+  island, at Y2.2 and C37.2, or at the rail's east end.
 - EN is 73 mm long at `35f1b25`, 56 mm of it on B.Cu along the west and
   north edges to SW1. C9 filters it at the pin.
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
@@ -196,7 +198,6 @@ Open, layout:
   conflict with VDIV_EN or RF_DIO.
 - Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm
   pitch. RF_DIO runs 0.2 mm from U1's west ground-via annuli.
-- D3 carries no silk label.
 - 28 mm of signal and power track still has less than 1.0 mm of board
   outside it, down from 94 mm at `634d825`. The sensor bridge, the lanes
   north of AE1's pad and Q4's gate account for it.
