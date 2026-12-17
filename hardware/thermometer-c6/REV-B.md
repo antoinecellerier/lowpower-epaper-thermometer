@@ -110,7 +110,7 @@ Conditions: `e845a40` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 | Track, F.Cu / B.Cu | 581 mm / 483 mm | 771 mm / 905 mm | `verify/copper_stats.py` |
 | Tracks on In2.Cu | 0 | 2: RF_DIO 5.1 mm, VDIV_EN 2.4 mm | `generator/pcb_routes.py` |
 | U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
-| AE1 to the 2.4GHz antenna keep-out | n/a | 23.4 mm | `archive/proofs/ae1-wire-land/` |
+| AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
 Placement, from the west: U1 with its antenna on the west edge, U7 east of
@@ -121,7 +121,7 @@ battery connector and the USB connector keep the south edge.
 
 The radio's parts and values are Semtech's +13dBm reference design, SX1231H
 datasheet rev 1, figure 41 and table 32, 868MHz column. The RF path from U7
-to AE1 is on F.Cu over the solid In1 plane, 13.0 mm of track in five nets.
+to AE1 is on F.Cu over the solid In1 plane, 13.1 mm of track in five nets.
 The two In2 hops are under U1. RF_DIO crosses U1's east pin column and
 VDIV_EN crosses its south pin row. No F.Cu or B.Cu path was found for
 either. At `6c7dd7f`, with RF_DIO on GPIO14, In2 carried no signal.
@@ -167,7 +167,7 @@ Open, layout:
   necks on the board.
 - EN is 73 mm long at `35f1b25`, 56 mm of it on B.Cu along the west and
   north edges to SW1. C9 filters it at the pin.
-- AE1 is 0.54 mm from SW1.2, a ground pad.
+- AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
 - The 2-layer variant no longer builds clean. `make drc2` reports 19

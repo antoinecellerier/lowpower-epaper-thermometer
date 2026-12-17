@@ -167,9 +167,10 @@ def main():
           and N("R30", 2) == "GND" and N("R31", 2) == "GND"
           and V("R30") == "100k" and V("R31") == "100k")
     check("GPIO3 (pin 6, a low-power pin) reaches bench pad TP9 and the "
-          "radio's DIO0 (pin 7) and nothing else",
+          "radio's DIO0 (pin 7), crossing the module pad column through NC "
+          "pad 21, and nothing else",
           nets.get(N("U1", 6), set()) ==
-          {("U1", "6"), ("TP9", "1"), ("U7", "7")})
+          {("U1", "6"), ("U1", "21"), ("TP9", "1"), ("U7", "7")})
     check("Radio RESET (pin 6) goes to bench pad TP11 and nothing else; "
           "DIO1..DIO5, RXTX and PA_BOOST are unconnected",
           nets.get(N("U7", 6), set()) == {("U7", "6"), ("TP11", "1")}
@@ -246,6 +247,8 @@ def main():
     check("VDIV_EN = GPIO14 (pin 19) with 100k pull-down (off in deep sleep)",
           N("Q5", 1) == N("U1", 19) == N("R19", 1) and N("R19", 2) == "GND"
           and N("Q5", 2) == "GND")
+    check("VDIV_EN crosses the module pad row through NC pad 7",
+          N("U1", 7) == N("U1", 19))
 
     # --- EPD gate + booster ----------------------------------------------
     check("EPD gate P-FET: source 3V3, drain EPD_VCC; GPIO17 (pin 30) drives "

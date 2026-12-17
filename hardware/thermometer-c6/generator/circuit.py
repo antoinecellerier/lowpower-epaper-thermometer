@@ -109,7 +109,10 @@ COMPONENTS = [
          zone="C: USB-C + charger"),  # VBUS surge clamp, populate if hot-plug ring proves real; unidirectional TVS (zener symbol): K=pin1=VBUS, matches SOD-123F pad1=cathode band
 
     # ---- D: MCU ----
-    dict(ref="U1", lib_id="RF_Module:ESP32-C6-MINI-1", value="ESP32-C6-MINI-1-N4",
+    # local symbol: the stock one with its NC pins made visible and passive, so
+    # a net may use an NC pad as a track crossing (open inside the module,
+    # datasheet v1.5 figure 8-1)
+    dict(ref="U1", lib_id="local:ESP32-C6-MINI-1_NCpads", value="ESP32-C6-MINI-1-N4",
          footprint="local:ESP32-C6-MINI-1",  # body-sized courtyard for edge placement (stock keep-out courtyard spans 43x32mm)
          lcsc="C5736265", zone="D: ESP32-C6"),
     dict(ref="C7", lib_id="Device:C", value="10uF", footprint=C0603,
@@ -428,7 +431,7 @@ NETS = {
     # low-power pin, so the radio can wake the chip from deep sleep. DIO2, the
     # data line of continuous mode, is left unconnected: plan V3 runs packet
     # mode only.
-    "RF_DIO": [("U1", 6), ("TP9", 1), ("U7", 7)],
+    "RF_DIO": [("U1", 6), ("U1", 21), ("TP9", 1), ("U7", 7)],
     # radio RESET: no processor pin is left, so it goes to a bench pad
     "RF_RESET": [("U7", 6), ("TP11", 1)],
     # RF chain, chip to antenna: RFIO, L3, node RF_PA (C39 to ground, L4 up to
@@ -458,7 +461,7 @@ NETS = {
     "VBAT_ADC": [("U1", 5), ("R20", 2), ("R21", 1), ("C29", 1)],
     # GPIO14: driven only while the chip is awake; R19 holds the divider off
     # in deep sleep and at reset, so this needs no low-power pin
-    "VDIV_EN": [("U1", 19), ("Q5", 1), ("R19", 1)],
+    "VDIV_EN": [("U1", 19), ("U1", 7), ("Q5", 1), ("R19", 1)],
     "~VDIV_TOP": [("Q4", 3), ("R20", 1)],
     "~VDIV_PGATE": [("Q4", 1), ("R18", 2), ("Q5", 3)],
 
@@ -504,7 +507,7 @@ NETS = {
 
 NC = [
     # MINI-1 NC pins
-    ("U1", 4), ("U1", 7), ("U1", 21), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
+    ("U1", 4), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
     # radio DIO1, DIO3, DIO4, DIO5: unused in packet mode. RXTX would drive an
     # RF switch and PA_BOOST a +17dBm stage; the design has neither.
     ("U7", 8), ("U7", 9), ("U7", 10), ("U7", 11), ("U7", 12), ("U7", 19), ("U7", 23),

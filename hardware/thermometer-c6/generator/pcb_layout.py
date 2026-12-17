@@ -162,7 +162,7 @@ PLACE = {
     "C41": (31.7, 9.195, 270),
     "L6": (30.65, 7.25, 90),
     "C42": (29.0, 4.55, 270),
-    "AE1": (29.0, 1.85, 0),
+    "AE1": (28.75, 1.85, 0),
     "Y2": (20.5, 7.3, 90),
     "C37": (23.45, 6.72, 270),
     "C38": (20.4, 9.4, 180),
@@ -274,7 +274,7 @@ PLACE = {
     "TP6": (18.7, 5.7, 0, 'B'),
     "TP7": (20.6, 6.8, 0, 'B'),
     "TP8": (10.25, 8.6, 0, 'B'),
-    "TP9": (20.4, 12.65, 0, 'B'),
+    "TP9": (20.6, 12.65, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
     "TP11": (24.5, 9.05, 0, 'B'),
 }
@@ -684,7 +684,7 @@ SILK = [
     # AE1 (the 868MHz wire land) between SW5 and SW1: "ANT" and "868" stand
     # either side of it, in the gaps between the land and the switch pads
     ("ANT", 27.15, 2.9, 0.8, 90),
-    ("868", 30.6, 2.9, 0.8, 90),
+    ("868", 30.35, 2.9, 0.8, 90),
     ("CHG", 25.1, 30.85, 0.8, 0),  # S of D1 (charge LED), in the J1/J3 gap
     # D3 (status LED) carries no label
     # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds

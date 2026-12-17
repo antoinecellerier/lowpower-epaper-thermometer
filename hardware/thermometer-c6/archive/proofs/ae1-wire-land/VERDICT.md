@@ -6,7 +6,7 @@ wire tip pushed through the anchor hole can stand proud of the bottom side.
 The sources are the board file and the generator's keep-out table.
 
 Conditions: 2026-12-17, branch `wip/rev-b-sx1231h-discrete`, AE1 at
-(29.000, 1.850) rotation 0 on F.Cu. `land.py` printed `RESULT: PASS`.
+(28.750, 1.850) rotation 0 on F.Cu. `land.py` printed `RESULT: PASS`.
 
 ![the land, its hole and its neighbours](land-proof.png)
 
@@ -19,7 +19,7 @@ Coordinates are in mm from the board's north-west corner.
 | Copper | x 28.250 to 29.750, y 0.350 to 3.350 | 1.50 × 3.00, net RF_ANT |
 | Layers | F.Cu only, mask open, no paste | hand soldered after assembly |
 | Copper to the north edge | 0.350 | rule 0.30 |
-| Anchor hole | centre (29.000, 2.600), drill 0.90, plated | clears a 0.80 wire by 0.05 per side |
+| Anchor hole | centre (28.750, 2.600), drill 0.90, plated | clears a 0.80 wire by 0.05 per side |
 | Assembly | excluded from the BOM and the placement file | |
 
 The anchor hole is optional. A wire laid on the land and soldered there leaves
@@ -30,18 +30,17 @@ cut flush underneath.
 
 | Neighbour | Net | Gap to the land |
 |---|---|---|
-| SW1.2 | GND | 0.54 |
 | R29.1 | BTN | 0.76 |
-| SW5.2 | GND | 1.05 |
-| SW1.1 | EN | 1.18 |
-| 2.4 GHz antenna keep-out, x 0.00 to 4.85 | | 23.40 |
+| SW1.2 | GND | 0.79 |
+| SW5.2 | GND | 0.80 |
+| SW1.1 | EN | 1.31 |
+| 2.4 GHz antenna keep-out, x 0.00 to 4.85 | | 23.15 |
 
-The land sits 0.25 off the centre of the button gap and stays there. Centring
-it would move the anchor hole into the SCL track that wraps it on B.Cu at the
-0.95 limit. That track is 0.42 centre to centre from the EPD lanes on its
-other side. Solder mask covers the 0.54 gap to SW1.2.
+The land is centred in the gap between SW5 and SW1. The SCL track that wraps
+the anchor hole on B.Cu clears it at this position; DRC is clean. Solder
+mask covers the gaps to SW1.2 and SW5.2.
 
-RF_ANT runs 5.23 mm on F.Cu from L6 past C42 to the land.
+RF_ANT runs 5.33 mm on F.Cu from L6 past C42 to the land.
 
 ## Not covered
 
