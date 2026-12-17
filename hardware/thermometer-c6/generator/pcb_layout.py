@@ -428,6 +428,14 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(18.01, 6.2), (18.01, 5.825), (18.385, 5.45), (24.5, 5.45), (24.875, 5.825), (24.875, 6.0), (24.875, 6.94)]),
     ('GND', 'F.Cu', 0.2, [(16.3, 8.2), (16.3, 7.7), (16.7, 7.3), (17.66, 7.3), (18.01, 6.95)]),
     ('GND', 'F.Cu', 0.2, [(19.97, 13.45), (19.25, 13.45), (19.0, 13.2)]),
+    # stubs to a second ground via (STITCH) where one via carried a function:
+    # battery return J1.2, Q6's gate, the west button rail, charger U4.2,
+    # the radio's supply cap C33
+    ('GND', 'F.Cu', 0.5, [(21.15, 24.15), (21.75, 24.75)]),
+    ('GND', 'F.Cu', 0.3, [(22.7, 22.89), (22.7, 23.7)]),
+    ('GND', 'F.Cu', 0.3, [(5.5, 2.05), (4.9, 2.65)]),
+    ('GND', 'F.Cu', 0.3, [(4.74, 30.1), (3.2, 30.1)]),
+    ('GND', 'F.Cu', 0.2, [(19.0, 13.2), (18.15, 13.2)]),
     ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.25), (31.2, 14.6)]),
 ]
 VIAS = []
@@ -507,6 +515,12 @@ STITCH = [
     (36.79, 3.6, 0.6, 0.3),
     (39.1, 3.6, 0.6, 0.3),
     (19.0, 13.2, 0.6, 0.3),
+    # second vias, one per stub listed at the end of TRACKS
+    (21.75, 24.75, 0.6, 0.3),
+    (22.7, 23.7, 0.6, 0.3),
+    (4.9, 2.65, 0.6, 0.3),
+    (3.2, 30.1, 0.6, 0.3),
+    (18.15, 13.2, 0.6, 0.3),
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
@@ -681,7 +695,7 @@ SILK = [
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
     ("BOOT", PLACE["SW2"][0], BTN_LABEL_Y, 0.8, 0),
     ("CHG", 25.1, 30.85, 0.8, 0),  # S of D1 (charge LED), in the J1/J3 gap
-    # D3 (status LED) carries no label
+    ("STATUS", 41.6, 22.72, 0.8, 90),  # E of D3 (status LED), on its axis
     # battery connector J1: polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
