@@ -71,13 +71,16 @@ REF_ROTATION_OVERRIDES = {  # local-library footprints; override beats pattern
     "D1": 0,   # LED_0603 status LED: RESPUN 2026-07-20 (mouth-north J3 reroute re-placed D1 rot 90 -> 180). The LED_0603 +0 delta was preview-verified for the old rot-90 placement (cathode cue S); with placement now 180 the required CPL delta is unverified -- re-walk the JLC preview before ordering.  confidence: low  verified:
     "U5": 0,   # Bosch LGA-10 BMP581  verified by TWO independent render cues vs datasheet p.46 pin-out + p.69 vent-hole position drawing: lid vent pinholes at the pads-7/8 corner (NW at rot 90) AND JLC "1" arrow at the pads-1/10 corner (SW = our black fab dot)  confidence: verified  verified: 2026-07-18
     "SW1": 0, "SW2": 0,  # local:SW_TS-1187A 4-pad tact switches  pin-1 pad NW in preview  confidence: verified  verified: 2026-07-18
+    "SW3": 0, "SW4": 0, "SW5": 0,  # same footprint and LCSC part as SW1/SW2, never seen in a preview themselves; a half turn only swaps the two switch terminals  confidence: medium  verified:
+    "U7": 270,  # SX1231H QFN-24 5x5: no preview seen. 270 is the community tables' QFN delta, and those tables have been wrong on this board; pin 1 must show at the north row's east end (archive/proofs/u7-sx1231h-land/)  confidence: low  verified:
+    "Y2": 0,   # 2016 4-pad crystal: no preview seen. A half turn is electrically the same part (archive/proofs/y2-crystal-pads/); only a quarter turn would be wrong, and it would show the body across the pads  confidence: low  verified:
 }
 
 
 def no_correction_ok(ref):
     """Refs consciously emitted with no rotation delta: the 2-pad symmetric
-    passives (R*/C*), the 2-pad crystal, and the two inductors."""
-    return ref in ("Y1", "L1", "L2") or ref[0] in ("R", "C")
+    passives (R*/C*), the 2-pad crystal, and the inductors."""
+    return ref in ("Y1", "L1", "L2", "L3", "L4", "L5", "L6") or ref[0] in ("R", "C")
 
 
 # ---------------------------------------------------------------------------
