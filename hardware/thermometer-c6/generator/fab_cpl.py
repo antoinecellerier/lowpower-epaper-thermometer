@@ -72,8 +72,8 @@ REF_ROTATION_OVERRIDES = {  # local-library footprints; override beats pattern
     "U5": 0,   # Bosch LGA-10 BMP581  verified by TWO independent render cues vs datasheet p.46 pin-out + p.69 vent-hole position drawing: lid vent pinholes at the pads-7/8 corner (NW at rot 90) AND JLC "1" arrow at the pads-1/10 corner (SW = our black fab dot)  confidence: verified  verified: 2026-07-18
     "SW1": 0, "SW2": 0,  # local:SW_TS-1187A 4-pad tact switches  pin-1 pad NW in preview  confidence: verified  verified: 2026-07-18
     "SW3": 0, "SW4": 0, "SW5": 0,  # same footprint and LCSC part as SW1/SW2, never seen in a preview themselves; a half turn only swaps the two switch terminals  confidence: medium  verified:
-    "U7": 270,  # SX1231H QFN-24 5x5: no preview seen. 270 is the community tables' QFN delta, and those tables have been wrong on this board; pin 1 must show at the north row's east end (archive/proofs/u7-sx1231h-land/)  confidence: low  verified:
-    "Y2": 0,   # 2016 4-pad crystal: no preview seen. A half turn is electrically the same part (archive/proofs/y2-crystal-pads/); only a quarter turn would be wrong, and it would show the body across the pads  confidence: low  verified:
+    "U7": 0,   # SX1231H QFN-24 5x5: JLC's footprint for C3606792 has pad 1 where the KiCad footprint has it, 25 pads within 0.05mm at zero turn (archive/proofs/u7-y2-cpl-rotation/). The community tables' QFN delta of 270 puts pin 1 a quarter turn off. No preview seen; pin 1 must show at the north row's east end  confidence: medium  verified:
+    "Y2": 0,   # 2016 4-pad crystal: JLC's footprint for C383840 matches the KiCad one pad for pad at zero turn (archive/proofs/u7-y2-cpl-rotation/). A half turn is electrically the same part (archive/proofs/y2-crystal-pads/). No preview seen  confidence: medium  verified:
 }
 
 

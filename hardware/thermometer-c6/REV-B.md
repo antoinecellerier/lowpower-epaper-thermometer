@@ -210,8 +210,10 @@ Open, ordering:
   tables are identical (both datasheets, compared 2026-12-17), and this
   board leaves PA_BOOST and RXTX open, so either part fits.
 - C25768 for the 22k part is unverified.
-- The placement rotations of U7 and Y2 are low confidence in
-  `generator/fab_cpl.py`. No JLC preview was walked for the new placement.
+- The placement rotations of U7 and Y2 are medium confidence: pad geometry
+  against JLC's footprints gives 0 for both
+  (`archive/proofs/u7-y2-cpl-rotation/`). U7 carried 270 until then. No JLC
+  preview was walked for the new placement.
 - The bare-PCB quotes and the order estimate below are for 45×32mm.
 - `ORDERING.md` and the first-article plan do not cover the radio.
 - `out/hand/` predates this layout.
