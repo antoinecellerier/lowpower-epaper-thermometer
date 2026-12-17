@@ -120,10 +120,10 @@ def main():
           N("R8", 1) == N("U1", 20) and N("D3", 2) == N("R8", 2)
           and N("D3", 1) == "GND")
     check("GPIO8 (pin 22) carries a 10k pull-up to 3V3 (strap high so "
-          "BOOT-held reset enters download mode) and the radio's NSS, an "
-          "input that cannot pull the strap low",
+          "BOOT-held reset enters download mode), the radio's NSS, an "
+          "input that cannot pull the strap low, and bench pad TP14",
           nets.get(N("U1", 22), set()) ==
-          {("U1", "22"), ("R25", "2"), ("U7", "18")}
+          {("U1", "22"), ("R25", "2"), ("U7", "18"), ("TP14", "1")}
           and N("R25", 1) == "+3V3")
 
     # --- 868MHz radio (acova-sdr INTEGRATION.md, plan V3) ----------------
@@ -302,8 +302,8 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly thirteen test points, TP1..TP13",
-          tps == {f"TP{i}" for i in range(1, 14)})
+    check("Exactly fourteen test points, TP1..TP14",
+          tps == {f"TP{i}" for i in range(1, 15)})
     check("TP10 is the 3V3 pad",
           N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
@@ -328,6 +328,9 @@ def main():
           {("U1", "28"), ("J4", "10"), ("R17", "2"), ("TP13", "1")})
     check("TP12 is the switched panel rail EPD_VCC",
           N("TP12", 1) == N("Q2", 3))
+    check("TP14 is the radio's chip select: the net of the SX1231H's NSS "
+          "pin (18)",
+          N("TP14", 1) == N("U7", 18))
     check("Test points are bare 1.5mm pads: no LCSC part, out of the BOM, "
           "not DNP",
           all(comps[r]["footprint"] == "local:TestPoint_Pad_D1.5mm_Bare"

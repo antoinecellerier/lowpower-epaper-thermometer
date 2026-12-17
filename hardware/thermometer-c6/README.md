@@ -146,7 +146,7 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Thirteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
+Fourteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
 is assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
 `verify/invariants.py`). The mounting holes are not grounded.
@@ -166,6 +166,7 @@ are the board's only test points (`verify/check_pcb.py` check 15,
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
 | TP12 | EPD_VCC (switched panel rail) | bottom | 37.75, 12.8 | `PANEL 3.3V` | on the rail's bottom lane, south-east of L1 |
 | TP13 | EPD_RST (GPIO22) | bottom | 49.5, 11.8 | `PANEL RST` | east of J4, north of the panel-bus vias |
+| TP14 | RF_NSS (GPIO8, radio chip select) | bottom | 26.45, 13.61 | `RF CS` | on the radio's chip-select lane, behind U7's east edge |
 
 Positions are board-relative, origin at the north-west corner of the
 53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.

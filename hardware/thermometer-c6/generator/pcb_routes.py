@@ -234,10 +234,10 @@ TRACKS = [
     ('LED_STATUS', 'B.Cu', 0.2, [(19.65, 10.75), (19.65, 9.82), (21.32, 8.15), (23.24, 8.15), (23.59, 7.8), (27.3, 7.8), (28.25, 8.75), (28.25, 14.95), (28.9, 15.6), (36.4, 15.6), (39.2, 18.4), (39.2, 19.0), (38.7, 19.5), (38.6, 19.5)]),
     ('LED_STATUS', 'F.Cu', 0.2, [(38.6, 19.5), (38.6, 20.44)]),
     ('~LED_A', 'F.Cu', 0.2, [(38.6, 21.46), (38.6, 22.583), (38.463, 22.72)]),
-    # radio: NSS under U7 between the exposed-pad via rows, its pull-up east of
-    # the chip
+    # radio: NSS under U7 between the exposed-pad via rows, bench pad TP14 on
+    # its drop to the via, its pull-up east of the chip
     ('RF_NSS', 'F.Cu', 0.2, [(16.25, 10.95), (17.92, 10.95)]),
-    ('RF_NSS', 'B.Cu', 0.2, [(17.92, 10.95), (18.37, 11.4), (25.9, 11.4), (26.8, 12.3), (26.8, 13.8), (26.8, 15.0)]),
+    ('RF_NSS', 'B.Cu', 0.2, [(17.92, 10.95), (18.37, 11.4), (25.9, 11.4), (26.45, 11.95), (26.45, 13.61), (26.45, 14.65), (26.8, 15.0)]),
     ('RF_NSS', 'F.Cu', 0.2, [(26.175, 13.92), (27.305, 13.92), (27.505, 13.72), (28.24, 12.985)]),
     # DIO0 to the low-power pin on U1's south row: a via with the bench pad in
     # the pocket, an In2 hop under U1's east pin column (MOSI and SCK wall it

@@ -279,6 +279,7 @@ PLACE = {
     "TP11": (24.5, 9.05, 0, 'B'),
     "TP12": (37.75, 12.8, 0, 'B'),
     "TP13": (49.5, 11.8, 0, 'B'),
+    "TP14": (26.45, 13.61, 0, 'B'),
 }
 
 # The h1-corner plane keep-out ends at SW3's courtyard.
@@ -727,7 +728,7 @@ SILK = [
     ("868 MHz ANTENNA\nWIRE 86 mm", 31.3, 4.1, 0.8, 0, "B.SilkS", "C", "T"),
     # bench pads: each name sits just south of its pad; the panel-bus row
     # under the buttons, TP11 (U7's ground vias lie south of it) and TP13
-    # carry theirs just north
+    # carry theirs just north, TP14 (vias west and south) north-east
     *[(name, round(PLACE[tp][0] + dx, 3), round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
       for tp, name, dx, dy in (("TP2", "GND", 0, 1.65), ("TP3", "BUSY", 0, -1.65),
                                ("TP4", "DC", 0, -1.65), ("TP5", "CS", 0, -1.65),
@@ -736,7 +737,8 @@ SILK = [
                                ("TP10", "3.3V OUT", -0.9, 1.65),
                                ("TP11", "RF RESET", 0, -1.5),
                                ("TP12", "PANEL 3.3V", 0, 1.55),
-                               ("TP13", "PANEL RST", 0, -1.5))],
+                               ("TP13", "PANEL RST", 0, -1.5),
+                               ("TP14", "RF CS", 1.55, -1.61))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),

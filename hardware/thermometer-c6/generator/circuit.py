@@ -252,7 +252,7 @@ COMPONENTS = [
     # ---- K: Bench pads ----
     # Bare 1.5mm pads for a soldered wire or a probe tip (user decision
     # 2026-11-12). Nothing is assembled on them: no LCSC number keeps them out
-    # of the BOM, the TP prefix out of the placement file. These thirteen are the
+    # of the BOM, the TP prefix out of the placement file. These fourteen are the
     # board's only test points; check_pcb.py and invariants.py hold the roster.
     dict(ref="TP1", lib_id="Connector:TestPoint", value="GND", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # top, north of the booster
@@ -280,6 +280,8 @@ COMPONENTS = [
          lcsc="", zone="K: Bench pads"),  # switched panel rail, on its B.Cu lane
     dict(ref="TP13", lib_id="Connector:TestPoint", value="EPD_RST", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # panel reset, east of the FPC connector
+    dict(ref="TP14", lib_id="Connector:TestPoint", value="RF_NSS", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # radio chip select (GPIO8 strap), on its B.Cu lane
 
     # ---- L: 868MHz radio (optional; acova-sdr INTEGRATION.md plan V3) ----
     # A bare SX1231H, the chip inside the RFM69CW module the bench work used,
@@ -422,7 +424,7 @@ NETS = {
     "BOOT": [("U1", 23), ("R7", 2), ("SW2", 1)],
     # GPIO8: boot strap (high for download) and the radio's chip select. R25
     # keeps the radio deselected while the processor sleeps or boots.
-    "RF_NSS": [("U1", 22), ("R25", 2), ("U7", 18)],
+    "RF_NSS": [("U1", 22), ("R25", 2), ("U7", 18), ("TP14", 1)],
     "XTAL_32K_P": [("U1", 12), ("Y1", 1), ("C10", 1), ("R9", 1)],
     "XTAL_32K_N": [("U1", 13), ("Y1", 2), ("C11", 1), ("R9", 2)],
     "LED_STATUS": [("U1", 20), ("R8", 1)],
