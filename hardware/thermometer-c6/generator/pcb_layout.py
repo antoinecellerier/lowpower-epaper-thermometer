@@ -54,9 +54,9 @@ top side):
             joined to the board by a north bridge (its tracks) and an east
             bridge (no copper)
   MINI-1 rot 90 pad sides: EAST col s->n: 12 IO0, 13 IO1, 14 GND, 15 SDA,
-  16 SCL, 17 D-, 18 D+, 19 GATE, 20 LED, 21 NC, 22 IO8, 23 BOOT, 24 MOSI;
+  16 SCL, 17 D-, 18 D+, 19 VDIV_EN, 20 LED, 21 NC, 22 IO8, 23 BOOT, 24 MOSI;
   NORTH row w->e: 31 TXD0, 30 RXD0, 29 BUSY, 28 RST, 27 DC, 26 CS, 25 SCK;
-  SOUTH row w->e: 1 GND, 2 GND, 3 3V3, 4 NC, 5 ADC, 6 VDIV_EN, 7 NC, 8 EN,
+  SOUTH row w->e: 1 GND, 2 GND, 3 3V3, 4 NC, 5 ADC, 6 RF_DIO, 7 NC, 8 EN,
   9 VBUS_SENSE, 10 IO5, 11 GND.
 """
 
@@ -248,7 +248,8 @@ PLACE = {
     "D5": (33.45, 9.25, 270),
     "D6": (33.45, 14.1, 270),
     "C18": (33.5, 18.25, 270),
-    "R17": (44.25, 15.8, 0),
+    "R17": (43.05, 15.62, 180),
+    "R32": (45.05, 15.62, 0),
     "C19": (44.2, 11.6, 180),
     "C20": (44.2, 13.85, 180),
     "C21": (44.2, 17.6, 180),
@@ -273,7 +274,7 @@ PLACE = {
     "TP6": (18.7, 5.7, 0, 'B'),
     "TP7": (20.6, 6.8, 0, 'B'),
     "TP8": (10.25, 8.6, 0, 'B'),
-    "TP9": (20.3, 12.65, 0, 'B'),
+    "TP9": (20.4, 12.65, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
     "TP11": (24.5, 9.05, 0, 'B'),
 }
@@ -300,7 +301,13 @@ BTN_LABEL_Y = 6.2
 # via of Y2/C37 and the RF_RESET via: EPD_PWR_EN from U1's north row, then
 # BOOT and LED_STATUS out of the pocket between U1 and U7. EPD_PWR_EN and
 # BOOT carry on east as the two lanes south of MOSI; LED_STATUS turns south
-# down the east side of the +3V3 spur. In2 carries no signal.
+# down the east side of the +3V3 spur.
+# In2 carries two hops, both under U1. RF_DIO crosses U1's east pin column
+# from the pocket to a via north of the ground pads, because the pin column
+# closes F.Cu and the MOSI and SCK tees close B.Cu. VDIV_EN crosses the south
+# pin row, where EN, BTN and VSYS close B.Cu. On F.Cu under U1, VDIV_EN takes
+# the one lane between the ground pads and the SCL/SDA vias, and RF_DIO goes
+# round the north and west of the ground pads to pin 6.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.

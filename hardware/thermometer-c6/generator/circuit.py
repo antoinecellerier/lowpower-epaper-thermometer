@@ -214,6 +214,11 @@ COMPONENTS = [
          lcsc="C28323", zone="H: EPD FPC"),  # VCOM
     dict(ref="R17", lib_id="Device:R", value="10k", footprint=R0402,
          lcsc="C25744", zone="H: EPD FPC"),  # panel RST pull-up to EPD_VCC
+    # Panel CS pull-up to the switched panel rail. With the rail off, firmware
+    # releases EPD_CS and the pin follows the panel's own rail, so radio
+    # traffic on the shared SCK/MOSI cannot select a back-fed panel controller.
+    dict(ref="R32", lib_id="Device:R", value="100k", footprint=R0402,
+         lcsc="C25741", zone="H: EPD FPC"),
 
     # ---- I: Battery sense (high-side switched divider) ----
     dict(ref="Q4", lib_id="Transistor_FET:AO3401A", value="AO3401A", footprint=SOT23,
@@ -263,7 +268,7 @@ COMPONENTS = [
     dict(ref="TP8", lib_id="Connector:TestPoint", value="RF_MISO", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # GPIO16: radio MISO, and UART0 TXD0 (boot ROM log, console output)
     dict(ref="TP9", lib_id="Connector:TestPoint", value="RF_DIO", footprint=TP,
-         lcsc="", zone="K: Bench pads"),  # GPIO14: radio DIO0 (packet interrupt)
+         lcsc="", zone="K: Bench pads"),  # GPIO3: radio DIO0 (packet interrupt)
     dict(ref="TP10", lib_id="Connector:TestPoint", value="+3V3", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # power for an add-on; never back-feed the LDO
     dict(ref="TP11", lib_id="Connector:TestPoint", value="RF_RESET", footprint=TP,
@@ -274,7 +279,7 @@ COMPONENTS = [
     # on Semtech's +13dBm reference design (SX1231H datasheet rev 1, figure 41
     # and table 32, 868MHz column). Designators there map to ours as noted on
     # each part. NSS on GPIO8, MISO on GPIO16, SCK and MOSI shared with the
-    # panel bus, DIO0 on GPIO14, DIO2 unconnected. The antenna is 86mm of
+    # panel bus, DIO0 on GPIO3, DIO2 unconnected. The antenna is 86mm of
     # wire lap-soldered onto AE1, a top-side land at the board edge that the
     # wire leaves over. PA_BOOST is unused: RFIO carries both
     # directions, so there is no RF switch.
@@ -419,10 +424,11 @@ NETS = {
     # selected, so the boot ROM log on this pin is harmless. TP8 still gives a
     # serial adapter the ROM and console output.
     "RF_MISO": [("U1", 31), ("TP8", 1), ("U7", 16)],
-    # GPIO14: the radio's DIO0 (packet interrupt), probed on TP9. DIO2, the
+    # GPIO3: the radio's DIO0 (packet interrupt), probed on TP9. GPIO3 is a
+    # low-power pin, so the radio can wake the chip from deep sleep. DIO2, the
     # data line of continuous mode, is left unconnected: plan V3 runs packet
     # mode only.
-    "RF_DIO": [("U1", 19), ("TP9", 1), ("U7", 7)],
+    "RF_DIO": [("U1", 6), ("TP9", 1), ("U7", 7)],
     # radio RESET: no processor pin is left, so it goes to a bench pad
     "RF_RESET": [("U7", 6), ("TP11", 1)],
     # RF chain, chip to antenna: RFIO, L3, node RF_PA (C39 to ground, L4 up to
@@ -450,7 +456,9 @@ NETS = {
 
     # battery sense
     "VBAT_ADC": [("U1", 5), ("R20", 2), ("R21", 1), ("C29", 1)],
-    "VDIV_EN": [("U1", 6), ("Q5", 1), ("R19", 1)],
+    # GPIO14: driven only while the chip is awake; R19 holds the divider off
+    # in deep sleep and at reset, so this needs no low-power pin
+    "VDIV_EN": [("U1", 19), ("Q5", 1), ("R19", 1)],
     "~VDIV_TOP": [("Q4", 3), ("R20", 1)],
     "~VDIV_PGATE": [("Q4", 1), ("R18", 2), ("Q5", 3)],
 
@@ -462,7 +470,7 @@ NETS = {
     "EPD_PWR_EN": [("U1", 30), ("R24", 2)],
     "~EPD_GATE": [("Q2", 1), ("R12", 2), ("C28", 2), ("R24", 1)],
     "EPD_VCC": [("Q2", 3), ("C14", 1), ("C15", 1),
-                ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1)],
+                ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1), ("R32", 1)],
 
     # EPD booster (DESPI-C02 topology)
     "EPD_SW": [("L1", 2), ("Q3", 3), ("D4", 2), ("C16", 1)],
@@ -478,7 +486,7 @@ NETS = {
     "EPD_BUSY": [("U1", 29), ("J4", 9), ("TP3", 1)],
     "EPD_RST": [("U1", 28), ("J4", 10), ("R17", 2)],
     "EPD_DC": [("U1", 27), ("J4", 11), ("TP4", 1)],
-    "EPD_CS": [("U1", 26), ("J4", 12), ("TP5", 1)],
+    "EPD_CS": [("U1", 26), ("J4", 12), ("TP5", 1), ("R32", 2)],
     # SCK and MOSI also clock the radio (plan V3); the panel is unpowered
     # between refreshes and R30/R31 hold the lines low in deep sleep
     "EPD_SCK": [("U1", 25), ("J4", 13), ("TP6", 1), ("U7", 15), ("R30", 1)],

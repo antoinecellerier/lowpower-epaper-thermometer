@@ -108,17 +108,17 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 |---|---|---|
 | 0 / 1 | XTAL_32K_P / N | FC-135 32.768kHz + 20pF; R9 10M bias resistor DNP (rationale below the table) |
 | 2 | VBAT_ADC (ADC1_CH2) | sense node of switched divider; 0V when divider off |
-| 3 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep |
+| 3 | RF_DIO (radio DIO0) with bench pad TP9 | the packet interrupt, driven by the radio; a low-power pin, so the radio can wake the chip from deep sleep; rev A has VDIV_EN here |
 | 4 | VBUS_SENSE (100k/100k from VBUS) | USB-presence detect, suppresses the SoC shutdown on USB; divider is dead (0V, zero drain) with USB unplugged |
 | 5 | BTN (ADC1_CH5, wake-up pin) | three buttons on one resistor ladder, 100k pull-up ([radio and buttons](#868mhz-radio-and-buttons-rev-b)); rev A routes it to J5 |
 | 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3 |
 | 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
-| 14 | RF_DIO (radio DIO0) with bench pad TP9 | the packet interrupt, driven by the radio; rev A has EPD_PWR_EN here |
+| 14 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep and at reset; firmware drives it only while awake, so it needs no low-power pin; rev A has EPD_PWR_EN here |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
 | 16 / 17 | RF_MISO with bench pad TP8 / EPD_PWR_EN (P-FET gate) | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; RXD0 is an input at reset and is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975), so the 10k gate pull-up keeps the panel off at reset/sleep; no UART0 pad is left for a serial adapter, console and flashing use USB-Serial-JTAG; rev A routes both to J5 and gates the panel from GPIO14 |
-| 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30) |
+| 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30); CS has a 100k pull-up to the switched panel rail (R32), so a released CS follows the panel's own rail and radio traffic cannot select a back-fed panel controller |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
 
@@ -162,7 +162,7 @@ are not grounded.
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.7, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 20.6, 6.8 | `SDI` | east end of the row, 1.1mm south of it |
 | TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO14) | bottom | 20.3, 12.65 | `DIO` | between U1 and U7 |
+| TP9 | RF_DIO (GPIO3) | bottom | 20.4, 12.65 | `DIO` | between U1 and U7 |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3V3` | beside TP2 |
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RFRST` | behind U7's north edge |
 
@@ -189,7 +189,7 @@ Firmware does not exist yet. Layout state and open items:
 | 15 SCK | EPD_SCK | GPIO19, shared with the panel; 100k pull-down R30 |
 | 17 MOSI | EPD_MOSI | GPIO18, shared with the panel; 100k pull-down R31 |
 | 16 MISO | RF_MISO | GPIO16, bench pad TP8 |
-| 7 DIO0 | RF_DIO | GPIO14, bench pad TP9; the packet interrupt |
+| 7 DIO0 | RF_DIO | GPIO3, bench pad TP9; the packet interrupt, able to wake the chip from deep sleep |
 | 6 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
 | 4, 5 XTA, XTB | RF_XTA, RF_XTB | Y2 32MHz with C37 and C38, 15pF each |
 | 1, 13 VBAT | +3V3 | always-on rail; C31, C33 100nF and C32 10µF |

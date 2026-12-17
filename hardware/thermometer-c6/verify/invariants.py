@@ -166,10 +166,10 @@ def main():
           N("R30", 1) == N("U7", 15) and N("R31", 1) == N("U7", 17)
           and N("R30", 2) == "GND" and N("R31", 2) == "GND"
           and V("R30") == "100k" and V("R31") == "100k")
-    check("GPIO14 (pin 19) reaches bench pad TP9 and the radio's DIO0 "
-          "(pin 7) and nothing else",
-          nets.get(N("U1", 19), set()) ==
-          {("U1", "19"), ("TP9", "1"), ("U7", "7")})
+    check("GPIO3 (pin 6, a low-power pin) reaches bench pad TP9 and the "
+          "radio's DIO0 (pin 7) and nothing else",
+          nets.get(N("U1", 6), set()) ==
+          {("U1", "6"), ("TP9", "1"), ("U7", "7")})
     check("Radio RESET (pin 6) goes to bench pad TP11 and nothing else; "
           "DIO1..DIO5, RXTX and PA_BOOST are unconnected",
           nets.get(N("U7", 6), set()) == {("U7", "6"), ("TP11", "1")}
@@ -243,8 +243,8 @@ def main():
           N("R21", 2) == "GND")
     check("P-gate pulled to VBAT (off) and pulled low by 2N7002 drain",
           N("R18", 1) == N("Q4", 2) and N("R18", 2) == N("Q4", 1) == N("Q5", 3))
-    check("VDIV_EN = GPIO3 (pin 6) with 100k pull-down (off in deep sleep)",
-          N("Q5", 1) == N("U1", 6) == N("R19", 1) and N("R19", 2) == "GND"
+    check("VDIV_EN = GPIO14 (pin 19) with 100k pull-down (off in deep sleep)",
+          N("Q5", 1) == N("U1", 19) == N("R19", 1) and N("R19", 2) == "GND"
           and N("Q5", 2) == "GND")
 
     # --- EPD gate + booster ----------------------------------------------
@@ -259,6 +259,10 @@ def main():
     check("Panel RST pull-up goes to EPD_VCC, NOT 3V3",
           N("R17", 1) == N("Q2", 3) and N("R17", 2) == N("J4", 10)
           and N("R17", 1) != "+3V3")
+    check("Panel CS pull-up is 100k to EPD_VCC, NOT 3V3: CS follows the "
+          "panel's own rail when firmware releases it",
+          N("R32", 1) == N("Q2", 3) and N("R32", 2) == N("J4", 12)
+          and N("R32", 1) != "+3V3" and V("R32") == "100k")
     check("Booster runs from gated EPD_VCC: inductor + panel VDDIO/VCI",
           N("L1", 1) == N("J4", 15) == N("J4", 16) == N("Q2", 3))
     check("Boost switch: FET drain on SW node with the inductor wired direct, "
@@ -301,13 +305,15 @@ def main():
           N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
           N("TP1", 1) == "GND" and N("TP2", 1) == "GND")
-    check("Panel bus pads: TP3 BUSY, TP4 D/C, TP5 CS, each net carrying only "
-          "its GPIO, its FPC pin and its pad; TP6 SCLK and TP7 SDI, which "
-          "also carry the radio pin and a pull-down",
+    check("Panel bus pads: TP3 BUSY and TP4 D/C, each net carrying only its "
+          "GPIO, its FPC pin and its pad; TP5 CS, which also carries its "
+          "pull-up; TP6 SCLK and TP7 SDI, which also carry the radio pin and "
+          "a pull-down",
           all(nets.get(N(tp, 1), set()) ==
               {("U1", str(u1)), ("J4", str(j4)), (tp, "1")}
-              for tp, u1, j4 in (("TP3", 29, 9), ("TP4", 27, 11),
-                                 ("TP5", 26, 12)))
+              for tp, u1, j4 in (("TP3", 29, 9), ("TP4", 27, 11)))
+          and nets.get(N("TP5", 1), set()) ==
+          {("U1", "26"), ("J4", "12"), ("TP5", "1"), ("R32", "2")}
           and all(nets.get(N(tp, 1), set()) ==
                   {("U1", str(u1)), ("J4", str(j4)), (tp, "1"),
                    ("U7", str(u7)), (r, "1")}

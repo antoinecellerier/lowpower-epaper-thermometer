@@ -10014,6 +10014,17 @@
   )
   (wire
     (pts
+      (xy 157.48 154.94)
+      (xy 157.48 158.75)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "d543eeac-14d3-564b-a277-4e7f4c0947ad")
+  )
+  (wire
+    (pts
       (xy 290.83 62.23)
       (xy 294.64 62.23)
     )
@@ -10253,6 +10264,17 @@
       (type default)
     )
     (uuid "6e1e1dab-a95d-5367-9258-28a14a4d7e19")
+  )
+  (wire
+    (pts
+      (xy 157.48 147.32)
+      (xy 157.48 143.51)
+    )
+    (stroke
+      (width 0)
+      (type default)
+    )
+    (uuid "2294a45d-6226-591c-ac80-9deaedf52828")
   )
   (wire
     (pts
@@ -10960,14 +10982,14 @@
   )
   (wire
     (pts
-      (xy 290.83 46.99)
-      (xy 294.64 46.99)
+      (xy 260.35 46.99)
+      (xy 256.54 46.99)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "b753055d-b327-5d0b-a072-5d102f16d82b")
+    (uuid "9a17105c-0828-58d4-a745-0e3113590db7")
   )
   (wire
     (pts
@@ -11433,14 +11455,14 @@
   )
   (wire
     (pts
-      (xy 260.35 46.99)
-      (xy 256.54 46.99)
+      (xy 290.83 46.99)
+      (xy 294.64 46.99)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "61a6a729-44a5-5cc5-8d15-5df3ee0f573d")
+    (uuid "251c00c6-75d3-5cb9-9099-492454e0042b")
   )
   (wire
     (pts
@@ -11991,6 +12013,17 @@
     )
     (uuid "3f5c9651-75be-5ac2-9540-8904096823e4")
   )
+  (global_label "EPD_CS"
+    (shape input)
+    (at 157.48 158.75 270)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify right)
+    )
+    (uuid "6a8754ff-a06e-5594-b44a-bc87ef5ccc39")
+  )
   (global_label "EPD_DC"
     (shape input)
     (at 294.64 62.23 0)
@@ -12233,6 +12266,17 @@
     )
     (uuid "0689fe50-6a4e-57b6-8d6d-703e75dd4395")
   )
+  (global_label "EPD_VCC"
+    (shape input)
+    (at 157.48 143.51 90)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left)
+    )
+    (uuid "19525a50-f287-5e73-8098-bd9105fa5a18")
+  )
   (global_label "LED_STATUS"
     (shape input)
     (at 294.64 49.53 0)
@@ -12279,14 +12323,14 @@
   )
   (global_label "RF_DIO"
     (shape input)
-    (at 294.64 46.99 0)
+    (at 256.54 46.99 180)
     (effects
       (font
         (size 1.27 1.27)
       )
-      (justify left)
+      (justify right)
     )
-    (uuid "c219cdaf-86d0-5ee6-b33a-79d132878e47")
+    (uuid "6314d6ba-2f00-539c-b5b7-5a40d51824c1")
   )
   (global_label "RF_DIO"
     (shape input)
@@ -12719,14 +12763,14 @@
   )
   (global_label "VDIV_EN"
     (shape input)
-    (at 256.54 46.99 180)
+    (at 294.64 46.99 0)
     (effects
       (font
         (size 1.27 1.27)
       )
-      (justify right)
+      (justify left)
     )
-    (uuid "746b8eb0-1d77-50e0-882f-b4f5a337773b")
+    (uuid "1fdd153c-90b3-54df-ae31-83da845bf47c")
   )
   (global_label "XTAL_32K_N"
     (shape input)
@@ -23421,6 +23465,75 @@
       (project "thermometer-c6"
         (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
           (reference "R17")
+          (unit 1)
+        )
+      )
+    )
+  )
+  (symbol
+    (lib_id "Device:R")
+    (at 157.48 151.13 0)
+    (unit 1)
+    (exclude_from_sim no)
+    (in_bom yes)
+    (on_board yes)
+    (dnp no)
+    (uuid "473f8f24-c179-5faf-b443-511ddf3e54e8")
+    (property "Reference" "R32"
+      (at 154.264 143.69 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Value" "100k"
+      (at 154.264 145.89 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify right)
+      )
+    )
+    (property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+      (at 157.48 151.13 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "Datasheet" "~"
+      (at 157.48 151.13 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (property "LCSC" "C25741"
+      (at 157.48 151.13 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (hide yes)
+      )
+    )
+    (pin "1"
+      (uuid "19dbe3db-7767-5a05-a036-034ae2a3b37c")
+    )
+    (pin "2"
+      (uuid "16ed41a2-d43a-5c49-9637-475ec443a8c2")
+    )
+    (instances
+      (project "thermometer-c6"
+        (path "/0f155dae-a0e5-543a-be87-8caf78dad21b"
+          (reference "R32")
           (unit 1)
         )
       )
