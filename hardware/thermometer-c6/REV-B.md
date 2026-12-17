@@ -94,22 +94,23 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `fec01fd` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `f2008e1` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B fec01fd 2026-12-17`) all pass.
+`rev B f2008e1 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `fec01fd` | Source |
+| Figure | `18dcdd3`, no radio | `f2008e1` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 142 | `verify/via_rules.py` |
+| Vias | 115 | 143 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 905 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 906 mm | `verify/copper_stats.py` |
+| 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
-| U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
+| U5 rise on USB, model estimate | 6.66 K | 5.24 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
@@ -126,6 +127,12 @@ In2 carries no signal. RF_DIO crosses U1's east pad column on F.Cu through
 NC pad 21, and VDIV_EN crosses its south pad row through NC pad 7. The
 module datasheet, v1.5 figure 8-1, shows its NC pins open inside. U1's
 symbol is a local copy with those pins made passive.
+
+Those two tracks and the SDA and SCL lanes under the module enclose U1's
+centre ground pad on F.Cu and B.Cu. The pad has a sixth in-pad via at
+(11.35, 16.5), south of a jog in the SDA lane, so the 2-layer variant's pour
+reaches it. Nine variant-only ties in `pcb_layout.TRACKS_2L` join the other
+ground islands.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
@@ -171,8 +178,13 @@ Open, layout:
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
-- The 2-layer variant no longer builds clean. `make drc2` reports 10
-  violations and 3 unconnected items at `fec01fd`.
+- `verify/check_pcb.py` fails on the 2-layer variant. +3V3 and SCL cross
+  the sensor's north bridge on B.Cu, and the variant's rule allows only
+  ground there. R10 and SW2 leave no room to take them across on F.Cu.
+  Moving SW2 about 1.5 mm west would make room; this is untried.
+- The 2-layer variant has no ground plane under the radio's RF path. Its
+  ground reaches U7 through one 0.2 mm F.Cu tie from pin 20 to C39.2. Its
+  radio performance is unassessed.
 - A later module revision that assigns a function to pin 7 or pin 21 would
   conflict with VDIV_EN or RF_DIO.
 - Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm

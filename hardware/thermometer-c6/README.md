@@ -162,7 +162,7 @@ are not grounded.
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.7, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 20.6, 6.8 | `SDI` | east end of the row, 1.1mm south of it |
 | TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.65 | `DIO` | between U1 and U7 |
+| TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `DIO` | between U1 and U7 |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3V3` | beside TP2 |
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RFRST` | behind U7's north edge |
 
