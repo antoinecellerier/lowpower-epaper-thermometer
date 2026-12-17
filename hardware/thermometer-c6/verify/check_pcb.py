@@ -250,8 +250,8 @@ def seg_hits_rect(a, b, rect, grow=0.0):
 
 
 # Tracks of nets other than GND allowed across the north bridge, all layers
-# together: +3V3 east to the sensor, +3V3 back west to R10, SCL and SDA.
-BRIDGE_SIGNALS = 4
+# together: +3V3, SCL and SDA. The SDA pull-up R10 sits on the island.
+BRIDGE_SIGNALS = 3
 
 
 def check_bridge_signals(board):
@@ -423,8 +423,9 @@ def main():
     # the sensor keep-outs relax vias=False so a single GND stitch via can buy a
     # low-inductance B-plane ground for the sensor's GND pad (pcb_layout.py).
     via_forbidden = {k["name"]: k.get("vias", True) for k in pl.KEEPOUTS}
-    # the island's own parts (sensor + its decoupling) sit inside by design
-    sensor_pads_ok = {"U5", "C12", "C13"}
+    # the island's own parts (sensor, its decoupling and the SDA pull-up)
+    # sit inside by design
+    sensor_pads_ok = {"U5", "C12", "C13", "R10"}
     track_forbidden = {k["name"]: k.get("tracks", True) for k in pl.KEEPOUTS}
     for name in ("antenna", "east-bridge") + island_areas + pour_only:
         if name not in areas or name not in rects:

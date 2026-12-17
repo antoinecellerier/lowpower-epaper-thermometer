@@ -108,8 +108,8 @@ def outline_vertices():
 # west of it. No layer pours there except In1.Cu inside BRIDGE_GND: the north
 # bridge carries GND as an In1.Cu strip, which ends at the stitch via just
 # east of the bridge (thermal model: verify/thermal.py). The strip is the
-# return path for the three F.Cu tracks of the bridge (+3V3, SCL, SDA at
-# y0.6/1.0/1.4).
+# return path for the bridge's three tracks: +3V3 and SCL on B.Cu at y0.65
+# and y1.05, SDA on F.Cu at y1.55.
 SLOT = dict(leg_x=BOARD["size"][0] - 5.9, leg_y=6.5, width=1.0, bend_r=1.0,
             bridge=2.0)
 SLOT_N_END = SLOT["bridge"] + SLOT["width"] / 2           # centre y, north end
@@ -117,8 +117,8 @@ SLOT_E_END = BOARD["size"][0] - SLOT["bridge"] - SLOT["width"] / 2  # centre x
 ISLAND = (SLOT["leg_x"] - SLOT["width"] / 2, 0.0,
           BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
 # In1.Cu GND strip across the north bridge, the return path under the three
-# F.Cu tracks; its east and south sides stop 0.3mm past the bridge via.
-BRIDGE_GND = (ISLAND[0], ISLAND[1], round(ISLAND[0] + 2.35, 3), 1.9)
+# signal tracks; its east and south sides stop 0.3mm past the bridge via.
+BRIDGE_GND = (ISLAND[0], ISLAND[1], round(ISLAND[0] + 2.4, 3), 2.0)
 EAST_BRIDGE = (SLOT_E_END, SLOT["leg_y"] - SLOT["width"] / 2,
                BOARD["size"][0], SLOT["leg_y"] + SLOT["width"] / 2)
 
@@ -143,9 +143,9 @@ PLACE = {
     # J4 centred on y16 at the east edge
     "J4": (48.575, 16.0, 90),
     # sensor island
-    "U5": (50.1, 3.0, 270),
-    "C12": (52.0, 2.95, 270),
-    "C13": (50.1, 4.9, 0),
+    "U5": (50.4, 3.2, 270),
+    "C12": (52.1, 3.18, 270),
+    "C13": (50.4, 4.9, 0),
     # battery JST and USB-C on the south edge, mouths south, 3mm apart
     "J1": (19.0, 27.0, 0),
     "J3": (33.12, 28.84, 0),
@@ -259,7 +259,7 @@ PLACE = {
     "C25": (47.25, 26.45, 270),
 
     # ---- I2C pull-ups (anywhere on the U1 -> U5 path) ----
-    "R10": (46.5, 1.21, 270),
+    "R10": (48.73, 3.45, 90),
     "R11": (19.25, 15.75, 180),
 
     # ---- bench pads: TP1 on top; the rest on the bottom, one row at y8.4
@@ -334,12 +334,12 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(44.87, 6.5575), (46.3, 6.5575)]),
     ('GND', 'F.Cu', 0.25, [(46.95, 13.75), (47.8, 13.75), (48.2, 13.35), (48.2, 12.95)]),
     ('GND', 'F.Cu', 0.25, [(46.95, 18.25), (52.7, 18.25)]),
-    ('GND', 'F.Cu', 0.2, [(50.8625, 3.0), (50.8625, 3.5)]),
-    ('GND', 'F.Cu', 0.2, [(50.8625, 3.5), (50.8625, 3.43), (52.0, 3.43)]),
-    ('GND', 'F.Cu', 0.2, [(50.58, 4.9), (50.58, 4.6), (50.8625, 4.3175), (50.8625, 3.5)]),
-    ('GND', 'F.Cu', 0.2, [(49.3375, 2.5), (49.15, 2.3125), (49.15, 1.6)]),
-    ('GND', 'F.Cu', 0.25, [(52.0, 3.43), (52.0, 4.45)]),
-    ('GND', 'B.Cu', 0.3, [(49.15, 1.6), (52.0, 4.45)]),
+    ('GND', 'F.Cu', 0.2, [(51.1625, 3.2), (51.1625, 3.7)]),
+    ('GND', 'F.Cu', 0.2, [(51.1625, 3.7), (51.1625, 3.66), (52.1, 3.66)]),
+    ('GND', 'F.Cu', 0.2, [(50.88, 4.9), (50.88, 4.6), (51.1625, 4.3175), (51.1625, 3.7)]),
+    ('GND', 'F.Cu', 0.2, [(49.6375, 2.7), (49.2, 2.2625), (49.2, 1.7)]),
+    ('GND', 'F.Cu', 0.25, [(52.1, 3.66), (52.1, 4.6)]),
+    ('GND', 'B.Cu', 0.3, [(49.2, 1.7), (52.1, 4.6)]),
     ('GND', 'F.Cu', 0.3, [(45.255, 25.455), (45.255, 24.3)]),
     ('GND', 'F.Cu', 0.3, [(43.205, 24.68), (43.205, 23.53)]),
     ('GND', 'F.Cu', 0.3, [(44.943, 29.58), (44.305, 29.58), (43.805, 29.08), (43.805, 27.83)]),
@@ -491,8 +491,8 @@ STITCH = [
     (52.7, 15.5, 0.6, 0.3),
     (50.55, 14.3, 0.6, 0.3),
     (49.95, 17.25, 0.6, 0.3),
-    (49.15, 1.6, 0.6, 0.3),
-    (52.0, 4.45, 0.6, 0.3),
+    (49.2, 1.7, 0.6, 0.3),
+    (52.1, 4.6, 0.6, 0.3),
     (37.55, 15.1, 0.6, 0.3),
     (23.3, 10.4, 0.6, 0.3),
     (24.1, 10.4, 0.6, 0.3),
@@ -775,7 +775,7 @@ TRACKS_2L = [
     # U1: west GND column out to the main pour
     ('GND', 'F.Cu', 0.2, [(7.35, 20.05), (7.35, 20.5), (6.0, 21.85)]),
     # sensor island: across the bridge on B.Cu
-    ('GND', 'B.Cu', 0.3, [(49.15, 1.6), (49.0, 1.45), (46.85, 1.45), (46.6, 1.7), (46.6, 2.2)]),
+    ('GND', 'B.Cu', 0.3, [(49.2, 1.7), (49.0, 1.5), (46.85, 1.5), (46.6, 1.75), (46.6, 2.2)]),
     # R2 to the J3 shield stub
     ('GND', 'F.Cu', 0.2, [(33.0, 21.45), (32.45, 20.9), (31.1, 20.9)]),
     # C39 / C41 / C5 / D5 pour east of the RF chain, south to the main pour

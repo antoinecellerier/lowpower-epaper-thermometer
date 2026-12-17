@@ -93,13 +93,13 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `f9c94f3` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `5c35fa8` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B f9c94f3 2026-12-17`) all pass.
+`rev B 5c35fa8 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `f9c94f3` | Source |
+| Figure | `18dcdd3`, no radio | `5c35fa8` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
@@ -140,13 +140,13 @@ the back are 1.0 mm or more apart edge to edge, and the GND and 3V3 pads
 battery label sits beside J1's pins, clear of the connector body. D3 is
 labelled `STATUS`.
 
-On the sensor island the +3V3 lanes along the north edge run 0.6 mm (B.Cu) and
-0.7 mm (F.Cu) inside the outline. The ground via at (49.15, 1.6) and the SCL via
-hold them there: a lane further south passes within 0.6 mm of a via. The
-sensor's pads pin both vias: the mask rule leaves each 0.05 mm of travel south.
-The +3V3 via is 1.0 mm inside the edge. R10 does not fit on the island. The
-strip between the slot and U5's courtyard is 0.86 mm wide and its pad needs 0.94
-mm.
+R10 sits on the sensor island, between the slot and U5's SDA and +3V3 pads.
+U5 moved 0.3 mm east and 0.2 mm south to make the strip wide enough. F.Cu then
+carries one track over the bridge, SDA at 1.55 mm from the north edge. B.Cu
+carries +3V3 at 0.65 mm and SCL at 1.05 mm. The ground via at (49.2, 1.7) holds
+the B.Cu lanes there: `verify/check_pcb.py` keeps the In1.Cu strip, and so the
+via, inside the bridge. The 2-layer variant adds its ground track at 1.5 mm, so
+three B.Cu tracks fill the bridge's 1.4 mm of usable width.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
@@ -196,11 +196,8 @@ Open, layout:
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
-- Four signal tracks cross the sensor's north bridge, one more than at
-  `18dcdd3`. +3V3 crosses east on B.Cu and a branch returns west on F.Cu to
-  R10. `verify/check_pcb.py` caps the count at four on any layer. R10 and
-  SW2 leave no room for a single +3V3 crossing. The thermal model was not
-  re-run for the extra track.
+- Three signal tracks cross the sensor's north bridge, as at `18dcdd3`.
+  `verify/check_pcb.py` caps the count at three on any layer.
 - The 2-layer variant has no ground plane under the radio's RF path. Its
   ground reaches U7 through one 0.2 mm F.Cu tie from pin 20 to C39.2. Its
   radio performance is unassessed.
