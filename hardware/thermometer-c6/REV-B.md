@@ -94,21 +94,21 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `0b968a5` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `e845a40` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B 0b968a5 2026-12-17`) all pass.
+`rev B e845a40 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `0b968a5` | Source |
+| Figure | `18dcdd3`, no radio | `e845a40` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
 | Vias | 115 | 145 | `verify/via_rules.py` |
-| Placements / BOM lines / unique parts | 74 / 34 / 32 | 101 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 739 mm / 884 mm | `verify/copper_stats.py` |
-| Tracks on In2.Cu | 0 | 2: EPD_PWR_EN 11.1 mm, LED_STATUS 15.2 mm | pcbnew tally |
+| Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 771 mm / 905 mm | `verify/copper_stats.py` |
+| Tracks on In2.Cu | 0 | 2: RF_DIO 5.1 mm, VDIV_EN 2.4 mm | `generator/pcb_routes.py` |
 | U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.4 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
@@ -122,15 +122,19 @@ battery connector and the USB connector keep the south edge.
 The radio's parts and values are Semtech's +13dBm reference design, SX1231H
 datasheet rev 1, figure 41 and table 32, 868MHz column. The RF path from U7
 to AE1 is on F.Cu over the solid In1 plane, 13.0 mm of track in five nets.
-The two In2 hops pass under U7 because no F.Cu or B.Cu lane leaves the
-pocket between U1 and U7. Both nets are static levels.
+The two In2 hops are under U1. RF_DIO crosses U1's east pin column and
+VDIV_EN crosses its south pin row. No F.Cu or B.Cu path was found for
+either. At `6c7dd7f`, with RF_DIO on GPIO14, In2 carried no signal.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
 
 Deviations from `INTEGRATION.md`: the radio is the bare chip instead of the
 module, MODE grounds BTN through 1k instead of a short, and the SCK and MOSI
-pull-downs are fitted. DIO2 is unconnected.
+pull-downs are fitted. DIO2 is unconnected. DIO0 is on GPIO3, a low-power
+pin, so the radio can wake the chip from deep sleep. VDIV_EN moves to GPIO14
+and EPD_PWR_EN to GPIO17 to make room. R32, 100k, pulls EPD_CS up to the
+switched panel rail.
 
 Open, radio:
 - The antenna match is untuned. The values are the reference design's, on a
@@ -140,6 +144,15 @@ Open, radio:
 - The antenna node has no ESD part and no DC path to ground.
 - U7 has no power switch and no reset line to U1. Its sleep current on this
   board is unmeasured.
+- U7 powers up in standby, 1.25 mA typical, with a 1 MHz clock on DIO5
+  (datasheet rev 1, table 4 and the RegDioMapping2 reset value). Firmware
+  has to put it to sleep on every boot, with or without a radio feature.
+- R32 is fitted on reasoning. Whether radio traffic on SCK and MOSI
+  back-feeds a gated-off panel is unmeasured. The rev A test is in
+  `BRINGUP.md`.
+- RF_DIO floats when U7 is not fitted.
+- Firmware and `INTEGRATION.md` still carry the old pins for DIO0, VDIV_EN
+  and EPD_PWR_EN.
 - Plan V3 shares SCK and MOSI with the panel and is untested.
 - Crystal load: 15 pF per side against a 10 pF crystal, with RF_XTA 8.0 mm
   and RF_XTB 5.0 mm of track. The frequency error is unmeasured.
@@ -157,13 +170,17 @@ Open, layout:
 - AE1 is 0.54 mm from SW1.2, a ground pad.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
-- The 2-layer variant no longer builds clean. `make drc2` fails on the two
-  In2 hops and on four ground islands.
+- The 2-layer variant no longer builds clean. `make drc2` reports 19
+  violations and 8 unconnected items at `e845a40`.
+- Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm
+  pitch. RF_DIO runs 0.2 mm from U1's west ground-via annuli.
 - D3 carries no silk label.
 
 Open, ordering:
 - Stock at JLC on 2026-12-16: SX1231HIMLTRT C3606792 8 pieces, SX1231IMLTRT
-  C2654649 10 pieces. Other distributors were not checked.
+  C2654649 10 pieces. Other distributors were not checked. The two pin
+  tables are identical (both datasheets, compared 2026-12-17), and this
+  board leaves PA_BOOST and RXTX open, so either part fits.
 - C25768 for the 22k part is unverified.
 - The placement rotations of U7 and Y2 are low confidence in
   `generator/fab_cpl.py`. No JLC preview was walked for the new placement.

@@ -166,6 +166,12 @@ transients.
             either way.
 - [ ] The three deferred **WiFi PPK2 captures**
       ([notes.md open items](../../docs/notes.md#open-items)).
+- [ ] **Shared-bus back-feed, for rev B** (`REV-B.md`, R32). Wire the
+      RFM69CW module to SCK and MOSI of a rev A board with its own chip
+      select, and gate the panel rail off. Run radio SPI traffic and log
+      EPD_VCC, the sleep floor and the panel image. Repeat with EPD_CS
+      released and a 100k bodged from EPD_CS to EPD_VCC, then with EPD_CS
+      driven high. Rev B fits the 100k unmeasured.
 
 ## What a board off soak unblocks
 
@@ -180,6 +186,7 @@ USB; anything marked open above waited for a board to come off, not for time.
 | VBAT_ADC across 3.5–4.2V | PPK2 source at J1 with USB OUT, so a board off battery |
 | crystal cold start, warm sleep floor | a board that can go in the fridge or a warm box |
 | WiFi PPK2 captures | a board on the PPK2 |
+| shared-bus back-feed (rev B, R32) | a board on the PPK2 and the RFM69CW module |
 
 Two soak results worth carrying into rev B thinking: the two BMP581s on
 boards 2 and 4 agreed closely over 279 hours in the same air
