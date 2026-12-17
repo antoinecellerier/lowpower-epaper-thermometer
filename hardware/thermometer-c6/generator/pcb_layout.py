@@ -175,11 +175,11 @@ PLACE = {
     "R25": (28.24, 13.495, 90),
 
     # ---- button ladder, EN and BOOT pull-ups ----
-    "R27": (11.1, 6.2, 180),
-    "R28": (13.4, 6.2, 0),
+    "R27": (12.15, 6.2, 180),
+    "R28": (14.2, 6.2, 0),
     "R29": (28.05, 4.89, 270),
     "R26": (5.6, 6.2, 180),
-    "R6": (9.1, 6.2, 0),
+    "R6": (10.15, 6.2, 0),
     "R7": (29.48, 13.495, 270),
 
     # ---- U1 south: decoupling, EN, battery sense, charger (master cell) ----
@@ -199,7 +199,7 @@ PLACE = {
     "R3": (2.2, 30.1, 90),
     "Q1": (4.85, 23.75, 90),
     "R5": (2.55, 25.1975, 270),
-    "R22": (13.8, 26.55, 90),
+    "R22": (13.65, 26.55, 90),
     "R23": (13.65, 23.85, 90),
 
     # ---- 32k crystal ----
@@ -230,9 +230,9 @@ PLACE = {
 
     # ---- EPD gate ----
     "Q2": (36.45, 17.73, 90),
-    "R24": (37.55, 20.68, 270),
-    "R12": (36.55, 20.68, 90),
-    "C28": (35.5, 20.65, 90),
+    "R24": (37.55, 20.95, 270),
+    "R12": (36.55, 20.95, 90),
+    "C28": (35.5, 20.92, 90),
     "C15": (35.65, 15.25, 0),
     "C14": (39.0, 16.3, 270),
 
@@ -259,7 +259,7 @@ PLACE = {
     "C25": (47.25, 26.45, 270),
 
     # ---- I2C pull-ups (anywhere on the U1 -> U5 path) ----
-    "R10": (46.5, 1.1, 270),
+    "R10": (46.5, 1.21, 270),
     "R11": (19.25, 15.75, 180),
 
     # ---- bench pads: TP1 on top; the rest on the bottom, one row at y8.4
@@ -689,7 +689,7 @@ SILK = [
     # Buttons, west to east: MINUS, PLUS, MODE | RST (net EN), BOOT (GPIO9).
     # Each name sits on the line just south of its button (BTN_LABEL_Y); the
     # placement keeps that line free of courtyards (a box per label).
-    ("-", 7.35, BTN_LABEL_Y, 0.9, 0),  # between R26 and R6, 1.15mm W of SW3's axis
+    ("-", PLACE["SW3"][0], BTN_LABEL_Y, 0.9, 0),
     ("+", PLACE["SW4"][0], BTN_LABEL_Y, 0.9, 0),
     ("MODE", 25.55, BTN_LABEL_Y - 0.05, 0.8, 0),  # E of the crystal caps
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
