@@ -454,7 +454,10 @@ def one_bend(a, b):
         return [[]]
     m = min(ax, ay)
     sx, sy = math.copysign(m, dx), math.copysign(m, dy)
-    return [[r3((a[0] + sx, a[1] + sy))], [r3((b[0] - sx, b[1] - sy))]]
+    # four decimals: pad centres sit on quarter-micron values, and a corner
+    # rounded coarser than its end leaves the diagonal a hair off 45 degrees
+    return [[(round(a[0] + sx, 4), round(a[1] + sy, 4))],
+            [(round(b[0] - sx, 4), round(b[1] - sy, 4))]]
 
 
 # --- pre-screen ------------------------------------------------------------
