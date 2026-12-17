@@ -14,7 +14,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour; In2 carries two signal hops since 2026-12-17 | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
+| Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
 | Outline | 53.5×32mm rectangle since 2026-12-17, R2.2 corners, holes NW and SE; 45×32mm before | the width holds five buttons and the antenna land in one row on the north edge; see [discrete radio](#discrete-radio-and-new-outline-2026-12-17) |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
@@ -94,21 +94,21 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `e845a40` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `fec01fd` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B e845a40 2026-12-17`) all pass.
+`rev B fec01fd 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `e845a40` | Source |
+| Figure | `18dcdd3`, no radio | `fec01fd` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 145 | `verify/via_rules.py` |
+| Vias | 115 | 142 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 771 mm / 905 mm | `verify/copper_stats.py` |
-| Tracks on In2.Cu | 0 | 2: RF_DIO 5.1 mm, VDIV_EN 2.4 mm | `generator/pcb_routes.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 905 mm | `verify/copper_stats.py` |
+| Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
 | U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
@@ -122,9 +122,10 @@ battery connector and the USB connector keep the south edge.
 The radio's parts and values are Semtech's +13dBm reference design, SX1231H
 datasheet rev 1, figure 41 and table 32, 868MHz column. The RF path from U7
 to AE1 is on F.Cu over the solid In1 plane, 13.1 mm of track in five nets.
-The two In2 hops are under U1. RF_DIO crosses U1's east pin column and
-VDIV_EN crosses its south pin row. No F.Cu or B.Cu path was found for
-either. At `6c7dd7f`, with RF_DIO on GPIO14, In2 carried no signal.
+In2 carries no signal. RF_DIO crosses U1's east pad column on F.Cu through
+NC pad 21, and VDIV_EN crosses its south pad row through NC pad 7. The
+module datasheet, v1.5 figure 8-1, shows its NC pins open inside. U1's
+symbol is a local copy with those pins made passive.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
@@ -170,8 +171,10 @@ Open, layout:
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
-- The 2-layer variant no longer builds clean. `make drc2` reports 19
-  violations and 8 unconnected items at `e845a40`.
+- The 2-layer variant no longer builds clean. `make drc2` reports 10
+  violations and 3 unconnected items at `fec01fd`.
+- A later module revision that assigns a function to pin 7 or pin 21 would
+  conflict with VDIV_EN or RF_DIO.
 - Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm
   pitch. RF_DIO runs 0.2 mm from U1's west ground-via annuli.
 - D3 carries no silk label.
