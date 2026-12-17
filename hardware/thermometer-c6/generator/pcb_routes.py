@@ -83,8 +83,8 @@ TRACKS = [
     ('VBUS', 'F.Cu', 0.3, [(26.1, 23.82), (25.38, 23.82), (25.1, 23.54)]),
     ('VBUS_SENSE', 'F.Cu', 0.2, [(13.75, 20.05), (13.75, 20.6), (15.5, 22.35), (15.5, 23.96), (15.1, 24.36), (13.65, 24.36), (13.65, 26.04)]),
     # divider enable: inward from its east-column pin, down the strip between
-    # U1's ground pads and its east pins, then an In2 hop under the south pin
-    # row, which EN, BTN and VSYS close on B.Cu
+    # U1's ground pads and its east pins, out through its south-row pin and
+    # on south to the divider, all on F.Cu
     ('VDIV_EN', 'F.Cu', 0.2, [(16.25, 13.35), (15.0, 13.35), (14.45, 13.9), (14.45, 17.05), (13.3, 18.2), (12.4, 18.2), (12.15, 18.45), (12.15, 20.05)]),
     ('VDIV_EN', 'F.Cu', 0.2, [(12.15, 20.05), (12.25, 20.15), (12.25, 24.39), (12.46, 24.6)]),
     ('VDIV_EN', 'F.Cu', 0.2, [(12.46, 24.6), (12.35, 24.71), (12.35, 26.2625)]),
@@ -239,9 +239,10 @@ TRACKS = [
     ('RF_NSS', 'F.Cu', 0.2, [(16.25, 10.95), (17.7, 10.95)]),
     ('RF_NSS', 'B.Cu', 0.2, [(17.7, 10.95), (18.15, 11.4), (25.9, 11.4), (26.45, 11.95), (26.45, 13.61), (26.45, 14.65), (26.8, 15.0)]),
     ('RF_NSS', 'F.Cu', 0.2, [(26.175, 13.92), (27.305, 13.92), (27.505, 13.72), (28.24, 12.985)]),
-    # DIO0 to the low-power pin on U1's south row: a via with the bench pad in
-    # the pocket, an In2 hop under U1's east pin column (MOSI and SCK wall it
-    # on B.Cu), then F.Cu round the north and west of U1's ground pads
+    # DIO0 to the low-power pin on U1's south row, all on F.Cu: west out of
+    # the pocket, through U1's unconnected east-column pad, then round the
+    # north and west of U1's ground pads. One via in the pocket drops to the
+    # bench pad on B.Cu
     ('RF_DIO', 'F.Cu', 0.2, [(22.1, 9.845), (21.505, 9.845), (21.25, 10.1), (21.05, 10.1)]),
     ('RF_DIO', 'F.Cu', 0.2, [(21.05, 10.1), (20.29, 10.1)]),
     ('RF_DIO', 'F.Cu', 0.2, [(20.29, 10.1), (20.29, 11.36), (19.25, 12.4)]),

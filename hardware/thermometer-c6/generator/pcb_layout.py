@@ -305,12 +305,11 @@ BTN_LABEL_Y = 6.2
 # BOOT and LED_STATUS out of the pocket between U1 and U7. EPD_PWR_EN and
 # BOOT carry on east as the two lanes south of MOSI; LED_STATUS turns south
 # down the east side of the +3V3 spur.
-# In2 carries two hops, both under U1. RF_DIO crosses U1's east pin column
-# from the pocket to a via north of the ground pads, because the pin column
-# closes F.Cu and the MOSI and SCK tees close B.Cu. VDIV_EN crosses the south
-# pin row, where EN, BTN and VSYS close B.Cu. On F.Cu under U1, VDIV_EN takes
-# the one lane between the ground pads and the SCL/SDA vias, and RF_DIO goes
-# round the north and west of the ground pads to pin 6.
+# In2 carries no signal. RF_DIO crosses U1's east pin column on F.Cu through
+# the module's unconnected pad, because the MOSI and SCK tees close B.Cu
+# there. VDIV_EN leaves through its own south-row pin. On F.Cu under U1,
+# VDIV_EN takes the one lane between the ground pads and the SCL/SDA vias,
+# and RF_DIO goes round the north and west of the ground pads to pin 6.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.

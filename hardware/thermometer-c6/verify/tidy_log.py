@@ -29,6 +29,7 @@ forced while the copper that forces it stays put. `check` looks for each via,
 track and part where the entry says it was: all found means the entry STANDS
 and the attempt is not worth repeating; any moved or gone means RETRY, and
 the line names which. A `rule` blocker always stands; it is there to be read.
+An entry followed by a later "kept" entry for the same item reads DONE.
 Exits 0 always.
 """
 import json
@@ -132,8 +133,17 @@ def main():
         print(f"{len(es)} entries")
         return
     state = board_state()
+    done = {}
     for e in es:
         if e["outcome"] == "kept":
+            done[e["item"]] = e.get("result", "?")
+    for k, e in enumerate(es):
+        if e["outcome"] == "kept":
+            continue
+        if any(x["item"] == e["item"] and x["outcome"] == "kept"
+               for x in es[k + 1:]):
+            print(f"DONE   {e['item']:14} ({e['date']}, {e['commit']}) "
+                  f"solved later in {done[e['item']]}")
             continue
         res = [stands(b, state) for b in e["blockers"]]
         gone = [d for ok, d in res if not ok]
