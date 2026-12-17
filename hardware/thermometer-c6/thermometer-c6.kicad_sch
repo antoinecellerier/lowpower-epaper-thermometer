@@ -10135,14 +10135,14 @@
   )
   (wire
     (pts
-      (xy 290.83 46.99)
-      (xy 294.64 46.99)
+      (xy 290.83 36.83)
+      (xy 294.64 36.83)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "a06bb186-2a19-5818-95fa-9247363bfd71")
+    (uuid "b980d33b-5761-5da5-b22a-c55f2313f421")
   )
   (wire
     (pts
@@ -10960,14 +10960,14 @@
   )
   (wire
     (pts
-      (xy 290.83 36.83)
-      (xy 294.64 36.83)
+      (xy 290.83 46.99)
+      (xy 294.64 46.99)
     )
     (stroke
       (width 0)
       (type default)
     )
-    (uuid "d1d38b72-0962-5699-a2a0-fec7da031ee0")
+    (uuid "b753055d-b327-5d0b-a072-5d102f16d82b")
   )
   (wire
     (pts
@@ -12114,14 +12114,14 @@
   )
   (global_label "EPD_PWR_EN"
     (shape input)
-    (at 294.64 46.99 0)
+    (at 294.64 36.83 0)
     (effects
       (font
         (size 1.27 1.27)
       )
       (justify left)
     )
-    (uuid "15bb2e61-2582-5df0-ab1f-f0463eb38a1d")
+    (uuid "214cc534-ceb4-5ca1-a191-fe8349a5ad13")
   )
   (global_label "EPD_RESE"
     (shape input)
@@ -12279,14 +12279,14 @@
   )
   (global_label "RF_DIO"
     (shape input)
-    (at 294.64 36.83 0)
+    (at 294.64 46.99 0)
     (effects
       (font
         (size 1.27 1.27)
       )
       (justify left)
     )
-    (uuid "6eed8ade-2c53-5ade-8cd5-09029c962f8c")
+    (uuid "c219cdaf-86d0-5ee6-b33a-79d132878e47")
   )
   (global_label "RF_DIO"
     (shape input)

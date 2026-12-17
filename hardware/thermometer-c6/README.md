@@ -60,7 +60,7 @@ rev A copper.
 | High-side divider switch | Low-side switch leaves the sense node at VBAT through the top 100k → pin ESD diode clamps into 3V3 above ~3.7V (~5µA at 4.2V) |
 | Load-sharing USB path | Without it, no-battery USB operation is limited to the 100mA charge current — EPD refresh peaks at ~465mA |
 | Reverse-battery P-FET (Q6) | JST vs Adafruit pigtail polarity is a real supply-chain trap; MCP73831 abs-max is −0.3V — one AO3401A makes it survivable |
-| EPD gate soft-start (R24/C28) | GPIO14 slamming Q2 on charge-shares 10µF against the rail faster than the LDO loop — ~100µs ramp kills the brownout risk |
+| EPD gate soft-start (R24/C28) | EPD_PWR_EN slamming Q2 on charge-shares 10µF against the rail faster than the LDO loop — ~100µs ramp kills the brownout risk |
 | VBUS sense (R22/R23 → GPIO4) | Firmware needs to know USB is present: VBAT_ADC reads the charger CV node while charging, and SoC logic must ignore it; zero draw with USB absent |
 | Fixed booster values (L1 10µH, R14 0.47Ω) | The universal config showed no rail sag under LUT 235 on board 2 + T81 ([notes.md 2026-08-11](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)); rev A's jumper-selected alternatives are deleted |
 | 32.768kHz crystal | C6 on internal RC runs hours fast over weeks (memory: project_c6_clock_drift) |
@@ -115,9 +115,9 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
-| 14 | EPD_PWR_EN (P-FET gate) | chosen because it is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975); 10k pull-up → panel off at reset/sleep |
+| 14 | RF_DIO (radio DIO0) with bench pad TP9 | the packet interrupt, driven by the radio; rev A has EPD_PWR_EN here |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | RF_MISO with bench pad TP8 / RF_DIO (radio DIO0) with bench pad TP9 | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; the radio drives DIO0, so a serial adapter cannot use RXD0 with U7 fitted; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
+| 16 / 17 | RF_MISO with bench pad TP8 / EPD_PWR_EN (P-FET gate) | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; RXD0 is an input at reset and is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975), so the 10k gate pull-up keeps the panel off at reset/sleep; no UART0 pad is left for a serial adapter, console and flashing use USB-Serial-JTAG; rev A routes both to J5 and gates the panel from GPIO14 |
 | 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30) |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
@@ -162,12 +162,12 @@ are not grounded.
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.7, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 20.6, 6.8 | `SDI` | east end of the row, 1.1mm south of it |
 | TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO17, RXD0) | bottom | 12.45, 8.6 | `RX` | under U1's north pin row |
+| TP9 | RF_DIO (GPIO14) | bottom | 20.3, 12.65 | `DIO` | between U1 and U7 |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3V3` | beside TP2 |
-| TP11 | RF_RESET | bottom | 23.5, 8.9 | `RFRST` | behind U7's north-west corner |
+| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RFRST` | behind U7's north edge |
 
 Positions are board-relative, origin at the north-west corner of the
-53.5×32mm outline seen from the top. Source: `verify/pads.py` on `0b968a5`.
+53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
 TP10 is an output for an add-on: never feed 3V3 in through it. Pads on one
 side are 2.0mm or more apart centre to centre. The footprint is
 `local:TestPoint_Pad_D1.5mm_Bare`, KiCad's `TestPoint_Pad_D1.5mm` with its
@@ -189,7 +189,7 @@ Firmware does not exist yet. Layout state and open items:
 | 15 SCK | EPD_SCK | GPIO19, shared with the panel; 100k pull-down R30 |
 | 17 MOSI | EPD_MOSI | GPIO18, shared with the panel; 100k pull-down R31 |
 | 16 MISO | RF_MISO | GPIO16, bench pad TP8 |
-| 7 DIO0 | RF_DIO | GPIO17, bench pad TP9; the packet interrupt |
+| 7 DIO0 | RF_DIO | GPIO14, bench pad TP9; the packet interrupt |
 | 6 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
 | 4, 5 XTA, XTB | RF_XTA, RF_XTB | Y2 32MHz with C37 and C38, 15pF each |
 | 1, 13 VBAT | +3V3 | always-on rail; C31, C33 100nF and C32 10µF |

@@ -152,8 +152,8 @@ Open, layout:
   R31.2 reach ground through one 0.2 mm F.Cu neck.
 - `verify/gnd_islands.py` counts 51 single-via ground ties and 18 narrow
   necks on the board.
-- EN is 76 mm long, 61 mm of it on B.Cu along the north and west edges to
-  SW1. C9 filters it at the pin.
+- EN is 73 mm long at `35f1b25`, 56 mm of it on B.Cu along the west and
+  north edges to SW1. C9 filters it at the pin.
 - AE1 is 0.54 mm from SW1.2, a ground pad.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.

@@ -76,7 +76,7 @@ REQUIRED_SILK = ["CHARGE INDOORS", "rev "]
 
 # The bench pads (user decision 2026-11-12): ref -> (net, side, silk label).
 # TP1/TP2 GND anchors, TP3..TP7 the panel bus less RES, TP8 UART0 TXD0,
-# TP9 UART0 RXD0.
+# TP9 the radio's DIO0.
 TEST_POINTS = {
     "TP1": ("GND", "F", "GND"),
     "TP2": ("GND", "B", "GND"),
@@ -86,7 +86,7 @@ TEST_POINTS = {
     "TP6": ("EPD_SCK", "B", "SCK"),
     "TP7": ("EPD_MOSI", "B", "SDI"),
     "TP8": ("RF_MISO", "B", "TX"),
-    "TP9": ("RF_DIO", "B", "RX"),
+    "TP9": ("RF_DIO", "B", "DIO"),
     "TP10": ("+3V3", "B", "3V3"),
     "TP11": ("RF_RESET", "B", "RFRST"),
 }

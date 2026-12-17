@@ -263,7 +263,7 @@ COMPONENTS = [
     dict(ref="TP8", lib_id="Connector:TestPoint", value="RF_MISO", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # GPIO16: radio MISO, and UART0 TXD0 (boot ROM log, console output)
     dict(ref="TP9", lib_id="Connector:TestPoint", value="RF_DIO", footprint=TP,
-         lcsc="", zone="K: Bench pads"),  # GPIO17: radio DIO0 (packet interrupt), and UART0 RXD0
+         lcsc="", zone="K: Bench pads"),  # GPIO14: radio DIO0 (packet interrupt)
     dict(ref="TP10", lib_id="Connector:TestPoint", value="+3V3", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # power for an add-on; never back-feed the LDO
     dict(ref="TP11", lib_id="Connector:TestPoint", value="RF_RESET", footprint=TP,
@@ -274,7 +274,7 @@ COMPONENTS = [
     # on Semtech's +13dBm reference design (SX1231H datasheet rev 1, figure 41
     # and table 32, 868MHz column). Designators there map to ours as noted on
     # each part. NSS on GPIO8, MISO on GPIO16, SCK and MOSI shared with the
-    # panel bus, DIO0 on GPIO17, DIO2 unconnected. The antenna is 86mm of
+    # panel bus, DIO0 on GPIO14, DIO2 unconnected. The antenna is 86mm of
     # wire lap-soldered onto AE1, a top-side land at the board edge that the
     # wire leaves over. PA_BOOST is unused: RFIO carries both
     # directions, so there is no RF switch.
@@ -419,10 +419,10 @@ NETS = {
     # selected, so the boot ROM log on this pin is harmless. TP8 still gives a
     # serial adapter the ROM and console output.
     "RF_MISO": [("U1", 31), ("TP8", 1), ("U7", 16)],
-    # GPIO17 (UART0 RXD0): the radio's DIO0 (packet interrupt). TP9 is the pad
-    # for it, and with TP8 for a serial adapter. DIO2, the data line of
-    # continuous mode, is left unconnected: plan V3 runs packet mode only.
-    "RF_DIO": [("U1", 30), ("TP9", 1), ("U7", 7)],
+    # GPIO14: the radio's DIO0 (packet interrupt), probed on TP9. DIO2, the
+    # data line of continuous mode, is left unconnected: plan V3 runs packet
+    # mode only.
+    "RF_DIO": [("U1", 19), ("TP9", 1), ("U7", 7)],
     # radio RESET: no processor pin is left, so it goes to a bench pad
     "RF_RESET": [("U7", 6), ("TP11", 1)],
     # RF chain, chip to antenna: RFIO, L3, node RF_PA (C39 to ground, L4 up to
@@ -457,8 +457,9 @@ NETS = {
     # USB presence
     "VBUS_SENSE": [("U1", 9), ("R22", 2), ("R23", 1)],
 
-    # EPD power gate
-    "EPD_PWR_EN": [("U1", 19), ("R24", 2)],
+    # EPD power gate, on GPIO17 (UART0 RXD0, an input at reset, so R12 holds
+    # the panel off through boot)
+    "EPD_PWR_EN": [("U1", 30), ("R24", 2)],
     "~EPD_GATE": [("Q2", 1), ("R12", 2), ("C28", 2), ("R24", 1)],
     "EPD_VCC": [("Q2", 3), ("C14", 1), ("C15", 1),
                 ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1)],

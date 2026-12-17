@@ -172,7 +172,7 @@ PLACE = {
     "C32": (28.35, 6.8, 0),
     "R30": (17.5, 6.2, 0),
     "R31": (18.45, 8.51, 90),
-    "R25": (20.75, 11.9, 90),
+    "R25": (29.05, 12.83, 180),
 
     # ---- button ladder, EN and BOOT pull-ups ----
     "R27": (11.1, 6.2, 180),
@@ -180,7 +180,7 @@ PLACE = {
     "R29": (28.05, 4.89, 270),
     "R26": (5.7, 6.5, 180),
     "R6": (9.1, 6.5, 0),
-    "R7": (29.1, 13.6, 0),
+    "R7": (29.05, 14.0, 0),
 
     # ---- U1 south: decoupling, EN, battery sense, charger (master cell) ----
     "C8": (8.9, 22.2, 270),
@@ -225,8 +225,8 @@ PLACE = {
     "C2": (43.205, 25.63, 90),
     "C3": (40.055, 29.23, 180),
     "C4": (40.655, 30.53, 180),
-    "D3": (39.25, 22.5, 180),
-    "R8": (36.75, 22.5, 0),
+    "D3": (39.25, 22.72, 180),
+    "R8": (38.6, 20.95, 270),
 
     # ---- EPD gate ----
     "Q2": (36.45, 17.73, 90),
@@ -273,9 +273,9 @@ PLACE = {
     "TP6": (18.7, 5.7, 0, 'B'),
     "TP7": (20.6, 6.8, 0, 'B'),
     "TP8": (10.25, 8.6, 0, 'B'),
-    "TP9": (12.45, 8.6, 0, 'B'),
+    "TP9": (20.3, 12.65, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
-    "TP11": (23.5, 8.9, 0, 'B'),
+    "TP11": (24.5, 9.05, 0, 'B'),
 }
 
 # The h1-corner plane keep-out ends at SW3's courtyard.
@@ -288,13 +288,19 @@ BTN_LABEL_Y = 6.2
 # (y 7.19, 0.8mm pitch), rise through their bench pads (TP3-TP6, a row under
 # the buttons at y 5.7) and run east in a band at 0.4mm pitch, jogged south to
 # y 3.7-5.7 past AE1's anchor hole. MOSI leaves its east-column pin on F.Cu
-# to two vias that bridge the RXD0 lane, the north one feeding the band's
+# to two vias that bridge the panel-gate lane, the north one feeding the band's
 # south lane through TP7. The band drops diagonally under the booster as on
 # master and ends in a staggered via field under J4's body with short F.Cu
-# stubs onto J4.9-14. The SPI tees to U7 (SCK, MOSI, MISO, NSS) run as a
-# B.Cu bundle under U7's south half into four vias between its SPI pins and
-# D2; MISO comes in under D2 from the module's underside. Keep vias and B.Cu
+# stubs onto J4.9-14. The SPI tees to U7 (SCK, MOSI, MISO) run as a B.Cu
+# bundle under U7's south half into vias between its SPI pins and D2; MISO
+# comes in under D2 from the module's underside. NSS and the +3V3 feed for
+# C33 run between the two rows of U7's exposed-pad vias. Keep vias and B.Cu
 # copper of other nets out of the band and the bundle.
+# Three more B.Cu lanes pass north of U7 at 0.4mm pitch, between the ground
+# via of Y2/C37 and the RF_RESET via: EPD_PWR_EN from U1's north row, then
+# BOOT and LED_STATUS out of the pocket between U1 and U7. EPD_PWR_EN and
+# BOOT carry on east as the two lanes south of MOSI; LED_STATUS turns south
+# down the east side of the +3V3 spur. In2 carries no signal.
 
 # U1's module body spans local x -11.05..5.65, y -6.65..6.65 (F.Fab) at rot 90.
 # The antenna section is the module's west end, up to local x -6.5.
@@ -402,7 +408,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(39.0, 17.075), (39.0, 17.3), (39.8, 18.1)]),
     ('GND', 'F.Cu', 0.3, [(33.5, 19.2), (32.25, 19.2), (32.25, 20.0), (31.35, 20.9), (31.1, 20.9)]),
     ('GND', 'F.Cu', 0.2, [(34.4, 21.94), (33.49, 21.94), (33.0, 21.45)]),
-    ('GND', 'F.Cu', 0.3, [(40.037, 22.5), (40.037, 24.363), (39.5, 24.9)]),
+    ('GND', 'F.Cu', 0.3, [(40.037, 22.72), (40.037, 24.363), (39.5, 24.9)]),
     ('GND', 'F.Cu', 0.3, [(39.5, 24.9), (37.505, 24.9), (37.44, 24.965)]),
     ('GND', 'F.Cu', 0.3, [(39.28, 29.23), (38.1, 29.23), (37.44, 29.89)]),
     ('GND', 'F.Cu', 0.2, [(27.0, 11.145), (24.875, 11.145), (24.55, 11.47)]),
@@ -703,7 +709,7 @@ SILK = [
       for tp, name, dx, dy in (("TP2", "GND", 0, 1.65), ("TP3", "BSY", 0, -1.65),
                                ("TP4", "DC", 0, -1.65), ("TP5", "CS", 0, -1.65),
                                ("TP6", "SCK", 0, -1.65), ("TP7", "SDI", 0, 1.65),
-                               ("TP8", "TX", 0, 1.65), ("TP9", "RX", 0, 1.65),
+                               ("TP8", "TX", 0, 1.65), ("TP9", "DIO", 0, 1.65),
                                ("TP10", "3V3", 0, 1.65), ("TP11", "RFRST", 0.6, 1.65))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.

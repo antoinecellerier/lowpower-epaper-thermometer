@@ -166,10 +166,10 @@ def main():
           N("R30", 1) == N("U7", 15) and N("R31", 1) == N("U7", 17)
           and N("R30", 2) == "GND" and N("R31", 2) == "GND"
           and V("R30") == "100k" and V("R31") == "100k")
-    check("GPIO17 (pin 30) reaches bench pad TP9 and the radio's DIO0 "
+    check("GPIO14 (pin 19) reaches bench pad TP9 and the radio's DIO0 "
           "(pin 7) and nothing else",
-          nets.get(N("U1", 30), set()) ==
-          {("U1", "30"), ("TP9", "1"), ("U7", "7")})
+          nets.get(N("U1", 19), set()) ==
+          {("U1", "19"), ("TP9", "1"), ("U7", "7")})
     check("Radio RESET (pin 6) goes to bench pad TP11 and nothing else; "
           "DIO1..DIO5, RXTX and PA_BOOST are unconnected",
           nets.get(N("U7", 6), set()) == {("U7", "6"), ("TP11", "1")}
@@ -248,12 +248,12 @@ def main():
           and N("Q5", 2) == "GND")
 
     # --- EPD gate + booster ----------------------------------------------
-    check("EPD gate P-FET: source 3V3, drain EPD_VCC; GPIO14 drives through "
-          "the R24/C28 soft-start (~100us ramp)",
+    check("EPD gate P-FET: source 3V3, drain EPD_VCC; GPIO17 (pin 30) drives "
+          "through the R24/C28 soft-start (~100us ramp)",
           N("Q2", 2) == "+3V3" and N("Q2", 3) == N("L1", 1)
           and N("Q2", 1) == N("R24", 1) == N("C28", 2)
-          and N("R24", 2) == N("U1", 19) and N("C28", 1) == "+3V3"
-          and N("Q2", 1) != N("U1", 19))
+          and N("R24", 2) == N("U1", 30) and N("C28", 1) == "+3V3"
+          and N("Q2", 1) != N("U1", 30))
     check("Gate pull-up 10k to 3V3 -> panel OFF at reset/deep-sleep",
           N("R12", 2) == N("Q2", 1) and N("R12", 1) == "+3V3")
     check("Panel RST pull-up goes to EPD_VCC, NOT 3V3",
