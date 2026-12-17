@@ -606,6 +606,12 @@ SILK_TO_FAB = {"U1": "poly"}
 # bbox is not the body centre for castellated/asymmetric parts.
 # value = (step_filename, offset_mm(x,y,z), rotate_deg(x,y,z), scale(x,y,z))
 MODELS_3D = {
+    # U7 SX1231H: the stock footprint names a STEP the 3D library does not
+    # ship. Its sibling has the same 5x5mm body, 0.65mm pitch and 24 leads;
+    # only the exposed pad underneath is 3.2mm instead of 3.25mm.
+    "Package_DFN_QFN:QFN-24-1EP_5x5mm_P0.65mm_EP3.25x3.25mm":
+        ("${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/"
+         "QFN-24-1EP_5x5mm_P0.65mm_EP3.2x3.2mm.step", (0, 0, 0), (0, 0, 0), (1, 1, 1)),
     "local:ESP32-C6-MINI-1":
         ("ESP32-C6-MINI-1.step", (0, 2.70, 0), (0, 0, 0), (1, 1, 1)),
     "local:Bosch_LGA-10_2x2mm":

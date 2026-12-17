@@ -219,14 +219,16 @@ def _vec3(t):
 
 def attach_3d_model(fp, fpid):
     """Override the footprint's 3D model per pcb_layout.MODELS_3D (footprints
-    whose library .kicad_mod has no resolvable model). No-op for the rest."""
+    whose library .kicad_mod has no resolvable model). A filename starting
+    with a ${VAR} is a stock-library path; any other lives in local.3dmodels/.
+    No-op for the rest."""
     spec = getattr(pl, "MODELS_3D", {}).get(fpid)
     if spec is None:
         return
     fn, off, rot, scl = spec
     fp.Models().clear()
     m = pcbnew.FP_3DMODEL()
-    m.m_Filename = MODEL_3D_BASE + fn
+    m.m_Filename = fn if fn.startswith("${") else MODEL_3D_BASE + fn
     m.m_Offset = _vec3(off)
     m.m_Rotation = _vec3(rot)
     m.m_Scale = _vec3(scl)

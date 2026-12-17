@@ -169,7 +169,7 @@ Open, ordering:
   `generator/fab_cpl.py`. No JLC preview was walked for the new placement.
 - The bare-PCB quotes and the order estimate below are for 45×32mm.
 - `ORDERING.md` and the first-article plan do not cover the radio.
-- U7, Y2 and AE1 have no 3D model, and `out/hand/` predates this layout.
+- `out/hand/` predates this layout.
 
 ## Candidates
 
