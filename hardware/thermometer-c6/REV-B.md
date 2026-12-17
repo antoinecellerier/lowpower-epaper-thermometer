@@ -93,23 +93,23 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `5c35fa8` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `33230cc` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B 5c35fa8 2026-12-17`) all pass.
+`rev B 33230cc 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `5c35fa8` | Source |
+| Figure | `18dcdd3`, no radio | `33230cc` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
 | Vias | 115 | 148 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 901 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 774 mm / 901 mm | `verify/copper_stats.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
-| U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
+| U5 rise on USB, model estimate | 6.66 K | 5.19 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
@@ -141,12 +141,13 @@ battery label sits beside J1's pins, clear of the connector body. D3 is
 labelled `STATUS`.
 
 R10 sits on the sensor island, between the slot and U5's SDA and +3V3 pads.
-U5 moved 0.3 mm east and 0.2 mm south to make the strip wide enough. F.Cu then
-carries one track over the bridge, SDA at 1.55 mm from the north edge. B.Cu
-carries +3V3 at 0.65 mm and SCL at 1.05 mm. The ground via at (49.2, 1.7) holds
-the B.Cu lanes there: `verify/check_pcb.py` keeps the In1.Cu strip, and so the
-via, inside the bridge. The 2-layer variant adds its ground track at 1.5 mm, so
-three B.Cu tracks fill the bridge's 1.4 mm of usable width.
+U5 moved 0.3 mm east and 0.2 mm south to make the strip wide enough. +3V3
+changes to F.Cu at a via west of the bridge, at (46.26, 0.84). F.Cu carries
++3V3 at 1.0 mm and SDA at 1.55 mm from the north edge, and B.Cu carries SCL at
+1.05 mm. That via's copper is 0.54 mm from the north edge, the nearest copper
+to it in this corner. The 2-layer variant's ground track holds it there: SCL
+has to pass between the via and that track, and the track between SCL and the
+slot.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.

@@ -108,8 +108,8 @@ def outline_vertices():
 # west of it. No layer pours there except In1.Cu inside BRIDGE_GND: the north
 # bridge carries GND as an In1.Cu strip, which ends at the stitch via just
 # east of the bridge (thermal model: verify/thermal.py). The strip is the
-# return path for the bridge's three tracks: +3V3 and SCL on B.Cu at y0.65
-# and y1.05, SDA on F.Cu at y1.55.
+# return path for the bridge's three tracks: +3V3 and SDA on F.Cu at y1.0
+# and y1.55, SCL on B.Cu at y1.05.
 SLOT = dict(leg_x=BOARD["size"][0] - 5.9, leg_y=6.5, width=1.0, bend_r=1.0,
             bridge=2.0)
 SLOT_N_END = SLOT["bridge"] + SLOT["width"] / 2           # centre y, north end
@@ -775,7 +775,7 @@ TRACKS_2L = [
     # U1: west GND column out to the main pour
     ('GND', 'F.Cu', 0.2, [(7.35, 20.05), (7.35, 20.5), (6.0, 21.85)]),
     # sensor island: across the bridge on B.Cu
-    ('GND', 'B.Cu', 0.3, [(49.2, 1.7), (49.0, 1.5), (46.85, 1.5), (46.6, 1.75), (46.6, 2.2)]),
+    ('GND', 'B.Cu', 0.3, [(49.2, 1.7), (49.0, 1.5), (47.1, 1.5), (46.6, 2.0), (46.6, 2.3)]),
     # R2 to the J3 shield stub
     ('GND', 'F.Cu', 0.2, [(33.0, 21.45), (32.45, 20.9), (31.1, 20.9)]),
     # C39 / C41 / C5 / D5 pour east of the RF chain, south to the main pour
