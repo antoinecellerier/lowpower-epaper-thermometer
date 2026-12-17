@@ -93,20 +93,20 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `7bbec00` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `3d8511b` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B 7bbec00 2026-12-17`) all pass.
+`rev B 3d8511b 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `7bbec00` | Source |
+| Figure | `18dcdd3`, no radio | `3d8511b` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
 | Vias | 115 | 148 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 901 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 779 mm / 901 mm | `verify/copper_stats.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
 | U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
@@ -155,7 +155,9 @@ Open, radio:
   different stack-up and with a wire antenna.
 - In1 is solid under AE1. The shunt capacitance it adds at the antenna node
   is unmeasured.
-- The antenna node has no ESD part and no DC path to ground.
+- The antenna node has no ESD part and no DC path to ground. The wire is
+  insulated, so none is added (decided 2026-12-17). U7's pins are rated
+  class 2 human body model (datasheet rev 1, section 2.1).
 - U7 has no power switch and no reset line to U1. Its sleep current on this
   board is unmeasured.
 - U7 powers up in standby, 1.25 mA typical, with a 1 MHz clock on DIO5

@@ -203,9 +203,10 @@ The radio has no power switch and no reset line to the processor. Firmware
 puts it to sleep over SPI. The chip's power-on reset covers a cold start.
 
 AE1 is a 1.5×3mm bare land on the top side at the north edge, between MODE
-and RST. Solder 86mm of wire flat on it so that it leaves over the edge. A
-plated 0.9mm hole at the land's inner end can anchor the wire. Back silk
-marks it `868 MHz ANTENNA` and `WIRE 86 mm`.
+and RST. Solder 86mm of insulated wire flat on it so that it leaves over the
+edge. The antenna node has no ESD protection, so the insulation is the
+protection. A plated 0.9mm hole at the land's inner end can anchor the
+wire. Back silk marks it `868 MHz ANTENNA` and `WIRE 86 mm`.
 
 | Claim | Proof |
 |---|---|
