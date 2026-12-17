@@ -17,7 +17,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
 | Outline | 53.5×32mm rectangle since 2026-12-17, R2.2 corners, holes NW and SE; 45×32mm before | the width holds five buttons and the antenna land in one row on the north edge; see [discrete radio](#discrete-radio-and-new-outline-2026-12-17) |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
-| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
+| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17; panel rail and panel RES 2026-12-17, radio chip select 2026-12-18, fourteen in all | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
 | Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module` |
@@ -93,23 +93,21 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `33230cc` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
-`make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
-`verify/via_rules.py`, `verify/track_rules.py`,
-`verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B 33230cc 2026-12-17`) all pass.
+Conditions: `2395a4a` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
+(the 4-layer board and the 2-layer variant) and `make fab` (stamp
+`rev B 2395a4a 2026-12-18`) pass.
 
-| Figure | `18dcdd3`, no radio | `33230cc` | Source |
+| Figure | `18dcdd3`, no radio | `2395a4a` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 148 | `verify/via_rules.py` |
+| Vias | 115 | 147 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 774 mm / 901 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 759 mm / 885 mm | `verify/copper_stats.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
-| U5 rise on USB, model estimate | 6.66 K | 5.19 K | `verify/thermal.py --h 8.14` |
+| U5 rise on USB, model estimate | 6.66 K | 5.20 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
@@ -130,7 +128,7 @@ symbol is a local copy with those pins made passive.
 Those two tracks and the SDA and SCL lanes under the module enclose U1's
 centre ground pad on F.Cu and B.Cu. The pad has a sixth in-pad via at
 (11.35, 16.5), south of a jog in the SDA lane, so the 2-layer variant's pour
-reaches it. Eight variant-only ties in `pcb_layout.TRACKS_2L` join the other
+reaches it. Nine variant-only ties in `pcb_layout.TRACKS_2L` join the other
 ground islands.
 
 For bench handling, the four lanes along the north edge run 1.0 mm or more
