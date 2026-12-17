@@ -375,6 +375,8 @@ def build_bitmaps(pads, segs, vias, net_exp, width, alias):
             extra = hw if kind == "trk" else VIA_R
             for variant in ("strict", "relax"):
                 for layer in k["layers"]:
+                    if (kind, variant, layer) not in maps:
+                        continue    # inner-layer keep-out: no signal there
                     maps[(kind, variant, layer)].stamp_rect(
                         x1 - extra, y1 - extra, x2 + extra, y2 + extra)
     bw, bh = pl.BOARD["size"]
