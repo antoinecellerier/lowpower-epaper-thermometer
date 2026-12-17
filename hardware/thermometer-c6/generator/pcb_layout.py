@@ -288,9 +288,9 @@ BTN_LABEL_Y = 6.2
 # RST, DC, CS and SCK drop through a via row 0.94mm north of U1's north pins
 # (y 7.19, 0.8mm pitch), rise through their bench pads (TP3-TP6, a row under
 # the buttons at y 5.7) and run east in a band at 0.4mm pitch, jogged south to
-# y 3.7-5.7 past AE1's anchor hole. MOSI leaves its east-column pin on F.Cu
-# to two vias that bridge the panel-gate lane, the north one feeding the band's
-# south lane through TP7. The band drops diagonally under the booster as on
+# y 4.5-6.5 past AE1's anchor hole, below SDA and SCL. MOSI leaves its
+# east-column pin on F.Cu to two vias that bridge the panel-gate lane, the
+# north one feeding the band's south lane through TP7. The band drops diagonally under the booster as on
 # master and ends in a staggered via field under J4's body with short F.Cu
 # stubs onto J4.9-14. The SPI tees to U7 (SCK, MOSI, MISO) run as a B.Cu
 # bundle under U7's south half into vias between its SPI pins and D2; MISO
@@ -409,7 +409,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(29.125, 6.8), (29.125, 7.675), (29.45, 8.0)]),
     ('GND', 'F.Cu', 0.2, [(28.43, 8.0), (29.45, 8.0)]),
     ('GND', 'F.Cu', 0.2, [(28.15, 9.02), (28.32, 8.85), (29.3, 8.85)]),
-    ('GND', 'F.Cu', 0.2, [(26.05, 6.0), (26.07, 6.02), (26.4, 6.02)]),
+    ('GND', 'F.Cu', 0.2, [(25.75, 6.02), (26.4, 6.02)]),
     ('GND', 'F.Cu', 0.3, [(33.45, 7.6), (33.45, 8.75)]),
     ('GND', 'F.Cu', 0.2, [(31.7, 9.675), (31.7, 10.65)]),
     ('GND', 'F.Cu', 0.3, [(39.0, 17.075), (39.0, 17.3), (39.8, 18.1)]),
@@ -506,7 +506,7 @@ STITCH = [
     (29.45, 8.0, 0.6, 0.3),
     (29.3, 8.85, 0.6, 0.3),
     (24.875, 6.0, 0.6, 0.3),
-    (26.05, 6.0, 0.6, 0.3),
+    (25.75, 6.02, 0.6, 0.3),
     (33.45, 8.75, 0.6, 0.3),
     (31.7, 10.65, 0.6, 0.3),
     (39.8, 18.1, 0.6, 0.3),
