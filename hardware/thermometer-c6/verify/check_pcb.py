@@ -88,7 +88,7 @@ TEST_POINTS = {
     "TP5": ("EPD_CS", "B", "CS"),
     "TP6": ("EPD_SCK", "B", "SCK"),
     "TP7": ("EPD_MOSI", "B", "MOSI"),
-    "TP8": ("RF_MISO", "B", "UART TX"),
+    "TP8": ("RF_MISO", "B", "TX / MISO"),
     "TP9": ("RF_DIO", "B", "RF IRQ"),
     "TP10": ("+3V3", "B", "3.3V OUT"),
     "TP11": ("RF_RESET", "B", "RF RESET"),

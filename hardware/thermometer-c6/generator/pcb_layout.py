@@ -695,7 +695,7 @@ SILK = [
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
     ("BOOT", PLACE["SW2"][0], BTN_LABEL_Y, 0.8, 0),
     ("CHG", 25.1, 29.0, 0.8, 0),  # directly S of D1 (charge LED), in the J1/J3 gap
-    ("STATUS", 41.6, 22.72, 0.8, 90),  # E of D3 (status LED), on its axis
+    ("STATUS", 41.6, 23.27, 0.8, 90),  # E of D3 (status LED), clear of the EPD_PREVGH via north of it
     # battery connector J1: polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
@@ -708,7 +708,7 @@ SILK = [
     ("-", 20.0, 21.65, 0.9, 0),
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
     # "24" marks the south end
-    ("24", round(PLACE["J4"][0] - 4.025, 3), 23.45, 0.8, 0),
+    ("24", round(PLACE["J4"][0] - 3.775, 3), 23.5, 0.8, 0),
     ("GND", round(PLACE["TP1"][0] + 0.3, 3), round(PLACE["TP1"][1] + 1.95, 3), 0.8, 0),  # TP1, south of it
 
     # === BACK (B.SilkS, mirrored) ===
@@ -725,15 +725,16 @@ SILK = [
     # land's anchor hole and clear of the bench-pad row's names. It is read
     # once, when the wire goes on; 86 mm is the quarter-wave length.
     ("868 MHz ANTENNA\nWIRE 86 mm", 31.3, 4.1, 0.8, 0, "B.SilkS", "C", "T"),
-    # bench pads: each name sits just south of its pad, the panel-bus row
-    # under the buttons just north of it
+    # bench pads: each name sits just south of its pad; the panel-bus row
+    # under the buttons, TP11 (U7's ground vias lie south of it) and TP13
+    # carry theirs just north
     *[(name, round(PLACE[tp][0] + dx, 3), round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
       for tp, name, dx, dy in (("TP2", "GND", 0, 1.65), ("TP3", "BUSY", 0, -1.65),
                                ("TP4", "DC", 0, -1.65), ("TP5", "CS", 0, -1.65),
                                ("TP6", "SCK", 0, -1.65), ("TP7", "MOSI", 0.7, -1.65),
-                               ("TP8", "UART TX", 0, 1.65), ("TP9", "RF IRQ", 0, 1.65),
+                               ("TP8", "TX / MISO", 0, 1.85), ("TP9", "RF IRQ", 0, 1.65),
                                ("TP10", "3.3V OUT", -0.9, 1.65),
-                               ("TP11", "RF RESET", 0.6, 1.65),
+                               ("TP11", "RF RESET", 0, -1.5),
                                ("TP12", "PANEL 3.3V", 0, 1.55),
                                ("TP13", "PANEL RST", 0, -1.5))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep

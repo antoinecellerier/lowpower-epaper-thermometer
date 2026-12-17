@@ -160,7 +160,7 @@ are the board's only test points (`verify/check_pcb.py` check 15,
 | TP5 | EPD_CS (GPIO20) | bottom | 16.25, 5.7 | `CS` | row under the buttons |
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.75, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 21.25, 5.7 | `MOSI` | row under the buttons, east end |
-| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `UART TX` | under U1's north pin row |
+| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX / MISO` | under U1's north pin row |
 | TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `RF IRQ` | between U1 and U7 |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
