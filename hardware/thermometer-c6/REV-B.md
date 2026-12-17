@@ -94,23 +94,23 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `f2008e1` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+Conditions: `5019150` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
 `make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
 `verify/via_rules.py`, `verify/track_rules.py`,
 `verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
-`rev B f2008e1 2026-12-17`) all pass.
+`rev B 5019150 2026-12-17`) all pass.
 
-| Figure | `18dcdd3`, no radio | `f2008e1` | Source |
+| Figure | `18dcdd3`, no radio | `5019150` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
 | Vias | 115 | 143 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 780 mm / 906 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 775 mm / 901 mm | `verify/copper_stats.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
-| U5 rise on USB, model estimate | 6.66 K | 5.24 K | `verify/thermal.py --h 8.14` |
+| U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
@@ -131,8 +131,14 @@ symbol is a local copy with those pins made passive.
 Those two tracks and the SDA and SCL lanes under the module enclose U1's
 centre ground pad on F.Cu and B.Cu. The pad has a sixth in-pad via at
 (11.35, 16.5), south of a jog in the SDA lane, so the 2-layer variant's pour
-reaches it. Nine variant-only ties in `pcb_layout.TRACKS_2L` join the other
+reaches it. Eight variant-only ties in `pcb_layout.TRACKS_2L` join the other
 ground islands.
+
+For bench handling, the four lanes along the north edge run 1.0 mm or more
+inside the outline, and track corners are 45 degree chamfers. Bench pads on
+the back are 1.0 mm or more apart edge to edge, and the GND and 3V3 pads
+2.2 mm. The back silk names each pad and both antennas in full; the
+battery label sits beside J1's pins, clear of the connector body.
 
 Land patterns and orientations are proven from the datasheets in
 `archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
@@ -191,6 +197,11 @@ Open, layout:
 - Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm
   pitch. RF_DIO runs 0.2 mm from U1's west ground-via annuli.
 - D3 carries no silk label.
+- 28 mm of signal and power track still has less than 1.0 mm of board
+  outside it, down from 94 mm at `634d825`. The sensor bridge, the lanes
+  north of AE1's pad and Q4's gate account for it.
+- 23 right-angle corners remain of 80: 15 pad-entry stubs under 0.25 mm,
+  4 on a pad or via centre and 4 at junctions.
 
 Open, ordering:
 - Stock at JLC on 2026-12-16: SX1231HIMLTRT C3606792 8 pieces, SX1231IMLTRT
