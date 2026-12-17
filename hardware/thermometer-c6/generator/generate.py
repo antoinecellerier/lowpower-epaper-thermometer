@@ -716,6 +716,22 @@ def build_schematic(circuit, layout, origins):
             if bbox_overlap(lb, seg_bbox(a_, b_, 0.05), -0.6):
                 warns.append(f"label {lnet} box {tuple(round(v, 1) for v in lb)} "
                              f"lies on {net_} wire {a_}-{b_}")
+    # parts of one net that share a zone are joined by wire: at most one part
+    # per net per zone may take its net from a fallback label. A second one
+    # means two parts of a zone meet only through their labels, and the zone
+    # reads as a parts list. (Several pins of one part may share a label: the
+    # module pads a track crosses.)
+    fb_parts = {}
+    for name, pins in nets.items():
+        if name in power_syms:
+            continue
+        for ref, pin in pins:
+            if (ref, str(pin)) not in routed_pins:
+                fb_parts.setdefault((name, layout.PLACE[ref][0]), set()).add(ref)
+    for (net, zone), refs in sorted(fb_parts.items()):
+        if len(refs) > 1:
+            warns.append(f"net {net}: {', '.join(sorted(refs))} share zone "
+                         f"{zone!r} but meet only by label: wire them together")
     warns.extend(field_fail)
 
     # ---- drawn-item overlap check ------------------------------------------

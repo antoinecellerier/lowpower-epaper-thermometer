@@ -8,6 +8,12 @@ first). Pins not covered by any route fall back to a stub + global label
 (or power symbol) — that is deliberate for cross-zone signals (MCU GPIOs,
 FPC control pins) and for GND/3V3/VBUS rail pins.
 
+Inside a zone, parts are joined by wire. generate.py fails when two parts of
+one net share a zone and both take the net from a fallback label. A net that
+never leaves its zone is named "~..." in circuit.py (anonymous, no label,
+must be fully routed), unless a doc or a proof cites its name: then it keeps
+the name and carries one authored label at a wire end.
+
 Component orientation cheat sheet (sheet space, y down):
   R/C/L rot0: pin1 top, pin2 bottom;  rot90: pin1 left;  rot270: pin1 right
   LED/diode rot0: K left, A right;  rot90: A top, K bottom (flow downward)
@@ -123,8 +129,8 @@ PLACE = {
     "C23": (H, 34.29, 78.74, 0),
     "C24": (H, 52.07, 78.74, 0),
     "C25": (H, 69.85, 78.74, 0),
-    "R17": (H, 13.97, 25.4, 0),
-    "R32": (H, 26.67, 25.4, 0),
+    "R17": (H, 34.29, 34.29, 0),
+    "R32": (H, 13.97, 36.83, 0),
     # ---- I ----
     "Q4": (I, 25.4, 15.24, 180),
     "R18": (I, 36.83, 8.89, 0),
@@ -151,32 +157,34 @@ PLACE = {
     "TP10": (K, 10.16, 101.6, 270),
     "TP11": (K, 10.16, 111.76, 270),
     # ---- L ----
-    # every radio pin takes its net from a label or power symbol; the
-    # pull-downs, decoupling, jumper and antenna stand beside the module
-    "C31": (L, 10.16, 20.32, 0),
-    "C33": (L, 22.86, 20.32, 0),
-    "C34": (L, 35.56, 20.32, 0),
-    "C35": (L, 48.26, 20.32, 0),
-    "C36": (L, 60.96, 20.32, 0),
-    "C32": (L, 73.66, 20.32, 0),
-    "C37": (L, 10.16, 60.96, 0),
-    "C38": (L, 22.86, 60.96, 0),
-    "R30": (L, 35.56, 60.96, 0),
-    "R31": (L, 48.26, 60.96, 0),
-    "L3": (L, 175.26, 20.32, 0),
-    "L4": (L, 187.96, 20.32, 0),
-    "C39": (L, 200.66, 20.32, 0),
-    "C40": (L, 213.36, 20.32, 0),
-    "L5": (L, 226.06, 20.32, 0),
-    "C41": (L, 238.76, 20.32, 0),
-    "L6": (L, 175.26, 60.96, 0),
-    "C42": (L, 187.96, 60.96, 0),
-    "Y2": (L, 73.66, 60.96, 0),
-    "AE1": (L, 246.38, 58.42, 0),
+    # the chip in the middle: supply decoupling above it, SPI pull-downs to
+    # the left, regulator caps and crystal below right, RF chain along the
+    # RFIO row to the antenna
     "U7": (L, 132.08, 71.12, 0),
+    "C33": (L, 119.38, 36.83, 0),
+    "C31": (L, 106.68, 36.83, 0),
+    "C32": (L, 93.98, 36.83, 0),
+    "R31": (L, 93.98, 64.77, 0),
+    "R30": (L, 73.66, 59.69, 0),
+    "C35": (L, 157.48, 85.09, 0),
+    "C34": (L, 177.8, 82.55, 0),
+    "C36": (L, 165.1, 110.49, 0),
+    "C38": (L, 198.12, 90.17, 0),
+    "Y2": (L, 210.82, 86.36, 0),
+    "C37": (L, 223.52, 90.17, 0),
+    "L3": (L, 236.22, 60.96, 90),
+    "L4": (L, 243.84, 64.77, 0),
+    "C39": (L, 254.0, 64.77, 0),
+    "C40": (L, 264.16, 60.96, 90),
+    "L5": (L, 274.32, 60.96, 90),
+    "C41": (L, 281.94, 64.77, 0),
+    "L6": (L, 292.1, 60.96, 90),
+    "C42": (L, 299.72, 64.77, 0),
+    "AE1": (L, 307.34, 55.88, 0),
     # ---- M ----
-    # pull-up on the left, then one switch over its ladder resistor per button
-    "R26": (M, 10.16, 20.32, 0),
+    # pull-up on the left of the BTN bus, then one ladder resistor over its
+    # switch per button
+    "R26": (M, 10.16, 12.7, 0),
     "SW3": (M, 35.56, 40.64, 270),
     "R27": (M, 35.56, 24.13, 0),
     "SW4": (M, 60.96, 40.64, 270),
@@ -304,6 +312,12 @@ WIRES = [
     (H, ["C22.2"]),
     (H, ["C23.2"]),
     (H, ["C24.2"]),
+    # pull-ups stand on their signal row, tops on one EPD_VCC rail; the reset
+    # row steps down a lane to pass under the GND symbol
+    (H, ["J4.10", (50.8, 35.56), (50.8, 38.1), "R17.2", (31.75, 38.1)]),
+    (H, ["J4.12", "R32.2", (11.43, 40.64)]),
+    (H, [(11.43, 27.94), (34.29, 27.94), "R17.1"]),
+    (H, ["R32.1", (13.97, 27.94)]),
 
     # ---- I: high-side switched divider ----
     (I, ["Q4.2", (22.86, 7.62), (15.24, 7.62)]),
@@ -316,11 +330,39 @@ WIRES = [
     (I, ["Q5.1", "R19.1"]),
     (I, ["C29.1", (30.48, 34.29)]),
 
-    # ---- L: the chip's two supply pins share one +3V3 symbol ----
-    (L, ["U7.1", (129.54, 48.26), (132.08, 48.26), (132.08, 44.45)]),
+    # ---- L: supply rail with its decoupling ----
+    (L, ["U7.1", (129.54, 48.26), (132.08, 48.26), (132.08, 30.48)]),
     (L, ["U7.13", (134.62, 48.26), (132.08, 48.26)]),
+    (L, ["C33.1", (132.08, 33.02)]),
+    (L, ["C33.1", "C31.1", "C32.1"]),
+    # SPI pull-downs: the lower row's resistor sits nearer the chip
+    (L, ["U7.17", "R31.1", (91.44, 60.96)]),
+    (L, ["U7.15", "R30.1", (71.12, 55.88)]),
+    # regulator caps, the lower pin's cap nearer the chip, each row ending
+    # in its label beyond the cap; VR_PA drops to a bus under everything and
+    # comes back up through the choke
+    (L, ["U7.3", "C35.1", (170.18, 81.28), (170.18, 83.82)]),
+    (L, ["U7.2", "C34.1", (190.5, 78.74), (190.5, 81.28)]),
+    (L, ["U7.24", (152.4, 83.82), (152.4, 106.68), "C36.1", (246.38, 106.68)]),
+    (L, ["L4.2", (243.84, 106.68)]),
+    # crystal between the two drops, a load cap under each
+    (L, ["U7.5", (200.66, 73.66)]),
+    (L, ["C38.1", (198.12, 73.66)]),
+    (L, ["C38.1", "Y2.1"]),
+    (L, ["U7.4", (226.06, 71.12)]),
+    (L, ["C37.1", (223.52, 71.12)]),
+    (L, ["C37.1", "Y2.3"]),
+    # RF chain along the RFIO row: series parts in line, shunts hanging
+    (L, ["U7.21", (160.02, 60.96), (160.02, 55.88)]),
+    (L, ["L3.1", (160.02, 60.96)]),
+    (L, ["L3.2", "L4.1", "C39.1", "C40.1"]),
+    (L, ["C40.2", "L5.1"]),
+    (L, ["L5.2", "C41.1", "L6.1"]),
+    (L, ["L6.2", "C42.1", "AE1.1", (309.88, 60.96)]),
 
     # ---- M: ladder resistor straight down into its switch ----
+    (M, ["R26.2", (10.16, 20.32)]),
+    (M, [(5.08, 20.32), "R27.1", "R28.1", "R29.1"]),
     (M, ["R27.2", "SW3.1"]),
     (M, ["R28.2", "SW4.1"]),
     (M, ["R29.2", "SW5.1"]),
@@ -339,7 +381,7 @@ POWER = [
     (H, "GND", 45.72, 30.48),
     (H, "GND", -1.27, 82.55),
     (F, "+3V3", 43.18, 11.43),
-    (L, "+3V3", 132.08, 44.45),
+    (L, "+3V3", 132.08, 30.48),
 ]
 
 # Authored global labels: (zone, net, x, y, angle). Anchor must lie on a
@@ -374,9 +416,22 @@ LABELS = [
     (G, "EPD_PREVGH", 91.44, 15.24, 0),
     (G, "EPD_PREVGL", 91.44, 26.67, 0),
     (H, "EPD_VCC", 64.77, 48.26, 180),
+    (H, "EPD_VCC", 11.43, 27.94, 180),
+    (H, "EPD_RST", 31.75, 38.1, 180),
+    (H, "EPD_CS", 11.43, 40.64, 180),
     (I, "VBAT", 15.24, 7.62, 180),
     (I, "VBAT_ADC", 33.02, 34.29, 0),
     (I, "VDIV_EN", 46.99, 44.45, 0),
+    (L, "EPD_MOSI", 91.44, 60.96, 180),
+    (L, "EPD_SCK", 71.12, 55.88, 180),
+    (L, "RF_VRDIG", 170.18, 83.82, 270),
+    (L, "RF_VRANA", 190.5, 81.28, 270),
+    (L, "RF_VRPA", 246.38, 106.68, 0),
+    (L, "RF_XTB", 200.66, 73.66, 0),
+    (L, "RF_XTA", 226.06, 71.12, 0),
+    (L, "RF_IO", 160.02, 55.88, 90),
+    (L, "RF_ANT", 309.88, 60.96, 0),
+    (M, "BTN", 5.08, 20.32, 180),
 ]
 
 # PWR_FLAG anchors: bare wire corners so the ERC driver flags stop stacking

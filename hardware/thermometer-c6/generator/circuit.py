@@ -434,13 +434,15 @@ NETS = {
     "RF_DIO": [("U1", 6), ("U1", 21), ("TP9", 1), ("U7", 7)],
     # radio RESET: no processor pin is left, so it goes to a bench pad
     "RF_RESET": [("U7", 6), ("TP11", 1)],
-    # RF chain, chip to antenna: RFIO, L3, node RF_PA (C39 to ground, L4 up to
-    # VR_PA), C40, L5, node RF_FLT (C41 to ground), L6, RF_ANT (C42 to ground)
+    # RF chain, chip to antenna: RFIO, L3, node ~RF_PA (C39 to ground, L4 up
+    # to VR_PA), C40, L5, node ~RF_FLT (C41 to ground), L6, RF_ANT (C42 to
+    # ground). The three nodes between RF_IO and RF_ANT are anonymous: nothing
+    # outside the radio zone names them.
     "RF_IO": [("U7", 21), ("L3", 1)],
-    "RF_PA": [("L3", 2), ("L4", 1), ("C39", 1), ("C40", 1)],
+    "~RF_PA": [("L3", 2), ("L4", 1), ("C39", 1), ("C40", 1)],
     "RF_VRPA": [("U7", 24), ("L4", 2), ("C36", 1)],
-    "RF_MATCH": [("C40", 2), ("L5", 1)],
-    "RF_FLT": [("L5", 2), ("C41", 1), ("L6", 1)],
+    "~RF_MATCH": [("C40", 2), ("L5", 1)],
+    "~RF_FLT": [("L5", 2), ("C41", 1), ("L6", 1)],
     "RF_ANT": [("L6", 2), ("C42", 1), ("AE1", 1)],
     "RF_VRANA": [("U7", 2), ("C34", 1)],
     "RF_VRDIG": [("U7", 3), ("C35", 1)],
