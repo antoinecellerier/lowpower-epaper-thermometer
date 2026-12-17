@@ -40,7 +40,7 @@ guarantee regardless of how pcb.py generated it:
     nothing foreign on or under the 32k crystal.
 14. Track rules (verify/track_rules.py): a track end in a pad sits on the pad
     centre, no micron slivers, no width change at a joint outside a pad.
-15. Bench pads: the board carries exactly the eleven test points of
+15. Bench pads: the board carries exactly the thirteen test points of
     TEST_POINTS and no other. Each is one bare round pad of at least 1.5mm
     on the stated side and net, out of the BOM and the placement file, and
     its silk label is on the same side. Pads on one side sit at least 2.0mm
@@ -78,7 +78,8 @@ REQUIRED_SILK = ["CHARGE INDOORS", "rev "]
 
 # The bench pads (user decision 2026-11-12): ref -> (net, side, silk label).
 # TP1/TP2 GND anchors, TP3..TP7 the panel bus less RES, TP8 UART0 TXD0,
-# TP9 the radio's DIO0.
+# TP9 the radio's DIO0, TP10 3V3, TP11 the radio's RESET, TP12 the switched
+# panel rail, TP13 the panel's RES.
 TEST_POINTS = {
     "TP1": ("GND", "F", "GND"),
     "TP2": ("GND", "B", "GND"),
@@ -91,6 +92,8 @@ TEST_POINTS = {
     "TP9": ("RF_DIO", "B", "RF IRQ"),
     "TP10": ("+3V3", "B", "3.3V OUT"),
     "TP11": ("RF_RESET", "B", "RF RESET"),
+    "TP12": ("EPD_VCC", "B", "PANEL 3.3V"),
+    "TP13": ("EPD_RST", "B", "PANEL RST"),
 }
 TP_MIN_DIA = 1.5    # mm
 TP_MIN_PITCH = 2.0  # mm, centre to centre on one side

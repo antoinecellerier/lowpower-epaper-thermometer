@@ -277,6 +277,8 @@ PLACE = {
     "TP9": (20.6, 12.85, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
     "TP11": (24.5, 9.05, 0, 'B'),
+    "TP12": (37.75, 12.8, 0, 'B'),
+    "TP13": (49.5, 11.8, 0, 'B'),
 }
 
 # The h1-corner plane keep-out ends at SW3's courtyard.
@@ -731,7 +733,9 @@ SILK = [
                                ("TP6", "SCK", 0, -1.65), ("TP7", "MOSI", 0.7, -1.65),
                                ("TP8", "UART TX", 0, 1.65), ("TP9", "RF IRQ", 0, 1.65),
                                ("TP10", "3.3V OUT", -0.9, 1.65),
-                               ("TP11", "RF RESET", 0.6, 1.65))],
+                               ("TP11", "RF RESET", 0.6, 1.65),
+                               ("TP12", "PANEL 3.3V", 0, 1.55),
+                               ("TP13", "PANEL RST", 0, -1.5))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),

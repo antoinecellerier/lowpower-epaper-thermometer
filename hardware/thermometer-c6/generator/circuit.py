@@ -252,7 +252,7 @@ COMPONENTS = [
     # ---- K: Bench pads ----
     # Bare 1.5mm pads for a soldered wire or a probe tip (user decision
     # 2026-11-12). Nothing is assembled on them: no LCSC number keeps them out
-    # of the BOM, the TP prefix out of the placement file. These eleven are the
+    # of the BOM, the TP prefix out of the placement file. These thirteen are the
     # board's only test points; check_pcb.py and invariants.py hold the roster.
     dict(ref="TP1", lib_id="Connector:TestPoint", value="GND", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # top, north of the booster
@@ -276,6 +276,10 @@ COMPONENTS = [
          lcsc="", zone="K: Bench pads"),  # power for an add-on; never back-feed the LDO
     dict(ref="TP11", lib_id="Connector:TestPoint", value="RF_RESET", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # radio RESET (active high, floating in use)
+    dict(ref="TP12", lib_id="Connector:TestPoint", value="EPD_VCC", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # switched panel rail, on its B.Cu lane
+    dict(ref="TP13", lib_id="Connector:TestPoint", value="EPD_RST", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # panel reset, east of the FPC connector
 
     # ---- L: 868MHz radio (optional; acova-sdr INTEGRATION.md plan V3) ----
     # A bare SX1231H, the chip inside the RFM69CW module the bench work used,
@@ -475,7 +479,8 @@ NETS = {
     "EPD_PWR_EN": [("U1", 30), ("R24", 2)],
     "~EPD_GATE": [("Q2", 1), ("R12", 2), ("C28", 2), ("R24", 1)],
     "EPD_VCC": [("Q2", 3), ("C14", 1), ("C15", 1),
-                ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1), ("R32", 1)],
+                ("L1", 1), ("J4", 15), ("J4", 16), ("R17", 1), ("R32", 1),
+                ("TP12", 1)],
 
     # EPD booster (DESPI-C02 topology)
     "EPD_SW": [("L1", 2), ("Q3", 3), ("D4", 2), ("C16", 1)],
@@ -489,7 +494,7 @@ NETS = {
     # pull-ups at reset and may toggle until firmware claims them — panel is
     # unpowered then, gate defaults off via R12)
     "EPD_BUSY": [("U1", 29), ("J4", 9), ("TP3", 1)],
-    "EPD_RST": [("U1", 28), ("J4", 10), ("R17", 2)],
+    "EPD_RST": [("U1", 28), ("J4", 10), ("R17", 2), ("TP13", 1)],
     "EPD_DC": [("U1", 27), ("J4", 11), ("TP4", 1)],
     "EPD_CS": [("U1", 26), ("J4", 12), ("TP5", 1), ("R32", 2)],
     # SCK and MOSI also clock the radio (plan V3); the panel is unpowered

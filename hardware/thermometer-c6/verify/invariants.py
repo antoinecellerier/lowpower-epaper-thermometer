@@ -302,8 +302,8 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly eleven test points, TP1..TP11",
-          tps == {f"TP{i}" for i in range(1, 12)})
+    check("Exactly thirteen test points, TP1..TP13",
+          tps == {f"TP{i}" for i in range(1, 14)})
     check("TP10 is the 3V3 pad",
           N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
@@ -322,10 +322,12 @@ def main():
                    ("U7", str(u7)), (r, "1")}
                   for tp, u1, j4, u7, r in (("TP6", 25, 13, 15, "R30"),
                                             ("TP7", 24, 14, 17, "R31"))))
-    check("Panel RES (FPC pin 10) has no test point: GPIO22, FPC pin and "
-          "pull-up only",
+    check("Panel RES (FPC pin 10): GPIO22, FPC pin, pull-up and bench pad "
+          "TP13 only",
           nets.get(N("J4", 10), set()) ==
-          {("U1", "28"), ("J4", "10"), ("R17", "2")})
+          {("U1", "28"), ("J4", "10"), ("R17", "2"), ("TP13", "1")})
+    check("TP12 is the switched panel rail EPD_VCC",
+          N("TP12", 1) == N("Q2", 3))
     check("Test points are bare 1.5mm pads: no LCSC part, out of the BOM, "
           "not DNP",
           all(comps[r]["footprint"] == "local:TestPoint_Pad_D1.5mm_Bare"

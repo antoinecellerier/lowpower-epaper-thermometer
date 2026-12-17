@@ -146,11 +146,10 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Eleven bare 1.5mm round pads take a soldered wire or a probe tip. Nothing is
-assembled on them: they are in neither the BOM nor the placement file. They
+Thirteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
+is assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
-`verify/invariants.py`). The panel RES line has no pad, and the mounting holes
-are not grounded.
+`verify/invariants.py`). The mounting holes are not grounded.
 
 | Ref | Net | Side | Position (mm) | Silk | Where |
 |---|---|---|---|---|---|
@@ -165,6 +164,8 @@ are not grounded.
 | TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `RF IRQ` | between U1 and U7 |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
+| TP12 | EPD_VCC (switched panel rail) | bottom | 37.75, 12.8 | `PANEL 3.3V` | on the rail's bottom lane, south-east of L1 |
+| TP13 | EPD_RST (GPIO22) | bottom | 49.5, 11.8 | `PANEL RST` | east of J4, north of the panel-bus vias |
 
 Positions are board-relative, origin at the north-west corner of the
 53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
