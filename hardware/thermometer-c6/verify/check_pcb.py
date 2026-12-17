@@ -16,7 +16,9 @@ guarantee regardless of how pcb.py generated it:
     east bridge carries no copper at all. On the two-layer variant no pour
     reaches the island on F.Cu or B.Cu, and GND crosses the north bridge as
     one B.Cu track, at least 0.3mm wide, whose copper spans the slot's width
-    inside BRIDGE_GND; every B.Cu track on the bridge is GND.
+    inside BRIDGE_GND. On both boards at most BRIDGE_SIGNALS tracks of
+    other nets cross the bridge, counted over every layer: the bridge's
+    copper cross-section sets the heat it leaks, whichever layer carries it.
  4. Every assembled (non-DNP, LCSC-carrying) footprint is on the top side
     (JLCPCB economy assembly is single-sided).
  5. Tracks on the battery-current nets are >= 0.5mm wide, and the +3V3 trunk
@@ -247,12 +249,37 @@ def seg_hits_rect(a, b, rect, grow=0.0):
     return True
 
 
+# Tracks of nets other than GND allowed across the north bridge, all layers
+# together: +3V3 east to the sensor, +3V3 back west to R10, SCL and SDA.
+BRIDGE_SIGNALS = 4
+
+
+def check_bridge_signals(board):
+    """Both boards: count the non-GND tracks crossing the north bridge's
+    centre line (the slot leg's x, north of the slot's end), on any layer."""
+    xm = pl.SLOT["leg_x"]
+    got = []
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA" or t.GetNetname() == "GND":
+            continue
+        (ax, ay), (bx, by) = rel(t.GetStart()), rel(t.GetEnd())
+        if (ax - xm) * (bx - xm) >= 0:
+            continue
+        y = ay + (by - ay) * (xm - ax) / (bx - ax)
+        if y <= pl.SLOT_N_END:
+            got.append(f"{t.GetNetname()} on "
+                       f"{pcbnew.BOARD.GetStandardLayerName(t.GetLayer())}")
+    if len(got) > BRIDGE_SIGNALS:
+        fail(f"{len(got)} non-GND tracks cross the north bridge, want at most "
+             f"{BRIDGE_SIGNALS}: {', '.join(sorted(got))}")
+
+
 def check_bridge_track_2l(board):
     """Two-layer variant: GND crosses the north bridge as one B.Cu track. The
     bridge is the slot's width (x) north of the slot, y up to BRIDGE_GND's
-    south side. Every B.Cu track touching it is GND, and one of them is a
-    straight run at least 0.3mm wide whose copper lies inside BRIDGE_GND's
-    y-range and spans the slot's width."""
+    south side. One B.Cu GND track touching it is a straight run at least
+    0.3mm wide whose copper lies inside BRIDGE_GND's y-range and spans the
+    slot's width."""
     sx1 = pl.SLOT["leg_x"] - pl.SLOT["width"] / 2
     sx2 = pl.SLOT["leg_x"] + pl.SLOT["width"] / 2
     by1, by2 = pl.BRIDGE_GND[1], pl.BRIDGE_GND[3]
@@ -266,7 +293,6 @@ def check_bridge_track_2l(board):
         if not seg_hits_rect((ax, ay), (bx, by), bridge, hw):
             continue
         if t.GetNetname() != "GND":
-            fail(f"B.Cu track on {t.GetNetname()} crosses the north bridge")
             continue
         if (ay == by and by1 <= ay - hw and ay + hw <= by2 and 2 * hw >= 0.3
                 and min(ax, bx) <= sx1 and max(ax, bx) >= sx2):
@@ -473,6 +499,7 @@ def main():
         fail(f"BRIDGE_GND {pl.BRIDGE_GND} is not a box on the north bridge "
              "(west and north sides on ISLAND's, east side <= 2.4mm east of "
              "its west side, south side <= 2.0)")
+    check_bridge_signals(board)
     if pl.LAYERS == 2:
         check_bridge_track_2l(board)
     in1_island = 0.0

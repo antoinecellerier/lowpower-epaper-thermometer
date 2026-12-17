@@ -178,10 +178,11 @@ Open, layout:
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
 - A press on BOOT is 19 mm off the H1 to H2 axis, computed from
   `pcb_layout.PLACE`. There is no third mounting hole.
-- `verify/check_pcb.py` fails on the 2-layer variant. +3V3 and SCL cross
-  the sensor's north bridge on B.Cu, and the variant's rule allows only
-  ground there. R10 and SW2 leave no room to take them across on F.Cu.
-  Moving SW2 about 1.5 mm west would make room; this is untried.
+- Four signal tracks cross the sensor's north bridge, one more than at
+  `18dcdd3`. +3V3 crosses east on B.Cu and a branch returns west on F.Cu to
+  R10. `verify/check_pcb.py` caps the count at four on any layer. R10 and
+  SW2 leave no room for a single +3V3 crossing. The thermal model was not
+  re-run for the extra track.
 - The 2-layer variant has no ground plane under the radio's RF path. Its
   ground reaches U7 through one 0.2 mm F.Cu tie from pin 20 to C39.2. Its
   radio performance is unassessed.
