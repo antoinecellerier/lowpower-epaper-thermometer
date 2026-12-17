@@ -178,8 +178,8 @@ PLACE = {
     "R27": (11.1, 6.2, 180),
     "R28": (13.4, 6.2, 0),
     "R29": (28.05, 4.89, 270),
-    "R26": (5.7, 6.5, 180),
-    "R6": (9.1, 6.5, 0),
+    "R26": (5.6, 6.2, 180),
+    "R6": (9.1, 6.2, 0),
     "R7": (29.48, 13.495, 270),
 
     # ---- U1 south: decoupling, EN, battery sense, charger (master cell) ----
@@ -267,12 +267,12 @@ PLACE = {
     # lines in pin order, the radio reset) and the power pair under the EPD
     # gate ----
     "TP1": (39.5, 24.9, 0),
-    "TP2": (37.0, 21.0, 0, 'B'),
+    "TP2": (38.5, 21.0, 0, 'B'),
     "TP3": (10.9, 5.7, 0, 'B'),
-    "TP4": (14.2, 5.7, 0, 'B'),
-    "TP5": (16.5, 5.7, 0, 'B'),
-    "TP6": (18.7, 5.7, 0, 'B'),
-    "TP7": (20.6, 6.8, 0, 'B'),
+    "TP4": (13.75, 5.7, 0, 'B'),
+    "TP5": (16.25, 5.7, 0, 'B'),
+    "TP6": (18.75, 5.7, 0, 'B'),
+    "TP7": (21.25, 5.7, 0, 'B'),
     "TP8": (10.25, 8.6, 0, 'B'),
     "TP9": (20.6, 12.85, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
@@ -324,7 +324,7 @@ ANTENNA = (0.0, round(_U1Y - 6.70, 3), round(_U1X - 6.50, 3), round(_U1Y + 6.70,
 # bodies, with the via beside the rail's end pad.
 TRACKS = [
     ('GND', 'F.Cu', 0.3, [(43.25, 22.05), (43.25, 22.75), (44.0, 23.5)]),
-    ('GND', 'F.Cu', 0.3, [(43.25, 19.65), (43.25, 20.2), (42.1, 20.2)]),
+    ('GND', 'F.Cu', 0.3, [(43.25, 19.65), (43.25, 19.925), (42.975, 20.2), (42.1, 20.2)]),
     ('GND', 'F.Cu', 0.3, [(43.25, 17.6), (42.15, 17.6)]),
     ('GND', 'F.Cu', 0.3, [(51.0, 25.75), (52.15, 25.75)]),
     ('GND', 'F.Cu', 0.3, [(47.25, 27.4), (47.25, 28.55)]),
@@ -379,14 +379,14 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(6.0875, 30.1), (4.74, 30.1)]),
     ('GND', 'F.Cu', 0.3, [(11.44, 24.6), (11.44, 25.75)]),
     ('GND', 'F.Cu', 0.3, [(10.3, 24.56), (10.3, 24.6), (11.44, 24.6)]),
-    ('GND', 'F.Cu', 0.3, [(10.45, 26.2625), (10.45, 25.75), (11.44, 25.75)]),
+    ('GND', 'F.Cu', 0.3, [(10.45, 26.2625), (10.45, 26.006), (10.706, 25.75), (11.44, 25.75)]),
     ('GND', 'F.Cu', 0.3, [(11.63, 22.15), (11.63, 23.15)]),
     ('GND', 'F.Cu', 0.3, [(13.83, 22.15), (14.15, 22.15), (14.75, 22.75)]),
     ('GND', 'F.Cu', 0.3, [(13.65, 23.34), (14.16, 23.34), (14.75, 22.75)]),
     ('GND', 'F.Cu', 0.5, [(20.0, 24.15), (21.15, 24.15)]),
     ('GND', 'F.Cu', 0.3, [(24.1375, 22.35), (23.24, 22.35), (22.7, 22.89)]),
     ('GND', 'F.Cu', 0.3, [(25.9, 29.86), (25.9, 30.81)]),
-    ('GND', 'F.Cu', 0.3, [(29.87, 24.965), (28.8, 24.965), (28.8, 25.71)]),
+    ('GND', 'F.Cu', 0.3, [(29.87, 24.965), (29.172, 24.965), (28.8, 25.337), (28.8, 25.71)]),
     ('GND', 'F.Cu', 0.3, [(36.37, 24.965), (37.44, 24.965), (37.44, 25.71)]),
     ('GND', 'F.Cu', 0.3, [(31.1, 22.1), (31.1, 20.9)]),
     ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 21.35), (27.55, 20.8), (26.2, 20.8)]),
@@ -413,7 +413,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(33.45, 7.6), (33.45, 8.75)]),
     ('GND', 'F.Cu', 0.2, [(31.7, 9.675), (31.7, 10.65)]),
     ('GND', 'F.Cu', 0.3, [(39.0, 17.075), (39.0, 17.3), (39.8, 18.1)]),
-    ('GND', 'F.Cu', 0.3, [(33.5, 19.2), (32.25, 19.2), (32.25, 20.0), (31.35, 20.9), (31.1, 20.9)]),
+    ('GND', 'F.Cu', 0.3, [(33.5, 19.2), (32.65, 19.2), (32.25, 19.6), (32.25, 20.0), (31.35, 20.9), (31.1, 20.9)]),
     ('GND', 'F.Cu', 0.2, [(34.4, 21.94), (33.49, 21.94), (33.0, 21.45)]),
     ('GND', 'F.Cu', 0.3, [(40.037, 22.72), (40.037, 24.363), (39.5, 24.9)]),
     ('GND', 'F.Cu', 0.3, [(39.5, 24.9), (37.505, 24.9), (37.44, 24.965)]),
@@ -421,12 +421,12 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(27.0, 11.145), (24.875, 11.145), (24.55, 11.47)]),
     ('GND', 'F.Cu', 0.3, [(5.5, 1.025), (11.5, 1.025), (13.1, 1.025), (19.1, 1.025), (20.7, 1.025), (26.7, 1.025)]),
     ('GND', 'F.Cu', 0.3, [(5.5, 1.025), (5.5, 2.05)]),
-    ('GND', 'F.Cu', 0.3, [(30.79, 1.025), (36.79, 1.025), (36.79, 2.35)]),
-    ('GND', 'F.Cu', 0.3, [(45.1, 1.025), (39.1, 1.025), (39.1, 2.35)]),
+    ('GND', 'F.Cu', 0.3, [(30.79, 1.025), (36.39, 1.025), (36.79, 1.425), (36.79, 3.6)]),
+    ('GND', 'F.Cu', 0.3, [(45.1, 1.025), (39.5, 1.025), (39.1, 1.425), (39.1, 3.6)]),
     ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (25.745, 12.445), (25.7, 12.4)]),
     ('GND', 'F.Cu', 0.2, [(23.575, 13.92), (23.575, 12.675), (23.3, 12.4)]),
-    ('GND', 'F.Cu', 0.2, [(18.01, 6.2), (18.01, 5.45), (24.5, 5.45), (24.875, 5.825), (24.875, 6.0), (24.875, 6.94)]),
-    ('GND', 'F.Cu', 0.2, [(16.3, 8.2), (16.3, 7.3), (17.66, 7.3), (18.01, 6.95)]),
+    ('GND', 'F.Cu', 0.2, [(18.01, 6.2), (18.01, 5.825), (18.385, 5.45), (24.5, 5.45), (24.875, 5.825), (24.875, 6.0), (24.875, 6.94)]),
+    ('GND', 'F.Cu', 0.2, [(16.3, 8.2), (16.3, 7.7), (16.7, 7.3), (17.66, 7.3), (18.01, 6.95)]),
     ('GND', 'F.Cu', 0.2, [(19.97, 13.45), (19.25, 13.45), (19.0, 13.2)]),
     ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.25), (31.2, 14.6)]),
 ]
@@ -504,8 +504,8 @@ STITCH = [
     (39.8, 18.1, 0.6, 0.3),
     (33.0, 21.45, 0.6, 0.3),
     (5.5, 2.05, 0.6, 0.3),
-    (36.79, 2.35, 0.6, 0.3),
-    (39.1, 2.35, 0.6, 0.3),
+    (36.79, 3.6, 0.6, 0.3),
+    (39.1, 3.6, 0.6, 0.3),
     (19.0, 13.2, 0.6, 0.3),
 ]
 
@@ -583,12 +583,10 @@ if LAYERS == 2:
     KEEPOUTS = [dict(k, layers=[l for l in k["layers"] if l in ALL_CU])
                 for k in KEEPOUTS if set(k["layers"]) & set(ALL_CU)]
 
-# Reference-designator overrides for the refs kept on F.SilkS (J1, per
-# add_footprints' KEEP_SILK_REFS). Tuple is (x, y, size_mm, angle_deg),
+# Reference-designator overrides for refs kept on F.SilkS (add_footprints'
+# KEEP_SILK_REFS, empty today). Tuple is (x, y, size_mm, angle_deg),
 # board-relative like PLACE.
-REF_POS = {
-    "J1": (19.0, 27.2, 0.8, 0),     # between J1's pin row and its mounting pads
-}
+REF_POS = {}
 
 # Footprint F.SilkS graphic items relocated to F.Fab: U1's pin-1 triangle (a
 # POLY) sits over a neighbouring pad while the module outline stays on silk.
@@ -677,23 +675,21 @@ SILK = [
     # Buttons, west to east: MINUS, PLUS, MODE | RST (net EN), BOOT (GPIO9).
     # Each name sits on the line just south of its button (BTN_LABEL_Y); the
     # placement keeps that line free of courtyards (a box per label).
-    ("-", 7.4, BTN_LABEL_Y, 0.9, 0),  # between R26 and R6, 1.1mm W of SW3's axis
+    ("-", 7.35, BTN_LABEL_Y, 0.9, 0),  # between R26 and R6, 1.15mm W of SW3's axis
     ("+", PLACE["SW4"][0], BTN_LABEL_Y, 0.9, 0),
     ("MODE", 25.55, BTN_LABEL_Y - 0.05, 0.8, 0),  # E of the crystal caps
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
     ("BOOT", PLACE["SW2"][0], BTN_LABEL_Y, 0.8, 0),
-    # AE1 (the 868MHz wire land) between SW5 and SW1: "ANT" and "868" stand
-    # either side of it, in the gaps between the land and the switch pads
-    ("ANT", 27.15, 2.9, 0.8, 90),
-    ("868", 30.35, 2.9, 0.8, 90),
     ("CHG", 25.1, 30.85, 0.8, 0),  # S of D1 (charge LED), in the J1/J3 gap
     # D3 (status LED) carries no label
-    # battery connector J1: BAT + polarity over its pads. J1.1 (x18) feeds
+    # battery connector J1: polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
-    # cell type and voltage, under J1's reference between its pin row and
-    # its mounting pads
-    ("BAT 3.7V", 19.0, 28.4, 0.8, 0),
+    # cell type and voltage, two lines west of the pin row and north of the
+    # connector body (F.Fab y 23.75), where a fitted connector leaves them
+    # readable
+    ("BAT", 15.6, 21.7, 0.8, 0),
+    ("3.7V", 15.6, 22.9, 0.8, 0),
     ("+", 18.0, 21.65, 0.9, 0),
     ("-", 20.0, 21.65, 0.9, 0),
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
@@ -711,17 +707,22 @@ SILK = [
     # back.
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
+    # AE1 (the 868MHz wire land): one label on the back, south-east of the
+    # land's anchor hole and clear of the bench-pad row's names. It is read
+    # once, when the wire goes on; 86 mm is the quarter-wave length.
+    ("868 MHz ANTENNA\nWIRE 86 mm", 31.3, 4.1, 0.8, 0, "B.SilkS", "C", "T"),
     # bench pads: each name sits just south of its pad, the panel-bus row
     # under the buttons just north of it
     *[(name, round(PLACE[tp][0] + dx, 3), round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
-      for tp, name, dx, dy in (("TP2", "GND", 0, -1.65), ("TP3", "BSY", 0, -1.65),
+      for tp, name, dx, dy in (("TP2", "GND", 0, 1.65), ("TP3", "BUSY", 0, -1.65),
                                ("TP4", "DC", 0, -1.65), ("TP5", "CS", 0, -1.65),
-                               ("TP6", "SCK", 0, -1.65), ("TP7", "SDI", 0, 1.65),
-                               ("TP8", "TX", 0, 1.65), ("TP9", "DIO", 0, 1.65),
-                               ("TP10", "3V3", 0, 1.65), ("TP11", "RFRST", 0.6, 1.65))],
+                               ("TP6", "SCK", 0, -1.65), ("TP7", "MOSI", 0.7, -1.65),
+                               ("TP8", "UART TX", 0, 1.65), ("TP9", "RF IRQ", 0, 1.65),
+                               ("TP10", "3.3V OUT", -0.9, 1.65),
+                               ("TP11", "RF RESET", 0.6, 1.65))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
-    ("ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
+    ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
     ("KEEP CLEAR", 3.6, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
 ]
 
@@ -759,8 +760,6 @@ TRACKS_2L = [
     ('GND', 'F.Cu', 0.2, [(16.3, 20.1), (16.3, 21.3)]),
     # U1: west GND column out to the main pour
     ('GND', 'F.Cu', 0.2, [(7.35, 20.05), (7.35, 20.5), (6.0, 21.85)]),
-    # north button rail (SW1, SW2) to the pour south of the panel bus
-    ('GND', 'F.Cu', 0.3, [(39.1, 2.35), (39.1, 3.6)]),
     # sensor island: across the bridge on B.Cu
     ('GND', 'B.Cu', 0.3, [(49.15, 1.6), (49.0, 1.45), (46.85, 1.45), (46.6, 1.7), (46.6, 2.2)]),
     # R2 to the J3 shield stub
@@ -772,7 +771,7 @@ TRACKS_2L = [
     # U7: GND pin 20 east between L3 and the pull-ups, then south to C39.2
     ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (27.03, 12.415), (29.94, 12.415), (30.2, 12.675), (30.2, 13.2), (30.68, 13.68), (30.85, 13.68)]),
 ]
-STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3), (39.1, 3.6, 0.6, 0.3)]
+STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3)]
 STITCH_DROP_2L = [(23.4, 26.6), (49.95, 17.25), (50.55, 14.3), (52.7, 15.5)]
 if LAYERS == 2:
     TRACKS = TRACKS + TRACKS_2L

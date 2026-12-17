@@ -155,16 +155,16 @@ are not grounded.
 | Ref | Net | Side | Position (mm) | Silk | Where |
 |---|---|---|---|---|---|
 | TP1 | GND | top | 39.5, 24.9 | `GND` | south-east, between the panel gate and J4 |
-| TP2 | GND | bottom | 37.0, 21.0 | `GND` | beside TP10 |
-| TP3 | EPD_BUSY (GPIO23) | bottom | 10.9, 5.7 | `BSY` | row under the buttons, west end |
-| TP4 | EPD_DC (GPIO21) | bottom | 14.2, 5.7 | `DC` | row under the buttons |
-| TP5 | EPD_CS (GPIO20) | bottom | 16.5, 5.7 | `CS` | row under the buttons |
-| TP6 | EPD_SCK (GPIO19) | bottom | 18.7, 5.7 | `SCK` | row under the buttons |
-| TP7 | EPD_MOSI (GPIO18) | bottom | 20.6, 6.8 | `SDI` | east end of the row, 1.1mm south of it |
-| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `DIO` | between U1 and U7 |
-| TP10 | +3V3 | bottom | 34.8, 21.0 | `3V3` | beside TP2 |
-| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RFRST` | behind U7's north edge |
+| TP2 | GND | bottom | 38.5, 21.0 | `GND` | 3.7mm east of TP10 |
+| TP3 | EPD_BUSY (GPIO23) | bottom | 10.9, 5.7 | `BUSY` | row under the buttons, west end |
+| TP4 | EPD_DC (GPIO21) | bottom | 13.75, 5.7 | `DC` | row under the buttons |
+| TP5 | EPD_CS (GPIO20) | bottom | 16.25, 5.7 | `CS` | row under the buttons |
+| TP6 | EPD_SCK (GPIO19) | bottom | 18.75, 5.7 | `SCK` | row under the buttons |
+| TP7 | EPD_MOSI (GPIO18) | bottom | 21.25, 5.7 | `MOSI` | row under the buttons, east end |
+| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `UART TX` | under U1's north pin row |
+| TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `RF IRQ` | between U1 and U7 |
+| TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
+| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
 
 Positions are board-relative, origin at the north-west corner of the
 53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
@@ -204,8 +204,8 @@ puts it to sleep over SPI. The chip's power-on reset covers a cold start.
 
 AE1 is a 1.5×3mm bare land on the top side at the north edge, between MODE
 and RST. Solder 86mm of wire flat on it so that it leaves over the edge. A
-plated 0.9mm hole at the land's inner end can anchor the wire. Silk marks it
-`ANT` and `868`.
+plated 0.9mm hole at the land's inner end can anchor the wire. Back silk
+marks it `868 MHz ANTENNA` and `WIRE 86 mm`.
 
 | Claim | Proof |
 |---|---|

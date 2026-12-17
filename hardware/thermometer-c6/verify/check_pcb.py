@@ -82,15 +82,15 @@ REQUIRED_SILK = ["CHARGE INDOORS", "rev "]
 TEST_POINTS = {
     "TP1": ("GND", "F", "GND"),
     "TP2": ("GND", "B", "GND"),
-    "TP3": ("EPD_BUSY", "B", "BSY"),
+    "TP3": ("EPD_BUSY", "B", "BUSY"),
     "TP4": ("EPD_DC", "B", "DC"),
     "TP5": ("EPD_CS", "B", "CS"),
     "TP6": ("EPD_SCK", "B", "SCK"),
-    "TP7": ("EPD_MOSI", "B", "SDI"),
-    "TP8": ("RF_MISO", "B", "TX"),
-    "TP9": ("RF_DIO", "B", "DIO"),
-    "TP10": ("+3V3", "B", "3V3"),
-    "TP11": ("RF_RESET", "B", "RFRST"),
+    "TP7": ("EPD_MOSI", "B", "MOSI"),
+    "TP8": ("RF_MISO", "B", "UART TX"),
+    "TP9": ("RF_DIO", "B", "RF IRQ"),
+    "TP10": ("+3V3", "B", "3.3V OUT"),
+    "TP11": ("RF_RESET", "B", "RF RESET"),
 }
 TP_MIN_DIA = 1.5    # mm
 TP_MIN_PITCH = 2.0  # mm, centre to centre on one side

@@ -237,11 +237,9 @@ def attach_3d_model(fp, fpid):
 
 
 def add_footprints(board, netinfo, pad_net):
-    # The battery connector keeps its reference on F.SilkS (assembly aid);
-    # every other refdes moves to F.Fab so the silk stays legible. J4 keeps
-    # its footprint pin-1 silk mark instead; J3's footprint-default refdes
-    # sits on the mouth overhang off the outline.
-    KEEP_SILK_REFS = {"J1"}
+    # Every refdes moves to F.Fab so the silk stays legible; a ref named
+    # here would stay on F.SilkS. J4 keeps its footprint pin-1 silk mark.
+    KEEP_SILK_REFS = set()
     pads_by_key = {}
     for c in circuit.COMPONENTS:
         ref = c["ref"]
