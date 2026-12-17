@@ -178,8 +178,8 @@ PLACE = {
     "R27": (11.1, 6.2, 180),
     "R28": (13.4, 6.2, 0),
     "R29": (28.05, 4.89, 270),
-    "R26": (1.2, 6.1, 90),
-    "R6": (2.3, 6.1, 90),
+    "R26": (5.7, 6.5, 180),
+    "R6": (9.1, 6.5, 0),
     "R7": (29.1, 13.6, 0),
 
     # ---- U1 south: decoupling, EN, battery sense, charger (master cell) ----
@@ -663,7 +663,7 @@ SILK = [
     # Buttons, west to east: MINUS, PLUS, MODE | RST (net EN), BOOT (GPIO9).
     # Each name sits on the line just south of its button (BTN_LABEL_Y); the
     # placement keeps that line free of courtyards (a box per label).
-    ("-", PLACE["SW3"][0], BTN_LABEL_Y, 0.9, 0),
+    ("-", 7.4, BTN_LABEL_Y, 0.9, 0),  # between R26 and R6, 1.1mm W of SW3's axis
     ("+", PLACE["SW4"][0], BTN_LABEL_Y, 0.9, 0),
     ("MODE", 25.55, BTN_LABEL_Y - 0.05, 0.8, 0),  # E of the crystal caps
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
