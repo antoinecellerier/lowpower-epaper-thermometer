@@ -274,7 +274,7 @@ COMPONENTS = [
     # on Semtech's +13dBm reference design (SX1231H datasheet rev 1, figure 41
     # and table 32, 868MHz column). Designators there map to ours as noted on
     # each part. NSS on GPIO8, MISO on GPIO16, SCK and MOSI shared with the
-    # panel bus, DIO0 on GPIO17, DIO2 on a bench pad. The antenna is 86mm of
+    # panel bus, DIO0 on GPIO17, DIO2 unconnected. The antenna is 86mm of
     # wire lap-soldered onto AE1, a top-side land at the board edge that the
     # wire leaves over. PA_BOOST is unused: RFIO carries both
     # directions, so there is no RF switch.
@@ -283,7 +283,7 @@ COMPONENTS = [
          lcsc="C3606792", zone="L: 868MHz radio"),  # 8 in stock at JLC 2026-12-16; SX1231IMLTRT C2654649 (10) is the fallback
     dict(ref="Y2", lib_id="Device:Crystal_GND24", value="32MHz 10pF",
          footprint="Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
-         lcsc="C383840", zone="L: 868MHz radio"),  # X201632MMB4SI, 10ppm, ESR 80R (chip allows 140R); the 3225 case does not fit south of U7
+         lcsc="C383840", zone="L: 868MHz radio"),  # X201632MMB4SI, 10ppm, ESR 80R (chip allows 140R); archive/proofs/y2-crystal-pads/
     dict(ref="C37", lib_id="Device:C", value="15pF", footprint=C0402,
          lcsc="C106997", zone="L: 868MHz radio"),  # ref C11: XTA foot; 15pF each side is 7.5pF plus stray against the crystal's 10pF
     dict(ref="C38", lib_id="Device:C", value="15pF", footprint=C0402,

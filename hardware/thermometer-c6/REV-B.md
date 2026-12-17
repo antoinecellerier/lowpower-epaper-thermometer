@@ -14,13 +14,13 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Item | Decision | Note |
 |---|---|---|
 | Layout | full re-layout, no via in a signal pad, POFV dropped | GND vias in U1's ground pad stay allowed |
-| Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
-| Outline | 45×32mm body, R2.2 corners, holes NW and SE; a 38.1×19mm strip north of it since 2026-12-16 | placed 2026-11-12; 44mm did not fit the battery and USB connectors on the south edge; strip in [radio strip](#radio-strip-2026-12-16) |
+| Layer count | 4 layers: F.Cu parts and signals, In1 and In2 GND, B.Cu second signal layer and GND pour; In2 carries two signal hops since 2026-12-17 | see [order estimate](#order-estimate-against-the-150-threshold-2026-11-12) |
+| Outline | 53.5×32mm rectangle since 2026-12-17, R2.2 corners, holes NW and SE; 45×32mm before | the width holds five buttons and the antenna land in one row on the north edge; see [discrete radio](#discrete-radio-and-new-outline-2026-12-17) |
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
-| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
+| Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17 | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
-| Radio and buttons | RFM69CW, wire antenna hole and three buttons on GPIO5 added 2026-12-16 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3 |
+| Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module` |
 | D2 | stays SS14 | the part the sleep floor was measured with |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
@@ -31,7 +31,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Pin map | rev A by default | matrix-routable signals may swap to remove a crossing |
 | Antenna | on board, mid west edge as on rev A, end 0.3mm inside the edge | an overhang was declined as fragile; screw head 3.05mm from the strip |
 | Sensor | NE corner island, 1.0mm L-slot, two 2.0mm bridges | traces cross the north bridge only; no pour on any layer |
-| Connectors | FPC centred on the east edge; battery and USB on the south edge, 3mm apart | battery connector 10mm from the antenna strip |
+| Connectors | FPC centred on the east edge; battery and USB on the south edge, 4.1mm apart since 2026-12-17 | gap is courtyard to courtyard, `verify/pads.py J1 J3` |
 | Silkscreen | BOOT/RST sequences beside SW1/SW2 | see [key presses](#key-presses-on-silkscreen) |
 
 Five candidate rows below describe rev A copper that the re-layout replaces:
@@ -42,7 +42,8 @@ disputed figures are noted in each section and were not re-proved.
 ## Layout state, 2026-11-13
 
 Rev B is fully routed and passes every gate at `18dcdd3`, `make fab` included.
-It has not been ordered.
+It has not been ordered. The layout was redone on 2026-12-17:
+[discrete radio and new outline](#discrete-radio-and-new-outline-2026-12-17).
 
 Conditions: `make drc`, `verify/drc_summary.py --gate`, `make check`,
 `verify/check_pcb.py`, and `make fab` (stamp `rev B 18dcdd3 2026-11-13`).
@@ -86,63 +87,89 @@ Open:
 - LCSC stock check on the thin parts.
 - D3 carries no silk label. No spot is free within 3 mm of it.
 
-## Radio strip, 2026-12-16
+## Discrete radio and new outline, 2026-12-17
 
-The RFM69CW, its antenna hole and three buttons fit on a 38.1×19mm strip
-north of the body, fully routed and gate-clean. The 45×32mm body keeps every
-part and track except R25, which moved into the strip. The change is not
-committed to a fab export, and nothing here is measured on hardware.
+The SX1231H radio, its crystal, its antenna network, a wire antenna land and
+three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
+`make fab` included. The whole board was placed and routed again around them.
+Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: working tree on `5d8434a`, `make check`, `make drc`,
-`verify/drc_summary.py --gate`, `verify/check_pcb.py`, `verify/via_rules.py`,
-`verify/track_rules.py`, `verify/hand_diff.py thermometer-c6.kicad_pcb`.
-`make fab` was not run.
+Conditions: `0b968a5` on branch `wip/rev-b-sx1231h-discrete`. `make check`,
+`make drc`, `verify/drc_summary.py --gate`, `verify/check_pcb.py`,
+`verify/via_rules.py`, `verify/track_rules.py`,
+`verify/hand_diff.py thermometer-c6.kicad_pcb` and `make fab` (stamp
+`rev B 0b968a5 2026-12-17`) all pass.
 
-| Figure | Before | With the strip | Source |
+| Figure | `18dcdd3`, no radio | `0b968a5` | Source |
 |---|---|---|---|
-| Outline bounding box | 45×32 mm | **45×51 mm** | `pcb_layout.BOARD`, `check_pcb.py` |
-| Board area, outline polygon | unrecorded | 2151 mm² | `check_pcb.py` area check, first run |
+| Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
+| Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 136 | `verify/via_rules.py` |
-| Placements / BOM lines / unique parts | 74 / 34 / 32 | 86 / 39 / 34 | `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 816 mm / 538 mm | `verify/copper_stats.py` |
-| Tracks on In2.Cu | 0 | 4 (SCK, MOSI, MISO, BTN) | `generator/pcb_routes.py` |
-| AE1 to the 2.4GHz antenna keep-out | n/a | 39 mm | (37.1, −15.0) to (4.85, 7.45) |
-| U7 body to the 2.4GHz antenna keep-out | n/a | 18 mm | (20.0, −1.5) to (4.85, 7.45) |
+| Vias | 115 | 145 | `verify/via_rules.py` |
+| Placements / BOM lines / unique parts | 74 / 34 / 32 | 101 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 739 mm / 884 mm | `verify/copper_stats.py` |
+| Tracks on In2.Cu | 0 | 2: EPD_PWR_EN 11.1 mm, LED_STATUS 15.2 mm | pcbnew tally |
+| U5 rise on USB, model estimate | 6.66 K | 5.23 K | `verify/thermal.py --h 8.14` |
+| AE1 to the 2.4GHz antenna keep-out | n/a | 23.4 mm | `archive/proofs/ae1-wire-land/` |
+| Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
-The strip stops at x=38.1, 0.5mm west of the sensor slot, so the sensor island
-stays an outer corner with its slot and bridges unchanged. U7 sits at the
-strip's east end with its antenna pin at the outer corner. The buttons are a
-row on the strip's north border, parallel to RST and BOOT, with a silk line
-between the two rows. F.Cu along the body's old north edge is full, so the
-four lines from U1 cross it on In2.Cu. RF_NSS, RF_DIO and the pull-up supply
-cross on B.Cu. The plane keep-out beside the 2.4GHz antenna runs on through
-the strip's west 4.9mm.
+Placement, from the west: U1 with its antenna on the west edge, U7 east of
+it, the booster and the panel socket on the east edge. The five buttons and
+the antenna land form one row along the north edge. The sensor island keeps
+the north-east corner, its slot and its two bridges. The power parts, the
+battery connector and the USB connector keep the south edge.
 
-A full re-layout around the radio was weighed and not done. The estimate is a
-bounding box about 7mm shorter for the same parts, from summed courtyard
-areas, at the cost of re-routing the whole board.
+The radio's parts and values are Semtech's +13dBm reference design, SX1231H
+datasheet rev 1, figure 41 and table 32, 868MHz column. The RF path from U7
+to AE1 is on F.Cu over the solid In1 plane, 13.0 mm of track in five nets.
+The two In2 hops pass under U7 because no F.Cu or B.Cu lane leaves the
+pocket between U1 and U7. Both nets are static levels.
 
-Deviations from `INTEGRATION.md`: MODE grounds BTN through 1k instead of a
-short, and the SCK and MOSI pull-downs are fitted, not only provided for.
+Land patterns and orientations are proven from the datasheets in
+`archive/proofs/u7-sx1231h-land/`, `y2-crystal-pads/` and `ae1-wire-land/`.
 
-Open:
-- The underside of the RFM69CW was not inspected. F.Cu tracks and one GND via
-  run under the module, covered by solder mask only.
-- Plan V3 shares SCK and MOSI with the panel and is untested. Plan V2, a bus
-  of its own, has no copper here.
-- No third mounting hole. A press on the button row is about 18mm off the
-  H1 to H2 axis.
-- 2.4GHz RSSI with the strip beside the antenna, against rev A.
-- The RF_ANT trace is 0.4mm wide and about 7mm long. Its impedance was not
-  calculated against the JLC stack-up.
-- LCSC stock: C21882353 was at zero on 2026-12-16. C25768 for the 22k part is
-  unverified.
-- The 2-layer variant has no In2.Cu, so `make drc2` reports SCK, MOSI, MISO
-  and BTN unconnected. Its quote is for the old outline.
+Deviations from `INTEGRATION.md`: the radio is the bare chip instead of the
+module, MODE grounds BTN through 1k instead of a short, and the SCK and MOSI
+pull-downs are fitted. DIO2 is unconnected.
+
+Open, radio:
+- The antenna match is untuned. The values are the reference design's, on a
+  different stack-up and with a wire antenna.
+- In1 is solid under AE1. The shunt capacitance it adds at the antenna node
+  is unmeasured.
+- The antenna node has no ESD part and no DC path to ground.
+- U7 has no power switch and no reset line to U1. Its sleep current on this
+  board is unmeasured.
+- Plan V3 shares SCK and MOSI with the panel and is untested.
+- Crystal load: 15 pF per side against a 10 pF crystal, with RF_XTA 8.0 mm
+  and RF_XTB 5.0 mm of track. The frequency error is unmeasured.
+- 2.4GHz RSSI with U7 13 mm east of U1's centre, against rev A.
+
+Open, layout:
+- C42, the antenna-side shunt, has no ground via within 3 mm. The EPD lanes
+  on B.Cu run under it.
+- The crystal's two ground groups have one tie each. Y2.4, C38.2, R30.2 and
+  R31.2 reach ground through one 0.2 mm F.Cu neck.
+- `verify/gnd_islands.py` counts 51 single-via ground ties and 18 narrow
+  necks on the board.
+- EN is 76 mm long, 61 mm of it on B.Cu along the north and west edges to
+  SW1. C9 filters it at the pin.
+- AE1 is 0.54 mm from SW1.2, a ground pad.
+- A press on BOOT is 19 mm off the H1 to H2 axis, computed from
+  `pcb_layout.PLACE`. There is no third mounting hole.
+- The 2-layer variant no longer builds clean. `make drc2` fails on the two
+  In2 hops and on four ground islands.
+- D3 carries no silk label.
+
+Open, ordering:
+- Stock at JLC on 2026-12-16: SX1231HIMLTRT C3606792 8 pieces, SX1231IMLTRT
+  C2654649 10 pieces. Other distributors were not checked.
+- C25768 for the 22k part is unverified.
+- The placement rotations of U7 and Y2 are low confidence in
+  `generator/fab_cpl.py`. No JLC preview was walked for the new placement.
 - The bare-PCB quotes and the order estimate below are for 45×32mm.
 - `ORDERING.md` and the first-article plan do not cover the radio.
-- U7 has no 3D model, and `out/hand/` predates the strip.
+- U7, Y2 and AE1 have no 3D model, and `out/hand/` predates this layout.
 
 ## Candidates
 

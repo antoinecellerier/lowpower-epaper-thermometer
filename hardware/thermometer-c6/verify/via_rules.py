@@ -2,11 +2,12 @@
 """Via placement rules for the rev B layout, checked on a saved board.
 
  a. Via in pad: no via touches the copper of any pad, except a via lying
-    wholly inside one of U1's GND centre pads (U1.49), the one place REV-B.md
-    "Scope" allows a via in a pad.
- b. Metal bodies: no via touches the body outline of J3 (USB-C shell), SW1,
-    SW2, L1 or Y1. The outline is the bounding box of the footprint's F.Fab
-    graphics; all five draw their body as a rectangle there. A footprint
+    wholly inside an exposed ground pad whose datasheet calls for ground vias
+    (VIA_PAD_OK: U1.49 and U7.25).
+ b. Metal bodies: no via touches the body outline of a part in METAL_BODIES
+    (the USB-C shell, the switches, L1 and the crystals). The outline is the
+    bounding box of the footprint's F.Fab graphics, which draw each body as a
+    rectangle. A footprint
     without F.Fab graphics falls back to its courtyard, and the report says so.
  c. Mask dam: every via's annulus edge is at least MASK_DAM from every pad
     mask opening (pad shape grown by its solder-mask expansion, F and B
@@ -41,7 +42,7 @@ ORIGIN = 100.0  # board-relative mm, as pcb_layout.BOARD["origin"]
 # Pads that may hold a via: exposed or centre ground pads whose datasheet
 # calls for ground vias (ESP32-C6-MINI-1 pad 49, SX1231H pad 25).
 VIA_PAD_OK = {("U1", "49"), ("U7", "25")}
-METAL_BODIES = ("J3", "SW1", "SW2", "SW3", "SW4", "SW5", "L1", "Y1")
+METAL_BODIES = ("J3", "SW1", "SW2", "SW3", "SW4", "SW5", "L1", "Y1", "Y2")
 MASK_DAM = 0.35  # mm
 XTAL_NETS = {"XTAL_32K_P", "XTAL_32K_N"}
 XTAL_REF = "Y1"

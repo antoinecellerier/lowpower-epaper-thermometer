@@ -117,7 +117,7 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | EPD_PWR_EN (P-FET gate) | chosen because it is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975); 10k pull-up → panel off at reset/sleep |
 | 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | RF_MISO with bench pad TP8 / RF_DIO (radio DIO0 or DIO2 by JP1) with bench pad TP9 | module pins TXD0/RXD0, still usable for a serial adapter with the radio deselected and JP1 open; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
+| 16 / 17 | RF_MISO with bench pad TP8 / RF_DIO (radio DIO0) with bench pad TP9 | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; the radio drives DIO0, so a serial adapter cannot use RXD0 with U7 fitted; console and flashing use USB-Serial-JTAG; rev A routes both to J5 |
 | 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30) |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
@@ -152,55 +152,69 @@ are the board's only test points (`verify/check_pcb.py` check 15,
 `verify/invariants.py`). The panel RES line has no pad, and the mounting holes
 are not grounded.
 
-| Ref | Net | Side | Position (mm) | Silk | Connection |
+| Ref | Net | Side | Position (mm) | Silk | Where |
 |---|---|---|---|---|---|
-| TP1 | GND | top | 33.0, 1.85 | `GND` | F.Cu stub to its own stitch via at (31.75, 2.6) |
-| TP2 | GND | bottom | 17.8, 3.4 | `GND` | B.Cu pour |
-| TP3 | EPD_BUSY (GPIO23) | bottom | 15.0, 3.4 | `BSY` | 1.3mm stub north off the BUSY lane |
-| TP4 | EPD_DC (GPIO21) | bottom | 12.04, 8.4 | `DC` | stub south from the lane via at U1 |
-| TP5 | EPD_CS (GPIO20) | bottom | 14.24, 8.4 | `CS` | stub south from the lane via at U1 |
-| TP6 | EPD_SCK (GPIO19) | bottom | 16.6, 8.4 | `SCK` | stub south from the lane via at U1 |
-| TP7 | EPD_MOSI (GPIO18) | bottom | 18.95, 8.4 | `SDI` | stub south off the MOSI lane |
-| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 9.84, 8.4 | `TX` | one via at (10.94, 9.36) under U1 |
-| TP9 | RF_DIO (GPIO17, RXD0) | bottom | 9.9, 4.2 | `RX` | one via at (11.35, 6.9), west end of the EPD via row |
-| TP10 | +3V3 | bottom | 35.3, −3.6 | `3V3` | one via at (36.9, −2.6), behind the radio |
-| TP11 | RF_RESET | bottom | 33.0, −3.0 | `RFRST` | one via at (33.0, −0.3), behind the radio |
+| TP1 | GND | top | 39.5, 24.9 | `GND` | south-east, between the panel gate and J4 |
+| TP2 | GND | bottom | 37.0, 21.0 | `GND` | beside TP10 |
+| TP3 | EPD_BUSY (GPIO23) | bottom | 10.9, 5.7 | `BSY` | row under the buttons, west end |
+| TP4 | EPD_DC (GPIO21) | bottom | 14.2, 5.7 | `DC` | row under the buttons |
+| TP5 | EPD_CS (GPIO20) | bottom | 16.5, 5.7 | `CS` | row under the buttons |
+| TP6 | EPD_SCK (GPIO19) | bottom | 18.7, 5.7 | `SCK` | row under the buttons |
+| TP7 | EPD_MOSI (GPIO18) | bottom | 20.6, 6.8 | `SDI` | east end of the row, 1.1mm south of it |
+| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX` | under U1's north pin row |
+| TP9 | RF_DIO (GPIO17, RXD0) | bottom | 12.45, 8.6 | `RX` | under U1's north pin row |
+| TP10 | +3V3 | bottom | 34.8, 21.0 | `3V3` | beside TP2 |
+| TP11 | RF_RESET | bottom | 23.5, 8.9 | `RFRST` | behind U7's north-west corner |
 
-Positions are board-relative, origin at the north-west corner of the 45×32mm
-body seen from the top. The radio strip lies north of it, at negative y.
-TP10 is an output for an add-on: never feed 3V3 in through it.
-The bottom row reads TX, DC, CS, SCK, SDI from the U1 antenna end; TP2 and
-TP3 sit behind SW2, north of the EPD lanes; TP9 sits behind SW1. Pads on one side are 2.0mm or more
-apart centre to centre. The footprint is `local:TestPoint_Pad_D1.5mm_Bare`,
-KiCad's `TestPoint_Pad_D1.5mm` with its silk ring and the courtyard 0.2mm
-outside the pad.
+Positions are board-relative, origin at the north-west corner of the
+53.5×32mm outline seen from the top. Source: `verify/pads.py` on `0b968a5`.
+TP10 is an output for an add-on: never feed 3V3 in through it. Pads on one
+side are 2.0mm or more apart centre to centre. The footprint is
+`local:TestPoint_Pad_D1.5mm_Bare`, KiCad's `TestPoint_Pad_D1.5mm` with its
+silk ring and the courtyard 0.2mm outside the pad.
 
 ## 868MHz radio and buttons (rev B)
 
-Rev B carries an optional RFM69CW (U7) and three user buttons, which turn the
-thermometer into a thermostat. The wiring is plan V3 of `INTEGRATION.md` in
-the `acova-sdr` repository, sections 4.3 to 4.5. Firmware does not exist yet.
-The parts sit on a 38.1×19mm strip north of the 45×32mm body
-([`REV-B.md`](REV-B.md#radio-strip-2026-12-16)).
+Rev B carries an 868MHz radio built from parts and three user buttons, which
+turn the thermometer into a thermostat. The radio is an SX1231H (U7), the
+chip inside the RFM69CW module of the prototype, with its 32MHz crystal and
+the antenna network of Semtech's +13dBm reference design. The wiring is plan
+V3 of `INTEGRATION.md` in the `acova-sdr` repository, sections 4.3 to 4.5.
+Firmware does not exist yet. Layout state and open items:
+[`REV-B.md`](REV-B.md#discrete-radio-and-new-outline-2026-12-17).
 
-| Radio pin | Net | Goes to |
+| U7 pin | Net | Goes to |
 |---|---|---|
-| 7 NSS | RF_NSS | GPIO8, with the 10k strap pull-up R25 |
-| 6 SCK | EPD_SCK | GPIO19, shared with the panel; 100k pull-down R30 |
-| 5 MOSI | EPD_MOSI | GPIO18, shared with the panel; 100k pull-down R31 |
-| 8 MISO | RF_MISO | GPIO16, bench pad TP8 |
-| 9 DIO0 | RF_DIO0 | JP1 pad 3 (silk `0`) |
-| 10 DIO2 | RF_DIO2 | JP1 pad 1 (silk `2`) |
-| 13 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
-| 1 ANA | RF_ANT | AE1, a plated 0.7mm hole for 86mm of wire |
-| 2 3.3V | +3V3 | always-on rail; C31 100nF and C32 10µF beside the module |
-| 3, 14 GND | GND | |
-| 4, 11, 12 | none | DIO3, DIO1 and DIO5 are unconnected |
+| 18 NSS | RF_NSS | GPIO8, with the 10k strap pull-up R25 |
+| 15 SCK | EPD_SCK | GPIO19, shared with the panel; 100k pull-down R30 |
+| 17 MOSI | EPD_MOSI | GPIO18, shared with the panel; 100k pull-down R31 |
+| 16 MISO | RF_MISO | GPIO16, bench pad TP8 |
+| 7 DIO0 | RF_DIO | GPIO17, bench pad TP9; the packet interrupt |
+| 6 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
+| 4, 5 XTA, XTB | RF_XTA, RF_XTB | Y2 32MHz with C37 and C38, 15pF each |
+| 1, 13 VBAT | +3V3 | always-on rail; C31, C33 100nF and C32 10µF |
+| 2, 3 VR_ANA, VR_DIG | RF_VRANA, RF_VRDIG | C34, C35 100nF regulator capacitors |
+| 21 RFIO | RF_IO | L3, then C40, L5 and L6 in series to AE1 |
+| 24 VR_PA | RF_VRPA | PA choke L4 and C36 10nF |
+| 14, 20, 22, 25 | GND | 25 is the exposed pad, with eight vias |
+| 8 to 12, 19, 23 | none | DIO1 to DIO5, RXTX and PA_BOOST are unconnected |
 
-JP1 is a three-pad solder jumper, open as built. Its centre pad is RF_DIO
-(GPIO17, TP9). Bridge centre to `0` for the packet interrupt, or centre to `2`
-for the data line. The pad order and pin 1 of U7 are proven in
-[`archive/proofs/u7-rfm69cw-land/`](archive/proofs/u7-rfm69cw-land/VERDICT.md).
+The radio has no power switch and no reset line to the processor. Firmware
+puts it to sleep over SPI. The chip's power-on reset covers a cold start.
+
+AE1 is a 1.5×3mm bare land on the top side at the north edge, between MODE
+and RST. Solder 86mm of wire flat on it so that it leaves over the edge. A
+plated 0.9mm hole at the land's inner end can anchor the wire. Silk marks it
+`ANT` and `868`.
+
+| Claim | Proof |
+|---|---|
+| U7 land, pin order and pin 1 | [`archive/proofs/u7-sx1231h-land/`](archive/proofs/u7-sx1231h-land/VERDICT.md) |
+| Y2 pads and its fit to the chip | [`archive/proofs/y2-crystal-pads/`](archive/proofs/y2-crystal-pads/VERDICT.md) |
+| AE1 side, edge and clearances | [`archive/proofs/ae1-wire-land/`](archive/proofs/ae1-wire-land/VERDICT.md) |
+
+The five buttons stand in one row along the north edge. From the west they
+read `-`, `+`, `MODE`, then the antenna land, then `RST` and `BOOT`.
 
 The buttons share GPIO5. R26 pulls BTN up to 3V3 with 100k, and each button
 grounds BTN through its own resistor. All three levels are below the 0.825V
@@ -302,7 +316,8 @@ Re-verify stock at order time for every line. Notable parts:
 | SWPA4030S100MT | C38117 | |
 | FC-135 | C32346 | |
 | BMP581 | C5362283 | restocked at LCSC as of 2026-07-17 (3,675 pcs); U5 is the only sensor site, so there is no on-board fallback |
-| RFM69CW-868S2 | C21882353 | zero stock at JLC on 2026-12-16, per `INTEGRATION.md` 4.5; pre-order, or leave U7 unplaced and hand-solder |
+| SX1231HIMLTRT (U7) | C3606792 | 8 in stock at JLC on 2026-12-16; SX1231IMLTRT C2654649, 10 in stock, is the same footprint without the +20dBm amplifier, which this board leaves unconnected |
+| X201632MMB4SI 32MHz (Y2) | C383840 | 27680 in stock at LCSC on 2026-12-17 |
 | 22k 0402 (R28) | C25768 | LCSC number not verified against the catalogue; check at order |
 
 ### FPC socket, a measured requirement
