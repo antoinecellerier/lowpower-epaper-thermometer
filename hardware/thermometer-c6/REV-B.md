@@ -93,21 +93,22 @@ three buttons fit on a 53.5×32mm rectangle, fully routed and gate-clean,
 `make fab` included. The whole board was placed and routed again around them.
 Nothing here is measured on hardware, and the board is not ordered.
 
-Conditions: `2395a4a` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
+Conditions: `6ec65fa` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
 (the 4-layer board and the 2-layer variant) and `make fab` (stamp
-`rev B 2395a4a 2026-12-18`) pass.
+`rev B 6ec65fa 2026-12-21`) pass.
 
-| Figure | `18dcdd3`, no radio | `2395a4a` | Source |
+| Figure | `18dcdd3`, no radio | `6ec65fa` | Source |
 |---|---|---|---|
 | Outline | 45×32 mm | **53.5×32 mm** | `pcb_layout.BOARD` |
 | Board area | unrecorded | 1699 mm² | `verify/thermal.py` |
 | DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc` |
-| Vias | 115 | 147 | `verify/via_rules.py` |
+| Vias | 115 | 149 | `verify/via_rules.py` |
 | Placements / BOM lines / unique parts | 74 / 34 / 32 | 102 / 49 / 44 | `out/fab/`, `bom/thermometer-c6-bom.csv` |
-| Track, F.Cu / B.Cu | 581 mm / 483 mm | 759 mm / 885 mm | `verify/copper_stats.py` |
+| Track, F.Cu / B.Cu | 581 mm / 483 mm | 742 mm / 860 mm | `verify/copper_stats.py` |
+| Copper on B.Cu, tracks and pour | unrecorded | 1170 mm² | `verify/thermal.py` |
 | 2-layer variant, DRC violations / unconnected | 0 / 0 | 0 / 0 | `make drc2` |
 | Tracks on In2.Cu | 0 | 0 | `generator/pcb_routes.py` |
-| U5 rise on USB, model estimate | 6.66 K | 5.20 K | `verify/thermal.py --h 8.14` |
+| U5 rise on USB, model estimate | 6.66 K | 5.21 K | `verify/thermal.py --h 8.14` |
 | AE1 to the 2.4GHz antenna keep-out | n/a | 23.2 mm | `archive/proofs/ae1-wire-land/` |
 | Battery to USB connector gap | 3 mm | 4.1 mm | `verify/pads.py J1 J3` |
 
@@ -128,7 +129,7 @@ symbol is a local copy with those pins made passive.
 Those two tracks and the SDA and SCL lanes under the module enclose U1's
 centre ground pad on F.Cu and B.Cu. The pad has a sixth in-pad via at
 (11.35, 16.5), south of a jog in the SDA lane, so the 2-layer variant's pour
-reaches it. Nine variant-only ties in `pcb_layout.TRACKS_2L` join the other
+reaches it. Ten variant-only ties in `pcb_layout.TRACKS_2L` join the other
 ground islands.
 
 For bench handling, the four lanes along the north edge run 1.0 mm or more
@@ -186,10 +187,12 @@ Open, layout:
   on B.Cu run under it.
 - The crystal's two ground groups have one tie each. Y2.4, C38.2, R30.2 and
   R31.2 reach ground through one 0.2 mm F.Cu neck.
-- `verify/gnd_islands.py` counts 46 single-via ground ties and 18 narrow
-  necks on the board. J1.2, Q6.1, the SW3 to SW5 rail, U4.2 and C33.2 have
-  a second via. No legal spot was found for a second via on the sensor
-  island, at Y2.2 and C37.2, or at the rail's east end.
+- `verify/gnd_islands.py` counts 45 single-via ground ties and 15 narrow
+  necks on the board. J1.2, Q6.1, the SW3 to SW5 rail, U4.2, C33.2, C39.2
+  with C5.2, C19.2 with C20.2 and C14.2 with TP2 have a second via. No
+  legal spot was found for a second via on the sensor island, at Y2.2 and
+  C37.2, at C42.2, at Q5.2 clear of the back-side text, or at the rail's
+  east end. The audit's own "stitch-fixable" sites all lie in a pad.
 - EN is 73 mm long at `35f1b25`, 56 mm of it on B.Cu along the west and
   north edges to SW1. C9 filters it at the pin.
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.
