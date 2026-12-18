@@ -419,7 +419,7 @@ def load_obstacles():
     rev = {e: c for c, e in pcbgen.build_net_maps()[2].items()}
     ox, oy = pl.BOARD["origin"]
     board = pcbnew.LoadBoard(BOARD)
-    pads = []
+    pads, circ = [], {}
     for fp in board.Footprints():
         for pad in fp.Pads():
             on_f = pad.IsOnLayer(pcbnew.F_Cu)
@@ -427,12 +427,21 @@ def load_obstacles():
             if not (on_f or on_b):
                 continue
             bb = pad.GetBoundingBox()
+            rect = (bb.GetLeft() / 1e6 - ox, bb.GetTop() / 1e6 - oy,
+                    bb.GetRight() / 1e6 - ox, bb.GetBottom() / 1e6 - oy)
             pads.append((rev.get(pad.GetNetname(), pad.GetNetname()),
-                         on_f, on_b,
-                         (bb.GetLeft() / 1e6 - ox, bb.GetTop() / 1e6 - oy,
-                          bb.GetRight() / 1e6 - ox, bb.GetBottom() / 1e6 - oy)))
+                         on_f, on_b, rect))
+            # a round pad is screened as a circle: its bounding box would
+            # refuse a diagonal that passes the box's empty corner
+            lay = pcbnew.F_Cu if on_f else pcbnew.B_Cu
+            sz = pad.GetSize(lay)
+            if pad.GetShape(lay) == pcbnew.PAD_SHAPE_CIRCLE or (
+                    pad.GetShape(lay) == pcbnew.PAD_SHAPE_OVAL
+                    and sz.x == sz.y):
+                c = pad.GetPosition()
+                circ[rect] = (c.x / 1e6 - ox, c.y / 1e6 - oy, sz.x / 2e6)
     return dict(
-        pads=pads, hv=set(pcbgen.HV_NETS),
+        pads=pads, circ=circ, hv=set(pcbgen.HV_NETS),
         fanout=next(k["rect"] for k in pl.KEEPOUTS if k["name"] == "fpc-fanout"),
         keepouts=[(k["layers"], k["rect"]) for k in pl.KEEPOUTS
                   if k.get("tracks", True)],
@@ -624,7 +633,10 @@ def prescreen(tracks, vias, obst, ti, i, j, mid):
                 continue
             if rect[2] < bx1 or rect[0] > bx2 or rect[3] < by1 or rect[1] > by2:
                 continue
-            if seg_rect_dist(a, b, rect) < half + _clr(net, n2, obst, a, b) - SLACK:
+            c = obst["circ"].get(rect)
+            gap = seg_rect_dist(a, b, rect) if c is None else \
+                seg_pt_dist(c[:2], a, b) - c[2]
+            if gap < half + _clr(net, n2, obst, a, b) - SLACK:
                 return False, f"pad:{n2}"
         for layers, rect in obst["keepouts"]:
             if layer in layers and seg_rect_dist(a, b, rect) < half - SLACK:
