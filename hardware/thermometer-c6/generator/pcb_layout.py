@@ -286,6 +286,11 @@ PLACE = {
 H1_CORNER_X = 4.7
 # button labels (SILK): one line south of the button row
 BTN_LABEL_Y = 6.2
+# Bench-pad label anchors, south and north of the pad centre: 0.14 mm from the
+# footprint's silk ring (outer radius 1.01) to the ink of 0.8 mm text, whose
+# cap glyphs run 0.513 above and 0.437 below the anchor. 0.14 is the widest
+# gap that keeps TP11's and TP12's names off the via holes beyond them.
+TP_S, TP_N = 1.663, -1.587
 
 # EPD lane (pcb_routes.py): the six panel lines U1 -> J4 run on B.Cu. BUSY,
 # RST, DC, CS and SCK drop through a via row 0.94mm north of U1's north pins
@@ -333,7 +338,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(43.25, 11.6), (43.25, 10.2)]),
     ('GND', 'F.Cu', 0.3, [(43.25, 13.85), (43.25, 11.6)]),
     ('GND', 'F.Cu', 0.3, [(45.36, 9.8), (45.9, 9.8), (46.25, 9.45)]),
-    ('GND', 'F.Cu', 0.3, [(44.87, 6.5575), (43.49, 6.5575)]),
+    ('GND', 'F.Cu', 0.3, [(44.87, 6.5575), (46.27, 6.5575)]),
     ('GND', 'F.Cu', 0.25, [(46.95, 13.75), (47.8, 13.75), (48.2, 13.35), (48.2, 12.95)]),
     ('GND', 'F.Cu', 0.25, [(46.95, 18.25), (48.25, 18.25)]),
     ('GND', 'F.Cu', 0.2, [(51.1625, 3.2), (51.1625, 3.7)]),
@@ -346,8 +351,8 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(43.205, 24.68), (43.205, 23.53)]),
     ('GND', 'F.Cu', 0.3, [(44.943, 29.58), (43.6, 29.58)]),
     ('GND', 'F.Cu', 0.3, [(40.175, 30.53), (39.28, 29.635), (39.28, 29.23)]),
-    ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.35, 9.35), (7.75, 9.75)]),
-    ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.35, 10.15), (7.75, 9.75)]),
+    ('GND', 'F.Cu', 0.25, [(6.7, 9.35), (7.2, 9.35), (7.75, 9.35)]),
+    ('GND', 'F.Cu', 0.25, [(6.7, 10.15), (7.2, 9.65), (7.2, 9.35)]),
     ('GND', 'F.Cu', 0.25, [(6.7, 10.95), (7.35, 10.95), (7.75, 11.35)]),
     ('GND', 'F.Cu', 0.25, [(6.7, 11.75), (7.35, 11.75), (7.75, 11.35)]),
     ('GND', 'F.Cu', 0.25, [(6.7, 12.55), (7.35, 12.55), (7.75, 12.95)]),
@@ -434,8 +439,8 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(19.97, 13.45), (19.25, 13.45), (19.0, 13.2)]),
     # stubs to a second ground via (STITCH) where one via carried a function:
     # battery return J1.2, Q6's gate, the west button rail, charger U4.2,
-    # the radio's supply cap C33, the PA shunt C39 with C5, the battery
-    # divider's switch Q5 with R19 and R21, the booster caps C19 and C20,
+    # the radio's supply cap C33, the PA shunt C39 with C5, the booster
+    # caps C19 and C20,
     # and C14 with the GND bench pad TP2 (the 2-layer variant's only way
     # out of TP2's pocket)
     ('GND', 'F.Cu', 0.5, [(21.15, 24.15), (21.75, 24.75)]),
@@ -444,7 +449,6 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(4.74, 30.1), (3.2, 30.1)]),
     ('GND', 'F.Cu', 0.2, [(19.0, 13.2), (18.15, 13.2)]),
     ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (31.9, 13.68)]),
-    ('GND', 'F.Cu', 0.3, [(10.45, 26.2625), (10.45, 27.46), (10.2, 27.71)]),
     ('GND', 'F.Cu', 0.3, [(43.25, 11.6), (42.15, 10.5)]),
     ('GND', 'F.Cu', 0.2, [(39.0, 17.075), (39.375, 16.7), (40.1, 16.7)]),
     ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.25), (31.2, 14.6)]),
@@ -457,7 +461,7 @@ STITCH = [
     (13.325, 12.175, 0.6, 0.3),
     (13.325, 16.125, 0.6, 0.3),
     (11.35, 16.5, 0.6, 0.3),
-    (7.75, 9.75, 0.6, 0.3),
+    (7.75, 9.35, 0.6, 0.3),
     (7.75, 11.35, 0.6, 0.3),
     (7.75, 12.95, 0.6, 0.3),
     (7.75, 14.55, 0.6, 0.3),
@@ -496,7 +500,7 @@ STITCH = [
     (21.88, 19.4, 0.6, 0.3),
     (43.25, 10.2, 0.6, 0.3),
     (46.25, 9.45),
-    (43.49, 6.5575, 0.6, 0.3),
+    (46.27, 6.5575, 0.6, 0.3),
     (48.2, 12.95),
     (48.25, 18.25, 0.6, 0.3),
     (51.5, 15.5, 0.6, 0.3),
@@ -533,7 +537,6 @@ STITCH = [
     (3.2, 30.1, 0.6, 0.3),
     (18.15, 13.2, 0.6, 0.3),
     (31.9, 13.68, 0.6, 0.3),
-    (10.2, 27.71, 0.6, 0.3),
     (42.15, 10.5, 0.6, 0.3),
     (40.1, 16.7, 0.5, 0.3),
 ]
@@ -710,7 +713,7 @@ SILK = [
     ("RST", PLACE["SW1"][0], BTN_LABEL_Y, 0.8, 0),
     ("BOOT", PLACE["SW2"][0], BTN_LABEL_Y, 0.8, 0),
     ("CHG", 25.1, 29.0, 0.8, 0),  # directly S of D1 (charge LED), in the J1/J3 gap
-    ("STATUS", 41.6, 23.27, 0.8, 90),  # E of D3 (status LED), clear of the EPD_PREVGH via north of it
+    ("STATUS", 41.6, PLACE["D3"][1], 0.8, 90),  # E of D3 (status LED), centred on it
     # battery connector J1: polarity over its pads. J1.1 (x18) feeds
     # Q6's drain, whose source is VBAT and gate GND, so it is +; J1.2 (x20)
     # is GND. check_pcb.py check 12 re-derives this from the board's nets.
@@ -724,7 +727,7 @@ SILK = [
     # EPD FPC J4: pin 1 carries the footprint's own silk dot at the north end;
     # "24" marks the south end
     ("24", round(PLACE["J4"][0] - 3.775, 3), 23.5, 0.8, 0),
-    ("GND", round(PLACE["TP1"][0] + 0.3, 3), round(PLACE["TP1"][1] + 1.95, 3), 0.8, 0),  # TP1, south of it
+    ("GND", PLACE["TP1"][0], round(PLACE["TP1"][1] + TP_S, 3), 0.8, 0),  # TP1, south of it
 
     # === BACK (B.SilkS, mirrored) ===
     # Project block, a footer along the south edge west of J3: URL, product
@@ -736,23 +739,28 @@ SILK = [
     # back.
     (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
      "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
-    # AE1 (the 868MHz wire land): one label on the back, south-east of the
-    # land's anchor hole and clear of the bench-pad row's names. It is read
-    # once, when the wire goes on; 86 mm is the quarter-wave length.
-    ("868 MHz ANTENNA\nWIRE 86 mm", 31.3, 4.1, 0.8, 0, "B.SilkS", "C", "T"),
-    # bench pads: each name sits just south of its pad; the panel-bus row
-    # under the buttons, TP11 (U7's ground vias lie south of it) and TP13
-    # carry theirs just north, TP14 (vias west and south) north-east
+    # AE1 (the 868MHz wire land): one label on the back, under the land's
+    # anchor hole, on the line of the bench-pad row's names and 0.4 mm east
+    # of centre to stand clear of MOSI. It is read once, when the wire goes
+    # on; 86 mm is the quarter-wave length.
+    ("868 MHz ANTENNA\nWIRE 86 mm", round(PLACE["AE1"][0] + 0.4, 3), 3.64, 0.8, 0, "B.SilkS", "C", "T"),
+    # bench pads: each name sits TP_S south of its pad, centred; the
+    # panel-bus row under the buttons, TP10 (GND's name is south of TP2
+    # beside it), TP11 (U7's ground vias lie south of it) and TP13 carry
+    # theirs TP_N north, TP14 (vias west and south) north-east. SCK and
+    # MOSI part by 0.2 and 0.25 mm to leave a word space between them, and
+    # GND steps 0.1 mm east off the EPD_PWR_EN via.
     *[(name, round(PLACE[tp][0] + dx, 3), round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
-      for tp, name, dx, dy in (("TP2", "GND", 0, 1.65), ("TP3", "BUSY", 0, -1.65),
-                               ("TP4", "DC", 0, -1.65), ("TP5", "CS", 0, -1.65),
-                               ("TP6", "SCK", 0, -1.65), ("TP7", "MOSI", 0.7, -1.65),
-                               ("TP8", "TX / MISO", 0, 1.85), ("TP9", "RF IRQ", 0, 1.65),
-                               ("TP10", "3.3V OUT", -0.9, 1.65),
-                               ("TP11", "RF RESET", 0, -1.5),
-                               ("TP12", "PANEL 3.3V", 0, 1.55),
-                               ("TP13", "PANEL RST", 0, -1.5),
-                               ("TP14", "RF CS", 1.55, -1.61))],
+      for tp, name, dx, dy in (("TP2", "GND", 0.1, TP_S), ("TP3", "BUSY", 0, TP_N),
+                               ("TP4", "DC", 0, TP_N), ("TP5", "CS", 0, TP_N),
+                               ("TP6", "SCK", -0.2, TP_N), ("TP7", "MOSI", 0.25, TP_N),
+                               ("TP8", "TX / MISO", 0, TP_S + 0.038),  # its slash stands 0.038 above the caps
+                               ("TP9", "RF IRQ", 0, TP_S),
+                               ("TP10", "3.3V OUT", 0, TP_N),
+                               ("TP11", "RF RESET", 0, TP_N),
+                               ("TP12", "PANEL 3.3V", 0, TP_S),
+                               ("TP13", "PANEL RST", 0, TP_N),
+                               ("TP14", "RF CS", 1.2, TP_N))],
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
