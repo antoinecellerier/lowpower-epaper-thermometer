@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Draw chosen nets in colour over the whole board, everything else grey.
 
-Usage: python3 verify/netmap.py OUT.png NET [NET ...] [--crop x0,y0,x1,y1] [BOARD]
+Usage: python3 verify/netmap.py OUT.png NET [NET ...] [--crop x0,y0,x1,y1] [--true] [BOARD]
 
 Front copper is solid, back copper dashed, vias ringed, the nets' pads
-labelled REF.PAD. Large parts are outlined with their reference. Axes are
+labelled REF.PAD. Large parts are outlined with their reference. The chosen
+nets are drawn 1.6 times their width so they stand out; --true draws them at
+their real width, for judging gaps. Axes are
 board mm, origin at the north-west corner. For following where a net goes
 and what it wraps around; `plot_pcb.py` is the placement map and
 `make pcb-img` the real render.
@@ -32,6 +34,8 @@ def main():
         i = args.index("--crop")
         crop = [float(v) for v in args[i + 1].split(",")]
         del args[i:i + 2]
+    fat = 1.0 if "--true" in args else 1.6
+    args = [a for a in args if a != "--true"]
     boards = [a for a in args if a.endswith(".kicad_pcb")]
     args = [a for a in args if not a.endswith(".kicad_pcb")]
     if len(args) < 2:
@@ -82,7 +86,7 @@ def main():
             a, c = rel(t.GetStart()), rel(t.GetEnd())
             back = t.GetLayer() == pcbnew.B_Cu
             ax.plot([a[0], c[0]], [a[1], c[1]], color=col.get(n, "#c8c8c8"),
-                    lw=t.GetWidth() / 1e6 * pt_per_mm * (1.6 if hit else 1),
+                    lw=t.GetWidth() / 1e6 * pt_per_mm * (fat if hit else 1),
                     solid_capstyle="round",
                     ls=(0, (2.5, 1.2)) if (hit and back) else "-",
                     zorder=5 if hit else 1.5, alpha=1 if hit else 0.8)

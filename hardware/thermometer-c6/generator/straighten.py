@@ -9,6 +9,9 @@ repeats until no move improves the board:
              shortest 45-degree path between them (none or one corner). This
              collapses Z-kinks, bumps and pad-entry dog-legs. It never creates
              an off-45 segment.
+  corner cut grow the chamfer of a right-angle corner as far as the
+             neighbouring copper allows. Lanes nested round one bend pack
+             against each other over successive passes, innermost first.
   collinear  drop vertices that sit on the line between their neighbours.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
@@ -77,6 +80,9 @@ MICRO_LEN = 0.15   # a segment shorter than this is a micro segment
 MICRO_W = 0.3
 ACUTE_W = 2.0      # a turn sharper than 90 degrees
 SKEW_W = 5.0       # a segment off the 45-degree grid
+CUT_MIN = 0.1      # smallest chamfer growth worth a gate cycle
+CUT_STEP = 0.01    # chamfer sizes are tried on this grid
+CUT_LEFT = 0.5     # a cut leaves this much straight run, or none at all
 # Never re-routed one track at a time: the USB pair stays side by side, and the
 # 32 kHz crystal's two tracks are laid out against verify/via_rules.py rule d.
 SKIP_NETS = {"USB_D+", "USB_D-", "XTAL_32K_P", "XTAL_32K_N"}
@@ -460,6 +466,64 @@ def one_bend(a, b):
             [(round(b[0] - sx, 4), round(b[1] - sy, 4))]]
 
 
+def _axis(a, b):
+    """Unit direction of a-b when it is axis-aligned, else None."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if abs(dx) > 1e-6 and abs(dy) > 1e-6:
+        return None
+    ln = abs(dx) + abs(dy)
+    return None if ln < 1e-6 else (dx / ln, dy / ln)
+
+
+def _fit(t, stops):
+    """Largest cut <= t that leaves each straight run CUT_LEFT long or
+    uses it up exactly. `stops` are the run lengths on the two sides."""
+    for _ in range(4):
+        short = [s for s in stops if 1e-6 < s - t < CUT_LEFT]
+        if not short:
+            return t
+        t = math.floor((min(short) - CUT_LEFT) / CUT_STEP) * CUT_STEP
+    return 0.0
+
+
+def corners(pts):
+    """Corners a chamfer could grow on: (i, j, a, b, u_in, u_out, t_max).
+    pts[i]..a is the straight run in, b..pts[j] the perpendicular run out; a
+    and b are the chamfer's ends, or both the corner vertex of a square
+    corner. A cut of size t replaces a..b by a diagonal from a - t*u_in to
+    b + t*u_out."""
+    out = []
+    for i in range(len(pts) - 2):
+        for n_mid in (1, 2):          # square corner, or an existing chamfer
+            j = i + n_mid + 1
+            if j >= len(pts):
+                continue
+            a, b = pts[i + 1], pts[j - 1]
+            u_in, u_out = _axis(pts[i], a), _axis(b, pts[j])
+            if not u_in or not u_out:
+                continue
+            if abs(u_in[0] * u_out[0] + u_in[1] * u_out[1]) > 1e-6:
+                continue              # not perpendicular
+            if n_mid == 2:
+                # the chamfer must turn the way the two runs do
+                want = (u_in[0] + u_out[0], u_in[1] + u_out[1])
+                got = (b[0] - a[0], b[1] - a[1])
+                if abs(want[0] * got[1] - want[1] * got[0]) > 1e-6 \
+                        or want[0] * got[0] + want[1] * got[1] <= 0:
+                    continue
+            stops = (d(pts[i], a), d(b, pts[j]))
+            if min(stops) >= CUT_MIN:
+                out.append((i, j, a, b, u_in, u_out, stops))
+    return out
+
+
+def cut_mid(pts, i, j, a, b, u_in, u_out, t):
+    """Interior vertices for a cut of size t at that corner."""
+    A = (round(a[0] - t * u_in[0], 4), round(a[1] - t * u_in[1], 4))
+    B = (round(b[0] + t * u_out[0], 4), round(b[1] + t * u_out[1], 4))
+    return tuple(p for p, end in ((A, pts[i]), (B, pts[j])) if d(p, end) > 1e-6)
+
+
 # --- pre-screen ------------------------------------------------------------
 
 def _segs(path):
@@ -548,19 +612,27 @@ def all_vias(vias):
     return out
 
 
+_REST = None       # the other file's polylines, read once: they never move
+
+
 def all_tracks(tracks):
     """Target tracks first (index-aligned), then the rest of the board's
-    copper from both files, so the screen sees every polyline."""
-    import pcb_layout as pl
-    import pcb_routes as pr
-    seen = {(t[0], t[1], tuple(t[3])) for t in tracks}
-    out = list(tracks)
-    for n, l, w, pts in list(pl.TRACKS) + list(pr.TRACKS):
-        key = (n, l, tuple(tuple(p) for p in pts))
-        if key not in seen:
-            seen.add(key)
-            out.append([n, l, w, [tuple(p) for p in pts]])
-    return out
+    copper, so the screen sees every polyline. The rest is fixed on the first
+    call, while the target still matches its file: pcb_layout.TRACKS carries
+    a copy of the routes as imported, and a stale copy of a lane that has
+    since moved would stand in the screen as a phantom obstacle."""
+    global _REST
+    if _REST is None:
+        import pcb_layout as pl
+        import pcb_routes as pr
+        seen = {(t[0], t[1], tuple(t[3])) for t in tracks}
+        _REST = []
+        for n, l, w, pts in list(pl.TRACKS) + list(pr.TRACKS):
+            key = (n, l, tuple(tuple(p) for p in pts))
+            if key not in seen:
+                seen.add(key)
+                _REST.append([n, l, w, [tuple(p) for p in pts]])
+    return list(tracks) + _REST
 
 
 def candidates(tracks, vias, blacklist, min_gain, obst, screened=None):
@@ -598,6 +670,42 @@ def candidates(tracks, vias, blacklist, min_gain, obst, screened=None):
                         continue
                     ctr = ((pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2)
                     best = (gain, ti, i, j, tuple(mid), ctr)
+        # grow a chamfer as far as the neighbours allow: the largest cut the
+        # screen passes, found by bisection (a larger cut is assumed no easier)
+        for i, j, a, b, u_in, u_out, stops in corners(pts):
+            if any(per_net[net][r3(p)] >= 2 or r3(p) in vset
+                   for p in pts[i + 1:j]):
+                continue
+
+            def ok(t):
+                mid = cut_mid(pts, i, j, a, b, u_in, u_out, t)
+                if (net, layer, r3(pts[i]), r3(pts[j]), mid) in blacklist:
+                    return None
+                return mid if prescreen(world, wvias, obst, ti, i, j, mid)[0] \
+                    else None
+
+            t = _fit(min(stops), stops)
+            mid = ok(t) if t >= CUT_MIN else None
+            if mid is None:
+                lo, hi = 0.0, min(stops)
+                while hi - lo > CUT_STEP:
+                    m = (lo + hi) / 2
+                    if ok(m) is not None:
+                        lo = m
+                    else:
+                        hi = m
+                t = _fit(math.floor(lo / CUT_STEP) * CUT_STEP, stops)
+                mid = ok(t) if t >= CUT_MIN else None
+                while mid is None and t >= 2 * CUT_MIN:   # gate said no: halve
+                    t = _fit(math.floor(t / 2 / CUT_STEP) * CUT_STEP, stops)
+                    mid = ok(t) if t >= CUT_MIN else None
+            if mid is None:
+                continue
+            gain = base - cost(pts[:i + 1] + list(mid) + pts[j:])
+            if gain < min_gain or (best and gain <= best[0]):
+                continue
+            ctr = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            best = (gain, ti, i, j, mid, ctr)
         if best:
             out.append(best)
     out.sort(reverse=True)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tidiness survey of the routed board: the yardstick for a trace clean-up.
 
-Usage: python3 verify/tidy_survey.py [BOARD] [--wiggles|--detours|--vias] [-v] [--top N]
+Usage: python3 verify/tidy_survey.py [BOARD] [--wiggles|--detours|--vias|--spacing] [-v] [--top N]
 
-Three read-only sections, all measured from the board file. With no section
+Four read-only sections, all measured from the board file. With no section
 flag it prints the one-line summary of each; a flag prints that section's
 detail (-v lists every item, --top N caps the tables, default 30).
 
@@ -19,6 +19,12 @@ detail (-v lists every item, --top N caps the tables, default 30).
            unavoidable; the table ranks where to look, it does not judge.
   vias     per via: copper-to-board-edge distance and the track length to the
            nearest same-net pad on either layer.
+  spacing  slack between parallel neighbours: for each pair of other-net
+           segments on one layer that run side by side for 1 mm or more,
+           within 2 mm, the gap beyond the minimum pitch times the length
+           they share, in mm2. It is the area packing the lanes would hand
+           back. The minimum pitch uses 0.2 mm clearance, 0.3 mm when either
+           net is high-voltage; fan-out exceptions are not modelled.
 
 Exits 0 always: this is a measurement, not a gate. `generator/straighten.py`
 removes what a single polyline can fix; the trace-tidy skill covers the rest
@@ -188,6 +194,43 @@ def detours(segs, vias, pads):
     return sorted(rows, reverse=True)
 
 
+def spacing(segs, hv):
+    """[(slack mm2, layer, net, net, pitch, min pitch, shared mm, where)]"""
+    rows = []
+    for layer in ("F.Cu", "B.Cu"):
+        S = [s for s in segs if s[1] == layer and L(s[2], s[3]) > 1.0]
+        for s in S:
+            ln = L(s[2], s[3])
+            ux, uy = (s[3][0] - s[2][0]) / ln, (s[3][1] - s[2][1]) / ln
+            best = None     # nearest neighbour on the left-hand side only,
+            for q in S:     # so each pair is counted once
+                if q[0] == s[0]:
+                    continue
+                qn = L(q[2], q[3])
+                vx, vy = (q[3][0] - q[2][0]) / qn, (q[3][1] - q[2][1]) / qn
+                if abs(ux * vy - uy * vx) > 0.02:
+                    continue
+                t0 = (q[2][0] - s[2][0]) * ux + (q[2][1] - s[2][1]) * uy
+                t1 = (q[3][0] - s[2][0]) * ux + (q[3][1] - s[2][1]) * uy
+                share = min(ln, max(t0, t1)) - max(0.0, min(t0, t1))
+                off = (q[2][0] - s[2][0]) * (-uy) + (q[2][1] - s[2][1]) * ux
+                if share < 1.0 or not 0 < off <= 2.0:
+                    continue
+                if best is None or off < best[0]:
+                    best = (off, share, q)
+            if best is None:
+                continue
+            off, share, q = best
+            need = s[4] / 2 + q[4] / 2 + (0.3 if s[0] in hv or q[0] in hv
+                                         else 0.2)
+            if off - need > 0.05:
+                rows.append(((off - need) * share, layer, s[0], q[0], off,
+                             need, share,
+                             (round((s[2][0] + s[3][0]) / 2, 1),
+                              round((s[2][1] + s[3][1]) / 2, 1))))
+    return sorted(rows, reverse=True)
+
+
 def via_table(segs, vias, pads, size):
     rows = []
     for n, p in vias:
@@ -230,7 +273,8 @@ def main():
     bb = board.GetBoardEdgesBoundingBox()
     size = (bb.GetWidth() / 1e6, bb.GetHeight() / 1e6)
     section = next((a[2:] for a in args
-                    if a in ("--wiggles", "--detours", "--vias")), None)
+                    if a in ("--wiggles", "--detours", "--vias",
+                             "--spacing")), None)
 
     out, chains = wiggles(segs, vias, pads)
     rows = detours(segs, vias, pads)
@@ -262,6 +306,18 @@ def main():
         print(f"vias: {len(vt)}, {near} with copper under 1.0 mm from the edge, "
               f"{sum(1 for r in vt if r[3] is not None and r[3] > 1.5)} "
               f"more than 1.5 mm of track from a same-net pad")
+    if section is None or section == "spacing":
+        import pcb as pcbgen
+        hv = {pcbgen.build_net_maps()[2].get(n, n) for n in pcbgen.HV_NETS}
+        sp = spacing(segs, hv)
+        print("spacing: slack between parallel neighbours "
+              + ", ".join(f"{lay} {sum(r[0] for r in sp if r[1] == lay):.0f} mm2"
+                          for lay in ("F.Cu", "B.Cu"))
+              + f", {sum(1 for r in sp if r[0] >= 2)} pairs of 2 mm2 or more")
+    if section == "spacing":
+        for a, lay, n1, n2, off, need, share, at in sp if verbose else sp[:top]:
+            print(f"  {a:5.1f} mm2  {lay} {n1} | {n2}  pitch {off:.2f} "
+                  f"(min {need:.2f}) over {share:.1f} mm near {at}")
     if section == "vias":
         print("  nearest the edge:")
         for edge, n, p, stub in vt if verbose else vt[:top]:
