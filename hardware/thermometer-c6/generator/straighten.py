@@ -11,13 +11,16 @@ repeats until no move improves the board:
              an off-45 segment.
   corner cut grow the chamfer of a right-angle corner as far as the
              neighbouring copper allows. Lanes nested round one bend pack
-             against each other over successive passes, innermost first.
+             against each other, innermost first.
+  slide      move one segment sideways along its two neighbours when that
+             shortens the polyline: a bump or a U-detour flattens as far as
+             the neighbouring copper allows.
   collinear  drop vertices that sit on the line between their neighbours.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
 
     python3 generator/straighten.py [--layout | --vias] [--dry-run] [--fast]
-                                    [--sep MM] [--min-gain MM] [--span N]
+                                    [--min-gain MM] [--span N] [--retry]
 
 Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
 TRACKS. --vias: pcb_layout.py's STITCH vias and their stubs. --dry-run lists
@@ -32,11 +35,20 @@ that carries a via or a same-net tee stays.
 Gate (a candidate/batch is rejected on any of): pcb.py failure; drc_summary
 --gate not clean; an unconnected item; schematic parity; check_pcb, via_rules
 or track_rules failing; and the same on the 2-layer variant with zero DRC
-items. Candidates more than --sep apart are batch-tested and bisected on
-failure. A cycle is slow, so candidates are pre-screened geometrically first:
-clearance to other-net segments, vias and pad boxes, keep-outs and the board
-edge, and every same-net tee end, via or pad the old path touched must still
-touch the new one. The screen only costs missed candidates; the gate decides.
+items. A cycle is slow, so a pass plans as many moves as it can before it
+gates: each move is pre-screened geometrically against the board with the
+moves before it applied (clearance to other-net segments, vias and pad boxes,
+keep-outs and the board edge; every same-net tee end, via or pad the old path
+touched must still touch the new one), and the whole plan goes through one
+gate cycle. When it fails, the move is named from where the report points, or
+found by bisecting the plan's order. The screen only costs missed candidates;
+the gate decides.
+
+Rejected moves are kept in verify/tidy_rejected.json with the copper around
+them, and skipped on later runs while that copper stands. One whose reason
+starts with "2L" passed on the 4-layer board and failed only on the variant:
+it is a candidate for re-laying the variant's own links (trace-tidy skill).
+--retry ignores the file.
 
 What this tool cannot do is topological: reorder lanes, move a via past
 another net, re-plan a detour. That is the trace-tidy skill.
@@ -71,7 +83,8 @@ def target_file():
 WAIVED = {"starved_thermal", "silk_edge_clearance", "silk_overlap",
           "silk_over_copper"}
 
-SEP = 5.0          # min mm between two candidates batched together
+REJECTED = os.path.join(PROJECT, "verify", "tidy_rejected.json")
+NEAR = 1.5         # mm: copper this close to a move is its context
 MIN_GAIN = 0.05    # skip moves that lower the cost by less than this
 MAX_SPAN = 6       # most segments one re-route may replace
 FAST = False       # --fast: 4-layer DRC + check_pcb only
@@ -87,8 +100,7 @@ CUT_LEFT = 0.5     # a cut leaves this much straight run, or none at all
 # 32 kHz crystal's two tracks are laid out against verify/via_rules.py rule d.
 SKIP_NETS = {"USB_D+", "USB_D-", "XTAL_32K_P", "XTAL_32K_N"}
 COLLINEAR_TOL = 1e-3   # mm perpendicular offset counted as collinear
-BATCH_CAP = 32     # max candidates per batch (bounds bisection depth)
-INDIV_THRESH = 6   # bisect down to this size, then test members one by one
+SLIDE_MIN = 0.1    # smallest slide worth a gate cycle
 
 
 def d(a, b):
@@ -248,9 +260,33 @@ def _tail(r):
     return ((r.stdout + r.stderr).strip().splitlines() or ["?"])[-1][:90]
 
 
+MARKS = []         # where the last failed gate pointed: (x, y, text)
+
+
+def _mark_drc(dd, waived=WAIVED):
+    import pcb_layout as pl
+    ox, oy = pl.BOARD["origin"]
+    for k in ("violations", "unconnected_items"):
+        for v in dd.get(k, []):
+            if k == "violations" and v.get("type") in waived:
+                continue
+            text = " ".join(i.get("description", "") for i in v.get("items", []))
+            pos = [v["pos"]] if "pos" in v else []
+            pos += [i["pos"] for i in v.get("items", []) if "pos" in i]
+            for q in pos:
+                MARKS.append((q["x"] - ox, q["y"] - oy, text))
+
+
+def _mark_text(r):
+    for line in (r.stdout + r.stderr).splitlines():
+        for x, y in re.findall(r"\((-?\d+\.?\d*), (-?\d+\.?\d*)\)", line):
+            MARKS.append((float(x), float(y), line))
+
+
 def gate():
     """Render + DRC + rule checks on the 4-layer board, then on the 2-layer
-    variant. Returns (ok, reason)."""
+    variant. Returns (ok, reason); a failure leaves its positions in MARKS."""
+    MARKS.clear()
     r = _run([sys.executable, os.path.join(HERE, "pcb.py")])
     if r.returncode != 0:
         return False, "pcb.py:" + _tail(r)
@@ -264,17 +300,20 @@ def gate():
         for v in dd.get("violations", []):
             if v.get("type") not in WAIVED:
                 h[v["type"]] = h.get(v["type"], 0) + 1
+        _mark_drc(dd)
         return False, "viol:" + ",".join(f"{k}x{n}" for k, n in h.items())
     # A finished board has no unconnected item, so any is a regression,
     # GND included: a pad under a no-fill keep-out has no pour to fall back on.
     nunc = len(dd.get("unconnected_items", []))
     if nunc:
+        _mark_drc(dd)
         return False, f"unconnected:{nunc}"
     if dd.get("schematic_parity"):
         return False, f"parity:{len(dd['schematic_parity'])}"
     for chk in (RULE_CHECKS[:1] if FAST else RULE_CHECKS):
         r = _run([sys.executable, os.path.join(PROJECT, "verify", chk)])
         if r.returncode != 0:
+            _mark_text(r)
             return False, f"{chk[:-3]}:" + _tail(r)
     if FAST:
         return True, "ok (fast: 4-layer DRC and check_pcb only)"
@@ -295,11 +334,13 @@ def gate():
     if n:
         first = next(v for k in ("violations", "unconnected_items",
                                  "schematic_parity") for v in dd.get(k, []))
+        _mark_drc(dd, waived=())
         return False, f"2L drc:{n} ({first.get('type')})"
     for chk in RULE_CHECKS:
         r = _run([sys.executable, os.path.join(PROJECT, "verify", chk), L2BOARD],
                  PCB_LAYERS="2")
         if r.returncode != 0:
+            _mark_text(r)
             return False, f"2L {chk[:-3]}:" + _tail(r)
     return True, "ok"
 
@@ -635,165 +676,295 @@ def all_tracks(tracks):
     return list(tracks) + _REST
 
 
-def candidates(tracks, vias, blacklist, min_gain, obst, screened=None):
-    """[(gain, ti, i, j, mid, centre)] for every span whose one-corner
-    replacement lowers the polyline's cost and survives the pre-screen. Best
-    gain first, at most one per track."""
-    per_net, vset = protected_coords(tracks, vias)
-    world = all_tracks(tracks)
-    wvias = all_vias(vias)
+def _line_x(p, u, q, v):
+    """Intersection of the line through p along u with the one through q
+    along v, or None when they are parallel."""
+    den = u[0] * v[1] - u[1] * v[0]
+    if abs(den) < 1e-9:
+        return None
+    t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
+    return (round(p[0] + t * u[0], 4), round(p[1] + t * u[1], 4))
+
+
+def slides(pts):
+    """Segments that can move sideways: (k, stops_neg, stops_pos, mid_at).
+    pts[k]..pts[k+1] slides along its normal; mid_at(s) gives the interior
+    vertices replacing pts[k]..pts[k+1] for a signed slide s. The stops are
+    the slides at which a neighbouring segment, or the segment itself, is
+    used up."""
     out = []
-    for ti, (net, layer, _w, pts) in enumerate(tracks):
-        if net in SKIP_NETS:
+    for k in range(1, len(pts) - 2):
+        a, b = pts[k], pts[k + 1]
+        ln = d(a, b)
+        if ln < 1e-6:
             continue
-        base = cost(pts)
-        best = None
-        for i in range(len(pts) - 2):
-            for j in range(i + 2, min(len(pts), i + MAX_SPAN + 1)):
-                inner = pts[i + 1:j]
-                if any(per_net[net][r3(p)] >= 2 or r3(p) in vset for p in inner):
-                    break   # a load-bearing vertex ends every longer span too
-                for mid in one_bend(pts[i], pts[j]):
-                    if list(mid) == list(inner):
-                        continue
-                    key = (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
-                    if key in blacklist:
-                        continue
-                    gain = base - cost(pts[:i + 1] + list(mid) + pts[j:])
-                    if gain < min_gain or (best and gain <= best[0]):
-                        continue
-                    ok, why = prescreen(world, wvias, obst, ti, i, j, mid)
-                    if not ok:
-                        if screened is not None:
-                            k = why.split(":")[0]
-                            screened[k] = screened.get(k, 0) + 1
-                        continue
-                    ctr = ((pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2)
-                    best = (gain, ti, i, j, tuple(mid), ctr)
-        # grow a chamfer as far as the neighbours allow: the largest cut the
-        # screen passes, found by bisection (a larger cut is assumed no easier)
-        for i, j, a, b, u_in, u_out, stops in corners(pts):
-            if any(per_net[net][r3(p)] >= 2 or r3(p) in vset
-                   for p in pts[i + 1:j]):
-                continue
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        n = (-u[1], u[0])
+        up = (a[0] - pts[k - 1][0], a[1] - pts[k - 1][1])
+        un = (pts[k + 2][0] - b[0], pts[k + 2][1] - b[1])
+        lp, lnx = math.hypot(*up), math.hypot(*un)
+        if lp < 1e-6 or lnx < 1e-6:
+            continue
+        up, un = (up[0] / lp, up[1] / lp), (un[0] / lnx, un[1] / lnx)
+        cp = up[0] * n[0] + up[1] * n[1]     # how fast each neighbour is
+        cn = un[0] * n[0] + un[1] * n[1]     # consumed per mm of slide
+        if abs(cp) < 1e-6 or abs(cn) < 1e-6:
+            continue                         # a neighbour runs parallel
 
-            def ok(t):
-                mid = cut_mid(pts, i, j, a, b, u_in, u_out, t)
-                if (net, layer, r3(pts[i]), r3(pts[j]), mid) in blacklist:
-                    return None
-                return mid if prescreen(world, wvias, obst, ti, i, j, mid)[0] \
-                    else None
+        def mid_at(s, k=k, a=a, b=b, u=u, n=n, up=up, un=un):
+            q = (a[0] + s * n[0], a[1] + s * n[1])
+            A = _line_x(pts[k - 1], up, q, u)
+            B = _line_x(pts[k + 2], un, q, u)
+            return tuple(p for p, end in ((A, pts[k - 1]), (B, pts[k + 2]))
+                         if d(p, end) > 1e-6) if d(A, B) > 1e-6 else (A,)
 
-            t = _fit(min(stops), stops)
-            mid = ok(t) if t >= CUT_MIN else None
-            if mid is None:
-                lo, hi = 0.0, min(stops)
-                while hi - lo > CUT_STEP:
-                    m = (lo + hi) / 2
-                    if ok(m) is not None:
-                        lo = m
-                    else:
-                        hi = m
-                t = _fit(math.floor(lo / CUT_STEP) * CUT_STEP, stops)
-                mid = ok(t) if t >= CUT_MIN else None
-                while mid is None and t >= 2 * CUT_MIN:   # gate said no: halve
-                    t = _fit(math.floor(t / 2 / CUT_STEP) * CUT_STEP, stops)
-                    mid = ok(t) if t >= CUT_MIN else None
-            if mid is None:
-                continue
-            gain = base - cost(pts[:i + 1] + list(mid) + pts[j:])
-            if gain < min_gain or (best and gain <= best[0]):
-                continue
-            ctr = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-            best = (gain, ti, i, j, mid, ctr)
-        if best:
-            out.append(best)
-    out.sort(reverse=True)
+        # sliding by s moves a back along the previous segment when s*cp < 0
+        lim = {+1: [], -1: []}
+        for sign in (+1, -1):
+            if sign * cp < 0:
+                lim[sign].append(lp * abs(cp))
+            if sign * cn > 0:
+                lim[sign].append(lnx * abs(cn))
+            # the segment itself shrinks to nothing where its ends meet
+            shrink = sign * (1 / cn * (un[0] * u[0] + un[1] * u[1])
+                             - 1 / cp * (up[0] * u[0] + up[1] * u[1]))
+            if shrink < -1e-9:
+                lim[sign].append(ln / -shrink)
+        out.append((k, tuple(lim[-1]), tuple(lim[+1]), mid_at))
     return out
 
 
+def best_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
+             min_gain, screened=None):
+    """The move on track ti that lowers its cost most and survives the
+    pre-screen: (gain, ti, i, j, mid, centre), or None."""
+    net, layer, _w, pts = tracks[ti]
+    if net in SKIP_NETS:
+        return None
+    base = cost(pts)
+    best = None
+
+    def fixed(inner):
+        return any(per_net[net][r3(p)] >= 2 or r3(p) in vset for p in inner)
+
+    def black(i, j, mid):
+        return (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid)) in blacklist
+
+    for i in range(len(pts) - 2):
+        for j in range(i + 2, min(len(pts), i + MAX_SPAN + 1)):
+            inner = pts[i + 1:j]
+            if fixed(inner):
+                break   # a load-bearing vertex ends every longer span too
+            for mid in one_bend(pts[i], pts[j]):
+                if list(mid) == list(inner) or black(i, j, mid):
+                    continue
+                gain = base - cost(pts[:i + 1] + list(mid) + pts[j:])
+                if gain < min_gain or (best and gain <= best[0]):
+                    continue
+                ok, why = prescreen(world, wvias, obst, ti, i, j, mid)
+                if not ok:
+                    if screened is not None:
+                        k = why.split(":")[0]
+                        screened[k] = screened.get(k, 0) + 1
+                    continue
+                ctr = ((pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2)
+                best = (gain, ti, i, j, tuple(mid), ctr)
+
+    def largest(i, j, mid_at, top, fit):
+        """Largest size <= top the screen passes, found by bisection (a
+        larger one is assumed no easier); halved while the gate has refused
+        it. Returns (mid, gain) or None."""
+        def ok(t):
+            mid = mid_at(t)
+            if black(i, j, mid):
+                return None
+            return mid if prescreen(world, wvias, obst, ti, i, j, mid)[0] \
+                else None
+
+        t = fit(top)
+        mid = ok(t) if t >= CUT_MIN else None
+        if mid is None:
+            lo, hi = 0.0, top
+            while hi - lo > CUT_STEP:
+                m = (lo + hi) / 2
+                if ok(m) is not None:
+                    lo = m
+                else:
+                    hi = m
+            t = fit(math.floor(lo / CUT_STEP) * CUT_STEP)
+            mid = ok(t) if t >= CUT_MIN else None
+            while mid is None and t >= 2 * CUT_MIN:
+                t = fit(math.floor(t / 2 / CUT_STEP) * CUT_STEP)
+                mid = ok(t) if t >= CUT_MIN else None
+        if mid is None:
+            return None
+        return mid, base - cost(pts[:i + 1] + list(mid) + pts[j:])
+
+    for i, j, a, b, u_in, u_out, stops in corners(pts):
+        if fixed(pts[i + 1:j]):
+            continue
+        got = largest(i, j,
+                      lambda t: cut_mid(pts, i, j, a, b, u_in, u_out, t),
+                      min(stops), lambda t: _fit(t, stops))
+        if got and got[1] >= min_gain and not (best and got[1] <= best[0]):
+            best = (got[1], ti, i, j, got[0],
+                    ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+
+    for k, stops_neg, stops_pos, mid_at in slides(pts):
+        if fixed(pts[k:k + 2]):
+            continue
+        for sign, stops in ((+1, stops_pos), (-1, stops_neg)):
+            top = min(stops, default=0.0)
+            if top < SLIDE_MIN:
+                continue
+            # a slide is worth trying only in the direction that shortens
+            probe = mid_at(sign * SLIDE_MIN)
+            if base - cost(pts[:k] + list(probe) + pts[k + 2:]) <= 0:
+                continue
+            got = largest(k - 1, k + 2, lambda t: mid_at(sign * t), top,
+                          lambda t: _fit(t, stops))
+            if got and got[1] >= min_gain and not (best and got[1] <= best[0]):
+                best = (got[1], ti, k - 1, k + 2, got[0],
+                        ((pts[k][0] + pts[k + 1][0]) / 2,
+                         (pts[k][1] + pts[k + 1][1]) / 2))
+    return best
+
+
+def _box(pts, pad=0.0):
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+
+
+def _hit(b1, b2):
+    return b1[0] <= b2[2] and b2[0] <= b1[2] and b1[1] <= b2[3] and b2[1] <= b1[3]
+
+
+def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None):
+    """Greedy plan: the best move on the board, applied to a working copy,
+    then the best move on that, until none is left. Each move is screened
+    against the copy, so lanes nested round a bend close up in one plan.
+    Returns the moves in order as (gain, ti, i, j, mid, centre, key, old)."""
+    work = [[n, l, w, list(pts)] for n, l, w, pts in tracks]
+    wvias = all_vias(vias)
+    picks, best = [], {}
+    stale = set(range(len(work)))
+    while cap is None or len(picks) < cap:
+        per_net, vset = protected_coords(work, vias)
+        world = all_tracks(work)
+        for ti in stale:
+            best[ti] = best_for(ti, work, world, wvias, obst, per_net, vset,
+                                blacklist, min_gain,
+                                screened if not picks else None)
+        stale = set()
+        top = max((c for c in best.values() if c), default=None)
+        if top is None:
+            break
+        gain, ti, i, j, mid, ctr = top
+        net, layer, _w, pts = work[ti]
+        key = (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
+        old = list(pts[i:j + 1])
+        new = [pts[i]] + list(mid) + [pts[j]]
+        picks.append((gain, ti, i, j, tuple(mid), ctr, key, (old, new)))
+        work[ti][3] = pts[:i + 1] + list(mid) + pts[j:]
+        # every track with copper near the span, before or after, may now
+        # have a different best move
+        zone = _box(old + new, 3.0)
+        stale = {t for t, (_n, lay, _w2, p) in enumerate(work)
+                 if lay == layer and _hit(_box(p), zone)}
+        stale.add(ti)
+    return picks, work
+
+
 def apply_moves(tracks, picks):
-    """Copy of tracks with each picked span replaced (one pick per track)."""
-    by = {ti: (i, j, mid) for _, ti, i, j, mid, _ in picks}
-    new = []
-    for ti, (net, layer, width, pts) in enumerate(tracks):
-        if ti in by:
-            i, j, mid = by[ti]
-            pts = pts[:i + 1] + list(mid) + pts[j:]
-        new.append([net, layer, width, list(pts)])
+    """Copy of tracks with the planned moves applied in order."""
+    new = [[n, l, w, list(pts)] for n, l, w, pts in tracks]
+    for _g, ti, i, j, mid, *_ in picks:
+        pts = new[ti][3]
+        new[ti][3] = pts[:i + 1] + list(mid) + pts[j:]
     return new
 
 
-def commit_and_gate(base, picks, vias):
+def commit_and_gate(base, picks, vias, stats):
     """Write base+picks, render, gate. Returns (ok, reason)."""
     write(apply_moves(base, picks), vias)
+    stats["gates"] += 1
     return gate()
 
 
-def _key(base, cand):
-    _, ti, i, j, mid, _ = cand
-    net, layer, _w, pts = base[ti]
-    return (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
+def blame(picks):
+    """Index of the planned move the failed gate points at, or None when the
+    report names no single one. A mark counts for a move when it lies within
+    NEAR of the move's new copper; several moves of one track near the same
+    marks are one corner worked twice, and the last of them is blamed."""
+    hit = set()
+    for x, y, text in MARKS:
+        near = [k for k, p in enumerate(picks)
+                if min(seg_pt_dist((x, y), a, b) for a, b in _segs(p[7][1]))
+                <= NEAR]
+        named = [k for k in near if f"[{picks[k][6][0]}]" in text
+                 or f" {picks[k][6][0]} " in text]
+        hit.update(named or near)
+    if not hit:
+        return None
+    if len({picks[k][1] for k in hit}) == 1:
+        return max(hit)
+    return None
 
 
-def _reject(base, cand, reason, stats):
-    stats["rejected"].append((base[cand[1]][0], cand[5], cand[0], reason))
-
-
-def _sift(base, batch, vias, stats):
-    """Bisect to isolate offenders; below INDIV_THRESH test members one by
-    one. Returns candidates that each passed in a gated group. No cross-group
-    guarantee: resolve() adds the single top-level union confirm."""
-    ok, reason = commit_and_gate(base, batch, vias)
-    stats["gates"] += 1
-    if ok:
-        return list(batch)
-    if len(batch) == 1:
-        _reject(base, batch[0], reason, stats)
-        return []
-    if len(batch) <= INDIV_THRESH:
-        keep = []
-        for c in batch:
-            ok, reason = commit_and_gate(base, [c], vias)
-            stats["gates"] += 1
-            if ok:
-                keep.append(c)
-            else:
-                _reject(base, c, reason, stats)
-        return keep
-    mid = len(batch) // 2
-    return (_sift(base, batch[:mid], vias, stats)
-            + _sift(base, batch[mid:], vias, stats))
-
-
-def resolve(base, batch, vias, stats):
-    """Subset of `batch` guaranteed to pass the gate as a whole."""
-    keep = _sift(base, batch, vias, stats)
-    if len(keep) == len(batch) or len(keep) < 2:
-        return keep
-    ok, _ = commit_and_gate(base, keep, vias)
-    stats["gates"] += 1
-    if ok:
-        return keep
-    acc = []   # rare cross-candidate interaction: rebuild greedily
-    for c in keep:
-        ok, _ = commit_and_gate(base, acc + [c], vias)
-        stats["gates"] += 1
+def culprit(base, picks, vias, stats):
+    """(index of the move to refuse, reason, longest prefix known to pass).
+    Bisects the plan's order: a prefix of a plan is itself a plan."""
+    lo, hi, why = 0, len(picks), ""     # prefix(lo) passes, prefix(hi) fails
+    while hi - lo > 1:
+        m = (lo + hi) // 2
+        ok, reason = commit_and_gate(base, picks[:m], vias, stats)
         if ok:
-            acc.append(c)
-    return acc
+            lo = m
+        else:
+            hi, why = m, reason
+    return hi - 1, why, lo
 
 
-def build_batch(cands):
-    """Greedy batch of candidates more than SEP apart (one per track by
-    construction)."""
-    batch = []
-    for cand in cands:
-        if all(d(cand[5], o[5]) > SEP for o in batch):
-            batch.append(cand)
-            if len(batch) >= BATCH_CAP:
-                break
-    return batch
+# --- rejections kept between runs -------------------------------------------
+
+def _context(key, world, wvias):
+    """Hash of the other copper within NEAR of a move's new path: the move
+    is worth another try once this changes."""
+    import hashlib
+    net, layer, a, b, mid = key
+    box = _box([a, *mid, b], NEAR)
+    near = sorted((n, tuple(map(r3, (p, q))))
+                  for n, lay, _w, pts in world if lay == layer and n != net
+                  for p, q in _segs(pts) if _hit(_box([p, q]), box))
+    nv = sorted((n, r3((x, y))) for n, x, y in wvias
+                if n != net and _hit(_box([(x, y)]), box))
+    import pcb_layout as pl
+    two = repr((pl.TRACKS_2L, pl.STITCH_2L, pl.STITCH_DROP_2L))
+    return hashlib.sha1(repr((near, nv, two)).encode()).hexdigest()[:12]
+
+
+def load_rejected(world, wvias):
+    """Keys of the recorded rejections whose surroundings still stand."""
+    try:
+        rows = json.load(open(REJECTED))
+    except FileNotFoundError:
+        return set(), []
+    live, keep = set(), []
+    for r in rows:
+        key = (r["net"], r["layer"], tuple(r["from"]), tuple(r["to"]),
+               tuple(tuple(p) for p in r["path"]))
+        if r["target"] != TARGET:
+            keep.append(r)
+        elif _context(key, world, wvias) == r["context"]:
+            live.add(key)
+            keep.append(r)
+    return live, keep
+
+
+def save_rejected(rows):
+    rows = sorted(rows, key=lambda r: (r["target"], r["net"], r["from"]))
+    with open(REJECTED, "w") as f:
+        f.write("[\n" + ",\n".join(json.dumps(r) for r in rows) + "\n]\n")
 
 
 # --- via slide (--vias) ----------------------------------------------------
@@ -958,10 +1129,8 @@ def vias_main(dry):
 def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
-    global SEP, MIN_GAIN, MAX_SPAN, TARGET, FAST
+    global MIN_GAIN, MAX_SPAN, TARGET, FAST
     FAST = "--fast" in args
-    if "--sep" in args:
-        SEP = float(args[args.index("--sep") + 1])
     if "--min-gain" in args:
         MIN_GAIN = float(args[args.index("--min-gain") + 1])
     if "--span" in args:
@@ -978,21 +1147,25 @@ def main():
 
     coll = collinear_pass(tracks, vias)
     obst = load_obstacles()
-    screened = {}
-    cands = candidates(tracks, vias, set(), MIN_GAIN, obst, screened)
+    blacklist, kept = (set(), []) if "--retry" in args else \
+        load_rejected(all_tracks(tracks), all_vias(vias))
+    known = len(blacklist)
 
     if dry:
-        print(f"straighten --dry-run  target={TARGET} sep={SEP} "
+        screened = {}
+        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst, screened)
+        print(f"straighten --dry-run  target={TARGET} "
               f"min-gain={MIN_GAIN} span={MAX_SPAN}")
         print(f"  vertices: {v0}  track length: {l0:.1f}mm  cost: {c0:.1f}")
         print(f"  collinear merges available: {coll}")
-        print(f"  re-route candidates (best per track): {len(cands)}  "
-              f"cost gain (single pass) ~{sum(c[0] for c in cands):.2f}")
-        print(f"  pre-screened out: {sum(screened.values())}  {screened}")
-        for gain, ti, i, j, mid, ctr in cands[:40]:
-            net, layer, _w, pts = tracks[ti]
-            print(f"    {net:16} {layer} {r3(pts[i])}..{r3(pts[j])} "
-                  f"{j - i - 1} -> {len(mid)} vertices, gain {gain:.2f}")
+        print(f"  planned moves: {len(picks)}  cost gain "
+              f"~{sum(c[0] for c in picks):.2f}  "
+              f"(skipping {known} recorded rejections)")
+        print(f"  pre-screened out on the first look: "
+              f"{sum(screened.values())}  {screened}")
+        for gain, ti, i, j, mid, ctr, key, (old, new) in picks[:60]:
+            print(f"    {key[0]:16} {key[1]} {key[2]}..{key[3]} "
+                  f"{len(old) - 2} -> {len(mid)} vertices, gain {gain:.2f}")
         print("  (dry run: nothing written, no DRC)")
         return
 
@@ -1011,42 +1184,64 @@ def main():
     print(f"collinear pass: removed {coll} vertices, gate ok "
           f"({nverts(tracks)} verts, {length(tracks):.1f}mm)", flush=True)
 
-    stats = {"gates": 1, "rejected": []}
-    blacklist = set()
+    stats = {"gates": 1}
+    rejected = []
     accepted = 0
     it = 0
     while True:
-        cands = candidates(tracks, vias, blacklist, MIN_GAIN, obst)
-        if not cands:
+        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst)
+        if not picks:
             break
-        batch = build_batch(cands)
         it += 1
-        keep = resolve(tracks, batch, vias, stats)
-        for c in batch:
-            if c not in keep:
-                blacklist.add(_key(tracks, c))
-        tracks = apply_moves(tracks, keep)
-        accepted += len(keep)
-        print(f"iter {it:3d}: batch {len(batch):2d}  accepted {len(keep):2d}  "
-              f"(total {accepted}, rejected {len(stats['rejected'])}, "
-              f"gates {stats['gates']}, verts {nverts(tracks)})", flush=True)
+        ok, reason = commit_and_gate(tracks, picks, vias, stats)
+        if ok:
+            tracks = apply_moves(tracks, picks)
+            accepted += len(picks)
+            print(f"pass {it:3d}: {len(picks):3d} moves accepted  "
+                  f"(total {accepted}, rejected {len(rejected)}, "
+                  f"gates {stats['gates']}, verts {nverts(tracks)})", flush=True)
+            continue
+        k, good = blame(picks), 0
+        how = "report"
+        if k is None:
+            k, why, good = culprit(tracks, picks, vias, stats)
+            reason, how = why or reason, "bisection"
+        bad = picks[k]
+        rejected.append({
+            "target": TARGET, "net": bad[6][0], "layer": bad[6][1],
+            "from": list(bad[6][2]), "to": list(bad[6][3]),
+            "path": [list(p) for p in bad[6][4]], "gain": round(bad[0], 2),
+            "reason": reason, "key": bad[6]})
+        blacklist.add(bad[6])
+        # a prefix the bisection saw pass is kept; the rest is planned again
+        tracks = apply_moves(tracks, picks[:good])
+        accepted += good
+        print(f"pass {it:3d}: {len(picks):3d} moves planned, {bad[6][0]} at "
+              f"({bad[5][0]:.1f}, {bad[5][1]:.1f}) refused by {how}: {reason}; "
+              f"kept the first {good}  (gates {stats['gates']})", flush=True)
 
     write(tracks, vias)
     ok, reason = gate()
+    if "--retry" in args:        # a retry replaces what the file held
+        kept = [r for r in kept if r["target"] != TARGET]
+    world = all_tracks(tracks)     # contexts are taken on the board as left
+    for r in rejected:
+        r["context"] = _context(r.pop("key"), world, all_vias(vias))
+    save_rejected(kept + rejected)
     v1, l1 = nverts(tracks), length(tracks)
     c1 = sum(cost(t[3]) for t in tracks)
     print("\n=== straighten summary ===")
-    print(f"vertices:     {v0} -> {v1}  ({coll} collinear, {accepted} re-routes)")
+    print(f"vertices:     {v0} -> {v1}  ({coll} collinear, {accepted} moves)")
     print(f"track length: {l0:.2f} -> {l1:.2f} mm  (-{l0 - l1:.2f})")
     print(f"cost:         {c0:.2f} -> {c1:.2f}")
-    print(f"candidates:   accepted {accepted}, rejected {len(stats['rejected'])}")
+    print(f"moves:        accepted {accepted}, rejected {len(rejected)}, "
+          f"skipped {known} recorded rejections")
     print(f"gate cycles:  {stats['gates']};  final gate: {reason}")
-    if stats["rejected"]:
+    if rejected:
         print("rejections (net @ centre, gain, reason):")
-        for net, ctr, g, why in sorted(stats["rejected"], key=lambda x: -x[2])[:15]:
-            print(f"  {net:14} @({ctr[0]:.2f},{ctr[1]:.2f})  {g:.2f}  {why}")
-        if len(stats["rejected"]) > 15:
-            print(f"  ... +{len(stats['rejected']) - 15} more")
+        for r in sorted(rejected, key=lambda r: -r["gain"]):
+            print(f"  {r['net']:14} {r['layer']} {tuple(r['from'])}.."
+                  f"{tuple(r['to'])}  {r['gain']:.2f}  {r['reason']}")
     if not ok:
         print("WARNING: final gate not clean")
         sys.exit(1)
