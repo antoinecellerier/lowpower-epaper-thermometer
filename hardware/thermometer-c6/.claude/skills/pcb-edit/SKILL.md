@@ -115,6 +115,10 @@ board, with zero DRC items allowed.
   link in `TRACKS_2L` and a via in `STITCH_2L` (`generator/pcb_layout.py`)
   that tie the pocket to ground. `STITCH_DROP_2L` lists 4-layer stitch vias
   the variant must not render.
+- **Two pieces of variant copper are not negotiable**: the B.Cu ground link
+  across the sensor island's bridge, which is the island's return path
+  there, and the path from U1's centre pad to the back pour through its via
+  south of the SDA lane. A lane that needs either gone stays where it is.
 - **Run the rule checks on the variant's board file** with `PCB_LAYERS=2`
   set, as `make gate` does. Without it they apply the 4-layer expectations.
 
@@ -135,9 +139,9 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `crossings.py [BOARD] [--exclude NETS] [--vs REF]` | placement quality: airwire crossings and length from pad positions only, with a before/after delta |
 | `adjacency.py [BOARD] [--all] [--gnd-pairs]` | placement quality: parts sitting far from, or facing away from, the pads they connect to |
 | `freespot.py W H [--ignore=…] [--near=…]` | courtyard-aware free rectangles — has a starved part anywhere else to go? |
-| `netmap.py OUT.png NET [NET …] [--crop …]` | chosen nets in colour over the whole board, back copper dashed: where a net goes and what it wraps around |
+| `netmap.py OUT.png NET [NET …] [--crop …] [--true]` | chosen nets in colour over the whole board, back copper dashed: where a net goes and what it wraps around; `--true` draws real widths, for judging gaps |
 | `padspot.py NET [NET …] [--dia MM]` | legal back-side spots for a bare bench pad on or near a net's B.Cu copper |
-| `tidy_survey.py [BOARD] [--wiggles\|--detours\|--vias]` | copper tidiness: micro segments, jogs, acute turns, per-net detour over the pad-to-pad floor, vias near the edge or far from their pad |
+| `tidy_survey.py [BOARD] [--wiggles\|--detours\|--vias\|--spacing]` | copper tidiness: micro segments, jogs, acute turns, per-net detour over the pad-to-pad floor, vias near the edge or far from their pad, slack between parallel lanes |
 | `tidy_log.py [list\|check\|add]` | the record of clean-up attempts; `check` re-tests each forced detour's blockers against the board (`trace-tidy` skill) |
 | `occupancy.py` / `reach.py` / `probe.py` / `gap.py` | corridor and reachability analysis; built for the retired A* and documented in `ROUTER-NOTES.md`, still useful for "why can't this net get there" |
 

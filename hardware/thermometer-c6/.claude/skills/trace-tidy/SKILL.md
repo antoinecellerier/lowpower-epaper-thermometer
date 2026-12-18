@@ -24,12 +24,14 @@ nothing.
 
 1. **Mechanical pass.** `make tidy` runs `generator/straighten.py` on the
    signal tracks, the GND tracks and the stitch vias. Each move is gated on
-   both board variants. Rerun until its summaries accept nothing. Commit.
+   both board variants. Rerun until its summaries accept nothing. Commit,
+   `verify/tidy_rejected.json` included.
 2. **Survey.** `python3 verify/tidy_survey.py` prints one line per section.
-   `--wiggles`, `--detours` and `--vias` print the tables.
+   `--wiggles`, `--detours`, `--vias` and `--spacing` print the tables.
 3. **Check the log.** `python3 verify/tidy_log.py check`. An entry that
    STANDS is not worth repeating. An entry marked RETRY lost a blocker and
-   is a candidate again.
+   is a candidate again. One marked ROOM kept its blockers, but copper left
+   the area it wanted.
 4. **Pick candidates**: nets 3 mm or more over their floor, vias with copper
    under 1.0 mm from the edge or a long stub to their pad, and whatever
    jogs, micro segments and acute turns the mechanical pass left. Skip what
@@ -40,11 +42,29 @@ nothing.
 
 ## What the mechanical pass cannot do
 
-`straighten.py` replaces a stretch of one polyline by the shortest 45-degree
-path between the same two points, and slides a stitch via along its own
-stub. It moves no other net. Reordering lanes, moving a via past another
-net, changing which side a pad is entered from and re-planning a detour are
-trials.
+`straighten.py` works on one polyline at a time and only ever shortens it.
+It replaces a stretch by the shortest 45-degree path, grows a corner's
+chamfer, slides a segment sideways along its neighbours, and slides a stitch
+via along its own stub. Lanes nested round a bend close up on each other,
+innermost first. It moves no via on a signal net and no other net.
+
+That leaves three kinds of trial:
+
+- **Topology.** Reordering lanes, moving a via past another net, changing
+  which side a pad is entered from, re-planning a detour.
+- **Packing that costs length.** The pass never lengthens a track, so it
+  will not move a bundle to hand its slack to the far side. Do that as a
+  trial when a logged entry wants the room, and pin the result with the via
+  or track that uses it, or the next pass slides the lanes back.
+- **Its variant-only rejections.** A row in `verify/tidy_rejected.json`
+  whose reason starts with `2L` passed on the 4-layer board and failed only
+  on the 2-layer variant. The fix is to re-lay the variant's own copper
+  (`TRACKS_2L`, `STITCH_2L`), not to give up the move, unless the copper in
+  the way is one the variant cannot lose (`pcb-edit`, "The 2-layer
+  variant").
+
+The pass skips a recorded rejection while the copper around it stands.
+`--retry` tests them all again.
 
 ## Rules for a trial
 
@@ -99,3 +119,9 @@ useful later:
   `evidence`, and the copper that stood in the way in `blockers`.
 - **Quote the failing line.** "DRC failed" cannot be told from a typo. The
   check's own line, with its coordinates, can.
+- **Say where room would have helped.** A forced entry's `wants` names the
+  area and layer. `check` then reports what a later pass freed there, which
+  ties a clean-up to the trial it serves.
+- **A re-check is an entry too.** After a RETRY or ROOM that changes
+  nothing, add a forced entry that says so. The latest entry for an item is
+  the one `check` judges.

@@ -34,6 +34,8 @@ track and part where the entry says it was: all found means the entry STANDS
 and the attempt is not worth repeating; any moved or gone means RETRY, and
 the line names which. A `rule` blocker always stands; it is there to be read.
 An entry followed by a later "kept" entry for the same item reads DONE.
+A later entry that is not "kept" replaces the earlier ones for its item:
+`check` judges the latest, `list` still prints them all.
 
 `wants` ties a need to the space a later clean-up frees. `check` measures
 each wanted rect again and prints what left it. An entry whose wanted area
@@ -189,6 +191,8 @@ def main():
                for x in es[k + 1:]):
             print(f"DONE   {e['item']:14} ({e['date']}, {e['commit']}) "
                   f"solved later in {done[e['item']]}")
+            continue
+        if any(x["item"] == e["item"] for x in es[k + 1:]):
             continue
         res = [stands(b, state) for b in e["blockers"]]
         gone = [d for ok, d in res if not ok]
