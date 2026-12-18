@@ -219,7 +219,7 @@ TRACKS = [
     # panel gate: north row -> under the module -> north of U7, south lane of
     # the panel band -> south-west of the band's diagonal -> round the gate cell
     ('EPD_PWR_EN', 'F.Cu', 0.2, [(11.35, 8.25), (11.35, 10.0)]),
-    ('EPD_PWR_EN', 'B.Cu', 0.2, [(11.35, 10.0), (12.75, 8.6), (19.5, 8.6), (20.75, 7.35), (22.9, 7.35), (23.25, 7.0), (32.55, 7.0), (34.8, 9.25), (34.8, 13.2), (39.1, 17.5), (40.05, 17.5), (40.45, 17.9), (40.45, 20.98), (38.98, 22.45), (37.25, 22.45)]),
+    ('EPD_PWR_EN', 'B.Cu', 0.2, [(11.35, 10.0), (12.75, 8.6), (19.5, 8.6), (20.75, 7.35), (22.9, 7.35), (23.25, 7.0), (32.55, 7.0), (32.55, 10.95), (39.1, 17.5), (40.05, 17.5), (40.45, 17.9), (40.45, 20.98), (38.98, 22.45), (37.25, 22.45)]),
     ('EPD_PWR_EN', 'F.Cu', 0.2, [(37.25, 22.45), (37.55, 22.15), (37.55, 21.46)]),
     # BOOT: north of U7 beside the gate lane, up to SW2 on F.Cu; a B.Cu branch
     # drops east of the RF chain to its pull-up

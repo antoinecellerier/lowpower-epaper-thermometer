@@ -795,6 +795,9 @@ TRACKS_2L = [
     # TP2's pocket (closed by the EPD_PWR_EN lane east of it): C14.2 out
     # north-east to a via on the main pour
     ('GND', 'F.Cu', 0.2, [(39.0, 17.075), (39.775, 16.3), (39.99, 16.3)]),
+    # D5's pocket (between the EPD_PWR_EN lane at x 32.55 and the panel
+    # diagonals): its via west under D5 to C41.2, on the main pour
+    ('GND', 'F.Cu', 0.3, [(33.45, 8.75), (32.775, 8.75), (31.85, 9.675), (31.7, 9.675)]),
 ]
 STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3), (39.99, 16.3, 0.5, 0.3)]
 STITCH_DROP_2L = [(23.4, 26.6), (49.95, 17.25), (50.55, 14.3), (51.5, 15.5)]
