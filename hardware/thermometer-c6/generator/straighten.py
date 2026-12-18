@@ -18,8 +18,11 @@ repeats until no move improves the board:
   collinear  drop vertices that sit on the line between their neighbours.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
+  via move   (--sigvias) move a signal via that joins exactly two track ends,
+             one per layer, to where the two tracks together are shortest,
+             and re-lay the segment of each that ends on it.
 
-    python3 generator/straighten.py [--layout | --vias] [--dry-run] [--fast]
+    python3 generator/straighten.py [--layout | --vias | --sigvias] [--dry-run] [--fast]
                                     [--min-gain MM] [--span N] [--retry]
 
 Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
@@ -606,6 +609,12 @@ def prescreen(tracks, vias, obst, ti, i, j, mid):
         if min(seg_rect_dist(a, b, rect) for a, b in old) == 0.0 \
                 and min(seg_rect_dist(a, b, rect) for a, b in new) > 0.0:
             return False, "own-pad"
+    return clear(tracks, vias, obst, net, layer, w, new)
+
+
+def clear(tracks, vias, obst, net, layer, w, new):
+    """Clearance of new segments of `net` on `layer` to other-net tracks,
+    vias and pads, the keep-outs, the board edge and the island slot."""
     half = w / 2
     bw, bh = obst["size"]
     for a, b in new:
@@ -965,7 +974,7 @@ def load_rejected(world, wvias):
     for r in rows:
         key = (r["net"], r["layer"], tuple(r["from"]), tuple(r["to"]),
                tuple(tuple(p) for p in r["path"]))
-        if r["target"] != TARGET:
+        if r["target"] != TARGET or r["target"] == "sigvias":
             keep.append(r)
         elif _context(key, world, wvias) == r["context"]:
             live.add(key)
@@ -1003,12 +1012,12 @@ def _along(pts, s):
     return pts[-1], list(pts)
 
 
-def via_ok(p, world, wvias, obst, self_xy):
-    """Pre-screen a GND via at p: clear of other-net tracks on both layers,
-    0.8 mm from other vias, the mask dam from every pad, keep-outs, and no
-    nearer the board edge than 1.0 mm of copper."""
+def via_ok(p, world, wvias, obst, self_xy, net="GND"):
+    """Pre-screen a via of `net` at p: clear of other-net tracks on both
+    layers, 0.8 mm from other vias, the mask dam from every pad, keep-outs,
+    and no nearer the board edge than 1.0 mm of copper."""
     for n2, _l2, w2, p2 in world:
-        if n2 == "GND":
+        if n2 == net:
             continue
         need = VIA_R + w2 / 2 + (0.3 if n2 in obst["hv"] else 0.2) - SLACK
         for k in range(len(p2) - 1):
@@ -1136,6 +1145,197 @@ def vias_main(dry):
         sys.exit(1)
 
 
+# --- signal via move (--sigvias) ---------------------------------------------
+
+GRID = ((1, 0), (0, 1), (1, 1), (1, -1))
+
+
+def _sigvia_sites(a, b, v):
+    """Places worth trying for a via between track vertices a and b: where a
+    45-degree line through a meets one through b (both end segments stay
+    single), and steps along the two segments that end on it now."""
+    out = []
+    for da in GRID:
+        for db in GRID:
+            x = _line_x(a, da, b, db)
+            if x and d(x, a) > 0.2 and d(x, b) > 0.2:
+                out.append((x, None))
+    for end, other in ((a, "b"), (b, "a")):
+        # steps of 0.05 mm on the longer axis keep the via on round numbers
+        dx, dy = end[0] - v[0], end[1] - v[1]
+        m = max(abs(dx), abs(dy))
+        k = 1
+        while k * VIA_STEP < m - 0.2:
+            out.append(((round(v[0] + k * VIA_STEP * dx / m, 4),
+                         round(v[1] + k * VIA_STEP * dy / m, 4)), other))
+            k += 1
+    return out
+
+
+def sigvia_candidates(tracks, vias, obst, blacklist):
+    """[(gain, net, v, v2, [(ti, new_pts), (tj, new_pts)])], best first: for
+    each via that joins exactly two track ends on different layers and sits
+    in no pad, the cheapest screened place for it."""
+    world = all_tracks(tracks)
+    wvias = all_vias(vias)
+    per_net, vset = protected_coords(world, wvias)
+    out = []
+    for net, vx, vy in vias:
+        v = r3((vx, vy))
+        if net in SKIP_NETS:
+            continue
+        ends, mids = [], 0
+        for ti, (n, _l, _w, pts) in enumerate(world):
+            if n != net:
+                continue
+            for k, p in enumerate(pts):
+                if r3(p) == v:
+                    if k in (0, len(pts) - 1) and ti < len(tracks):
+                        ends.append((ti, k == 0))
+                    else:
+                        mids += 1
+        if len(ends) != 2 or mids or tracks[ends[0][0]][1] == tracks[ends[1][0]][1]:
+            continue
+        if any(n == net and r[0] <= v[0] <= r[2] and r[1] <= v[1] <= r[3]
+               for n, _f, _b, r in obst["pads"]):
+            continue
+        runs = []           # each track oriented to end on the via
+        for ti, first in ends:
+            pts = tracks[ti][3]
+            runs.append((ti, list(reversed(pts)) if first else list(pts), first))
+        (ti, P, _), (tj, Q, _) = runs
+        base = cost(P) + cost(Q)
+        best = None
+        # each track may give up its last corner too: ka, kb are how many
+        # segments of P and Q are laid again
+        for ka in (1, 2):
+            for kb in (1, 2):
+                if ka >= len(P) or kb >= len(Q):
+                    continue
+                if any(per_net[net][r3(q)] >= 2 or r3(q) in vset
+                       for q in P[-ka:-1] + Q[-kb:-1]):
+                    continue    # a dropped corner carries a tee or a via
+                a, b = P[-1 - ka], Q[-1 - kb]
+                # whatever of the same net meets the old segments away from
+                # their far ends would be left behind
+                old = _segs(P[-1 - ka:]) + _segs(Q[-1 - kb:])
+                if any(n == net and t not in (ti, tj)
+                       and any(_touch(q, old) and d(q, a) > EPS and d(q, b) > EPS
+                               for q in (pts[0], pts[-1]))
+                       for t, (n, _l, _w, pts) in enumerate(world)):
+                    continue
+                for x, bend in _sigvia_sites(a, b, v):
+                    if (net, v, x) in blacklist:
+                        continue
+                    tails = {"a": [[]], "b": [[]]}
+                    if bend:
+                        tails[bend] = one_bend(a if bend == "a" else b, x)
+                    for ma in tails["a"]:
+                        for mb in tails["b"]:
+                            P2 = P[:-ka] + list(ma) + [x]
+                            Q2 = Q[:-kb] + list(mb) + [x]
+                            gain = base - cost(P2) - cost(Q2)
+                            if gain < VIA_MIN_GAIN or (best and gain <= best[0]):
+                                continue
+                            if not via_ok(x, world, wvias, obst, v, net):
+                                continue
+                            if not all(clear(world, wvias, obst, net,
+                                             tracks[t][1], tracks[t][2],
+                                             _segs(R[-2 - len(m):]))[0]
+                                       for t, R, m in ((ti, P2, ma), (tj, Q2, mb))):
+                                continue
+                            # an own-net pad under an old segment stays met
+                            lost = False
+                            for t, R0, R2, k in ((ti, P, P2, ka), (tj, Q, Q2, kb)):
+                                f = tracks[t][1] == "F.Cu"
+                                for n, on_f, on_b, r in obst["pads"]:
+                                    if n == net and (on_f if f else on_b) \
+                                            and min(seg_rect_dist(p, q, r) for p, q
+                                                    in _segs(R0[-1 - k:])) == 0.0 \
+                                            and min(seg_rect_dist(p, q, r) for p, q
+                                                    in _segs(R2[len(R0) - 1 - k:])) > 0.0:
+                                        lost = True
+                            if lost:
+                                continue
+                            best = (gain, net, v, x, [
+                                (t, list(reversed(R)) if first else R)
+                                for (t, _r, first), R in zip(runs, (P2, Q2))])
+        if best:
+            out.append(best)
+    out.sort(key=lambda c: -c[0])
+    return out
+
+
+def write_sigvia(tracks, vias, cand):
+    """Move one signal via and the two tracks that end on it, text-exact.
+    Returns the new (tracks, vias), or None when the VIAS row is not unique."""
+    _gain, net, v, x, new = cand
+    src = open(ROUTES).read()
+    row, row2 = f"('{net}', {v[0]}, {v[1]})", f"('{net}', {x[0]}, {x[1]})"
+    if src.count(row) != 1:
+        return None
+    open(ROUTES, "w").write(src.replace(row, row2))
+    tracks = [[n, l, w, list(p)] for n, l, w, p in tracks]
+    for ti, pts in new:
+        tracks[ti][3] = pts
+    write(tracks, vias)
+    return tracks, [(n, x[0], x[1]) if (n, r3((a, b))) == (net, v) else (n, a, b)
+                    for n, a, b in vias]
+
+
+def sigvias_main(dry):
+    tracks, vias = load()
+    obst = load_obstacles()
+    blacklist = set()
+    try:
+        rows = json.load(open(REJECTED))
+    except FileNotFoundError:
+        rows = []
+    for r in rows:
+        if r["target"] == "sigvias":
+            blacklist.add((r["net"], tuple(r["from"]), tuple(r["to"])))
+    l0 = length(tracks)
+    if dry:
+        cands = sigvia_candidates(tracks, vias, obst, blacklist)
+        print(f"straighten --sigvias --dry-run: {len(cands)} signal vias "
+              f"have a cheaper place, cost gain ~{sum(c[0] for c in cands):.1f}")
+        for gain, net, v, x, _new in cands:
+            print(f"  {net:14} via {v} -> {x}  gain {gain:.2f}")
+        return
+    moved = gates = 0
+    while True:
+        cands = sigvia_candidates(tracks, vias, obst, blacklist)
+        if not cands:
+            break
+        cand = cands[0]
+        gain, net, v, x, _new = cand
+        before = open(ROUTES).read()
+        disk = list(_ON_DISK)
+        got = write_sigvia(tracks, vias, cand)
+        ok, reason = (False, "VIAS row not unique") if got is None else gate()
+        gates += got is not None
+        if ok:
+            tracks, vias = got
+            moved += 1
+            print(f"{net} via {v} -> {x}  gain {gain:.2f}", flush=True)
+        else:
+            open(ROUTES, "w").write(before)
+            _ON_DISK[:] = disk
+            blacklist.add((net, v, x))
+            rows.append({"target": "sigvias", "net": net, "layer": "",
+                         "from": list(v), "to": list(x), "path": [],
+                         "gain": round(gain, 2), "reason": reason,
+                         "context": ""})
+            print(f"{net} via {v} -> {x}  rejected: {reason}", flush=True)
+    ok, reason = gate()
+    save_rejected(rows)
+    print(f"\n=== straighten --sigvias summary ===\nmoved {moved} vias, "
+          f"track length {l0:.2f} -> {length(tracks):.2f} mm, "
+          f"{gates} gate cycles; final gate: {reason}")
+    if not ok:
+        sys.exit(1)
+
+
 # --- main ------------------------------------------------------------------
 
 def main():
@@ -1150,6 +1350,8 @@ def main():
     if "--vias" in args:
         TARGET = "layout"
         return vias_main(dry)
+    if "--sigvias" in args:
+        return sigvias_main(dry)
     if "--layout" in args:
         TARGET = "layout"
 

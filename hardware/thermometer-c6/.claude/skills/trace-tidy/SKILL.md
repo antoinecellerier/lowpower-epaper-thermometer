@@ -23,7 +23,7 @@ Run the steps in order and repeat from step 1 until a whole round changes
 nothing.
 
 1. **Mechanical pass.** `make tidy` runs `generator/straighten.py` on the
-   signal tracks, the GND tracks and the stitch vias. Each move is gated on
+   signal tracks, the GND tracks, the stitch vias and the signal vias. Each move is gated on
    both board variants. Rerun until its summaries accept nothing. Commit,
    `verify/tidy_rejected.json` included.
 2. **Survey.** `python3 verify/tidy_survey.py` prints one line per section.
@@ -44,9 +44,11 @@ nothing.
 
 `straighten.py` works on one polyline at a time and only ever shortens it.
 It replaces a stretch by the shortest 45-degree path, grows a corner's
-chamfer, slides a segment sideways along its neighbours, and slides a stitch
-via along its own stub. Lanes nested round a bend close up on each other,
-innermost first. It moves no via on a signal net and no other net.
+chamfer, slides a segment sideways along its neighbours, slides a stitch via
+along its own stub, and moves a signal via that joins just two track ends to
+where the pair is shortest. Lanes nested round a bend close up on each
+other, innermost first. It moves one net at a time, and no via that carries
+a tee or sits in a pad.
 
 That leaves three kinds of trial:
 

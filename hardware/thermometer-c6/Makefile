@@ -187,6 +187,8 @@ tidy:
 	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py
 	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --layout
 	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --vias
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --sigvias
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py
 	python3 verify/tidy_survey.py
 
 gerbers2: pcb2
