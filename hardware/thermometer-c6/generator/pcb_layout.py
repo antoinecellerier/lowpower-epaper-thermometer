@@ -434,12 +434,19 @@ TRACKS = [
     ('GND', 'F.Cu', 0.2, [(19.97, 13.45), (19.25, 13.45), (19.0, 13.2)]),
     # stubs to a second ground via (STITCH) where one via carried a function:
     # battery return J1.2, Q6's gate, the west button rail, charger U4.2,
-    # the radio's supply cap C33
+    # the radio's supply cap C33, the PA shunt C39 with C5, the battery
+    # divider's switch Q5 with R19 and R21, the booster caps C19 and C20,
+    # and C14 with the GND bench pad TP2 (the 2-layer variant's only way
+    # out of TP2's pocket)
     ('GND', 'F.Cu', 0.5, [(21.15, 24.15), (21.75, 24.75)]),
     ('GND', 'F.Cu', 0.3, [(22.7, 22.89), (22.7, 23.7)]),
     ('GND', 'F.Cu', 0.3, [(5.5, 2.05), (4.9, 2.65)]),
     ('GND', 'F.Cu', 0.3, [(4.74, 30.1), (3.2, 30.1)]),
     ('GND', 'F.Cu', 0.2, [(19.0, 13.2), (18.15, 13.2)]),
+    ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (31.9, 13.68)]),
+    ('GND', 'F.Cu', 0.3, [(10.45, 26.2625), (10.45, 27.46), (10.2, 27.71)]),
+    ('GND', 'F.Cu', 0.3, [(43.25, 11.6), (42.15, 10.5)]),
+    ('GND', 'F.Cu', 0.2, [(39.0, 17.075), (39.375, 16.7), (40.1, 16.7)]),
     ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.25), (31.2, 14.6)]),
 ]
 VIAS = []
@@ -525,6 +532,10 @@ STITCH = [
     (4.9, 2.65, 0.6, 0.3),
     (3.2, 30.1, 0.6, 0.3),
     (18.15, 13.2, 0.6, 0.3),
+    (31.9, 13.68, 0.6, 0.3),
+    (10.2, 27.71, 0.6, 0.3),
+    (42.15, 10.5, 0.6, 0.3),
+    (40.1, 16.7, 0.5, 0.3),
 ]
 
 # Ground on the three lower layers: In1.Cu is the solid reference plane under
@@ -792,14 +803,11 @@ TRACKS_2L = [
     ('GND', 'B.Cu', 0.2, [(19.0, 13.2), (18.4, 12.6), (18.4, 12.35), (18.95, 11.8), (22.7, 11.8), (23.3, 12.4)]),
     # U7: GND pin 20 east between L3 and the pull-ups, then south to C39.2
     ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (27.03, 12.415), (29.94, 12.415), (30.2, 12.675), (30.2, 13.2), (30.68, 13.68), (30.85, 13.68)]),
-    # TP2's pocket (closed by the EPD_PWR_EN lane east of it): C14.2 out
-    # north-east to a via on the main pour
-    ('GND', 'F.Cu', 0.2, [(39.0, 17.075), (39.375, 16.7), (40.1, 16.7)]),
     # D5's pocket (between the EPD_PWR_EN lane at x 32.55 and the panel
     # diagonals): its via west under D5 to C41.2, on the main pour
     ('GND', 'F.Cu', 0.3, [(33.45, 8.75), (32.775, 8.75), (31.85, 9.675), (31.7, 9.675)]),
 ]
-STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3), (40.1, 16.7, 0.5, 0.3)]
+STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3)]
 STITCH_DROP_2L = [(23.4, 26.6), (49.95, 17.25), (50.55, 14.3), (51.5, 15.5)]
 if LAYERS == 2:
     TRACKS = TRACKS + TRACKS_2L
