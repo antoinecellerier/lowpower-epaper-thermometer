@@ -480,14 +480,16 @@ def add_silk(board):
     # FAB_STAMP appends a fab-export tag (git hash + date) to the "rev <REV>"
     # silk line; empty/unset leaves the committed silk untouched.
     stamp = os.environ.get("FAB_STAMP", "").strip()
-    rev_line = f"\nrev {circuit.REV}\n"
+    rev_line = f"rev {circuit.REV}"
     stamped = 0
     for entry in pl.SILK:
         text, x, y, size, rot = entry[:5]
         if stamp:
-            n = text.count(rev_line)
+            lines = text.split("\n")
+            n = lines.count(rev_line)
             if n:
-                text = text.replace(rev_line, f"\nrev {circuit.REV} {stamp}\n")
+                text = "\n".join(f"{rev_line} {stamp}" if l == rev_line else l
+                                 for l in lines)
                 stamped += n
         layer = entry[5] if len(entry) > 5 else "F.SilkS"
         # Optional horizontal/vertical justification (default centre/centre).

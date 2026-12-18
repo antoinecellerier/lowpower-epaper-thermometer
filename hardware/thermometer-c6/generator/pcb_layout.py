@@ -730,15 +730,18 @@ SILK = [
     ("GND", PLACE["TP1"][0], round(PLACE["TP1"][1] + TP_S, 3), 0.8, 0),  # TP1, south of it
 
     # === BACK (B.SilkS, mirrored) ===
-    # Project block, a footer along the south edge west of J3: URL, product
-    # name, "rev B" (holds the check_pcb "rev " token) and the indoor charge
-    # range as one phrase. It is clear of every pad and of J3's shell tabs,
-    # 15mm from the nearest bench-pad label, with two vias under its glyphs.
-    # Stored justify is verbatim (SetMirrored does not flip it), so "R"/top
-    # puts the lines' common edge at x5.3, the right-hand end seen from the
-    # back.
-    (f"github.com/antoinecellerier\nLow Power ePaper Thermometer\nrev {REV}\n"
-     "CHARGE INDOORS 0-45°C", 5.3, 25.8, 0.8, 0, "B.SilkS", "R", "T"),
+    # Project block, a footer along the south edge west of J3: product name,
+    # URL, the indoor charge range as one phrase and "rev B" (holds the
+    # check_pcb "rev " token). The rev line is last because the fab stamp
+    # lengthens it to x 24.4 with glyphs that change per export, and only
+    # that row is free of via holes over its whole length. Order and anchor
+    # keep every hole 0.07 mm or more from a glyph; the block is clear of
+    # every pad and of J3's shell tabs, 15mm from the nearest bench-pad
+    # label. Stored justify is verbatim (SetMirrored does not flip it), so
+    # "R"/top puts the lines' common edge at x6.57, the right-hand end seen
+    # from the back.
+    ("Low Power ePaper Thermometer\ngithub.com/antoinecellerier\n"
+     f"CHARGE INDOORS 0-45°C\nrev {REV}", 6.57, 25.96, 0.8, 0, "B.SilkS", "R", "T"),
     # AE1 (the 868MHz wire land): one label on the back, under the land's
     # anchor hole, on the line of the bench-pad row's names and 0.4 mm east
     # of centre to stand clear of MOSI. It is read once, when the wire goes
