@@ -171,6 +171,9 @@ static void epd_configure_pins()
   // wiring limit. Do not "fix" it by enabling _readData without probing that panel
   // first. If it is a wiring limit, the options are 3-wire mode or an SDO on the
   // FPC, and only then does it become a board question.
+#if defined(USE_RADIO_SX1231) && (RADIO_SCK != 19 || RADIO_MOSI != 18)
+#error "the SPI shim keeps one set of pins: a radio on other SCK/MOSI pins leaves the panel without data"
+#endif
   SPI.begin(19 /* SCK, D8 */, -1, 18 /* MOSI, D10 */, -1);
   // Reconfigure DC and BUSY after SPI.begin() since it may have claimed them
   // as MISO/SS (GPIO20/21 are the default SPI MISO/SS on C6).

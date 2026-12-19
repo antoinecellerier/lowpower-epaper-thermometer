@@ -187,6 +187,8 @@ To check when it is built; results go to
 | Every burst clocks two lines into the unpowered panel | untested |
 
 If the panel loads the lines, move SCK and MOSI to MTMS (GPIO4) and MTDI (GPIO5).
+The SPI shim then has to learn to switch pins; until it does, such a rig is a
+compile error.
 
 ## Unused pins
 
