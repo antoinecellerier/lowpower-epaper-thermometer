@@ -54,6 +54,9 @@ enum CrashStage : uint8_t {
   STAGE_LP_INIT,   // (re)loading the ULP/LP program
   STAGE_SLEEP,     // entering deep sleep
   STAGE_USB_WINDOW,// parked awake for a USB host instead of sleeping
+#ifdef USE_RADIO_SX1231
+  STAGE_RADIO,     // heater control step, including its radio burst
+#endif
 };
 
 // Sentinel value for hours with no readings (e.g., gap after device restart).
@@ -64,6 +67,21 @@ enum CrashStage : uint8_t {
 // Any real reading will be below/above these, so the first reading always wins.
 #define TEMP_INIT_MIN_X10  ((int16_t) 9990)   //  999.0 C
 #define TEMP_INIT_MAX_X10  ((int16_t)-9990)   // -999.0 C
+
+#ifdef USE_RADIO_SX1231
+// Heater control, as the panel shows it. Only slow quantities: the relay's own
+// on/off state is absent on purpose, because showing it would tempt a redraw at
+// every flip.
+struct HeatDisplay {
+  bool enabled;        // heater control is built in, not just a radio fitted
+  bool radio_fault;    // the last attempt to reach the radio failed
+  bool duty_limited;   // the last burst was refused by the hourly airtime limit
+  bool no_heat;        // full demand for too long: holding the eco target instead
+  uint8_t percent;     // on-fraction of the running cycle
+  float target_c;      // what is being held
+  uint32_t bursts;     // sent since power-on
+};
+#endif
 
 // Data needed by the display — passed by value/pointer to avoid
 // coupling the display module to Thermometer's RTC globals.
@@ -164,6 +182,9 @@ struct DisplayStats {
   char     crash_task[16];     // coredump crashed task name
   char     crash_elf_sha[9];   // first 8 hex chars of the crashing build's
                                // ELF SHA256 — pairs the PC with the right ELF
+#ifdef USE_RADIO_SX1231
+  HeatDisplay heat;
+#endif
 };
 
 // Panel health, inferred from the BUSY line during the last refresh.

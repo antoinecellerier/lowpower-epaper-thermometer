@@ -1,5 +1,7 @@
 #pragma once
-// Arduino SPI API over ESP-IDF spi_master, write-only (MISO unused).
+// Arduino SPI API over ESP-IDF spi_master. Write-only: transfer() returns nothing
+// read, but the bus can carry a MISO pin for a second device added to it with
+// spi_bus_add_device().
 // Surface = what GxEPD2 uses: begin/end, beginTransaction(SPISettings)/
 // endTransaction, byte transfer(). Per-byte polling transactions with the bus
 // acquired for the whole transaction; EPD refresh time dominates the overhead.
@@ -26,7 +28,8 @@ public:
 
 class SPIClass {
 public:
-  // No-arg form uses per-target board defaults (GxEPD2 calls begin() itself)
+  // No-arg form uses per-target board defaults (GxEPD2 calls begin() itself).
+  // A MISO pin, once given, is kept by every later begin() that names none.
   void begin(int sck = -1, int miso = -1, int mosi = -1, int ss = -1);
   void end();
   void beginTransaction(const SPISettings &settings);
@@ -47,6 +50,7 @@ private:
   void maybeYield(size_t bytes);
 
   bool _busInited = false;
+  int _miso = -1;
   spi_device_handle_t _dev = nullptr;
   uint32_t _devClock = 0;
   uint8_t _devMode = 0xFF;

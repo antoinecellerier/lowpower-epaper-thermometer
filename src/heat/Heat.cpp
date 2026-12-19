@@ -1,0 +1,176 @@
+// Device glue: the SPI bus, RTC memory and settings under the portable parts.
+#include "Heat.h"
+#ifdef USE_RADIO_SX1231
+
+#include "app_common.h"
+#include "AirtimeGuard.h"
+#include "SPI.h"
+#include "Sx1231.h"
+#include "esp_attr.h"
+#include <math.h>
+#include <string.h>
+#include "esp_rom_sys.h"
+#include "esp_rtc_time.h"
+#ifdef USE_HEATER_CONTROL
+#include "HeatLoop.h"
+#endif
+
+RTC_NOINIT_ATTR static AirtimeLog s_airtime_log;
+RTC_DATA_ATTR static uint8_t s_radio_result = 0; // RadioResult of the last contact
+
+namespace {
+
+// Attached only for as long as it is used. The panel driver owns the bus and may
+// tear it down, which fails while a second device is registered on it.
+class SpiRadioBus : public RadioBus
+{
+public:
+  SpiRadioBus()
+  {
+    SPI.begin(RADIO_SCK, RADIO_MISO, RADIO_MOSI, -1);
+    spi_device_interface_config_t cfg = {};
+    cfg.clock_speed_hz = 1000000;
+    cfg.mode = 0;
+    cfg.spics_io_num = RADIO_NSS;
+    cfg.queue_size = 1;
+    _ok = spi_bus_add_device(SPI2_HOST, &cfg, &_dev) == ESP_OK;
+  }
+  ~SpiRadioBus()
+  {
+    if (!_ok)
+      return;
+    spi_bus_remove_device(_dev);
+    // Removing the device releases the pin; keep the radio deselected while the
+    // panel uses the bus, with or without the external pull-up.
+    gpio_set_level((gpio_num_t)RADIO_NSS, 1);
+    gpio_set_direction((gpio_num_t)RADIO_NSS, GPIO_MODE_OUTPUT);
+  }
+  SpiRadioBus(const SpiRadioBus &) = delete;
+  SpiRadioBus &operator=(const SpiRadioBus &) = delete;
+
+  bool transfer(const uint8_t *tx, uint8_t *rx, size_t n) override
+  {
+    if (!_ok || n > sizeof(_tx))
+      return false;
+    memcpy(_tx, tx, n);
+    spi_transaction_t t = {};
+    t.length = n * 8;
+    t.tx_buffer = _tx;
+    t.rx_buffer = rx ? _rx : nullptr;
+    if (spi_device_polling_transmit(_dev, &t) != ESP_OK)
+      return false;
+    if (rx)
+      memcpy(rx, _rx, n);
+    return true;
+  }
+  int64_t now_us() override { return esp_timer_get_time(); }
+  void wait_us(uint32_t us) override
+  {
+    const int64_t until = now_us() + us;
+    // vTaskDelay(n) ends between n-1 and n ticks from now, so this never
+    // overshoots; the rest is too short for the scheduler.
+    const TickType_t ticks = pdMS_TO_TICKS(us / 1000);
+    if (ticks > 1)
+      vTaskDelay(ticks);
+    const int64_t left = until - now_us();
+    if (left > 0)
+      esp_rom_delay_us((uint32_t)left);
+  }
+  int64_t clock_s() override { return (int64_t)(esp_rtc_get_time_us() / 1000000ULL); }
+
+private:
+  spi_device_handle_t _dev = nullptr;
+  bool _ok = false;
+  // The driver moves whole words.
+  alignas(4) uint8_t _tx[64];
+  alignas(4) uint8_t _rx[64];
+};
+
+} // namespace
+
+void heat_radio_boot_guard()
+{
+  SpiRadioBus bus;
+  AirtimeGuard airtime(s_airtime_log);
+  Sx1231 radio(bus, airtime);
+  const RadioResult r = radio.sleep();
+  s_radio_result = (uint8_t)r;
+  LOGI("Radio: boot guard: %s", r == RadioResult::Ok ? "asleep" : radio_result_name(r));
+}
+
+#ifdef USE_HEATER_CONTROL
+
+RTC_DATA_ATTR static HeatState s_state;
+RTC_DATA_ATTR static int64_t s_next_s = 0;
+
+struct HeatSettings {
+  HeatTargets targets;
+  X2dConfig link;
+  PiConfig control;
+};
+
+static HeatSettings heat_settings()
+{
+  HeatSettings s;
+  s.targets = {HEAT_TARGET_C, HEAT_ECO_C, HEAT_MAX_C};
+  s.link.address = {HEAT_X2D_HOUSE, HEAT_X2D_SRC};
+  return s;
+}
+
+void heat_step(bool reading_ok, float temp_c)
+{
+  heat_state_check(s_state);
+  const HeatSettings settings = heat_settings();
+  SpiRadioBus bus;
+  AirtimeGuard airtime(s_airtime_log);
+  Sx1231 radio(bus, airtime);
+  PiController controller(s_state.control, settings.control);
+  X2dLink link(s_state.link, settings.link);
+
+  const int64_t now_s = bus.clock_s();
+  const int64_t start_us = bus.now_us();
+  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, settings.targets, controller, link, radio);
+  s_next_s = step.next_s;
+  if (step.link.tried)
+    s_radio_result = (uint8_t)step.link.result;
+
+  LOGI("Heat: t=%lld %.2fC target %.1f %s %u%% integral %.3f%s next in %lld s", (long long)now_s,
+       temp_c, settings.targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
+       step.request.percent, s_state.control.integral, step.request.no_heat ? " NOHEAT" : "",
+       (long long)(step.next_s - now_s));
+  if (step.link.tried)
+    LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", step.link.frame,
+         radio_result_name(step.link.result), (unsigned)s_state.link.bursts,
+         (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
+}
+
+uint64_t heat_limit_sleep_us(uint64_t sleep_us)
+{
+  const int64_t now_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  // A second late rather than early: an early wake finds nothing due and costs
+  // another one.
+  int64_t wait_s = s_next_s - now_s + 1;
+  if (wait_s < 1)
+    wait_s = 1;
+  const uint64_t wait_us = (uint64_t)wait_s * 1000000ULL;
+  return wait_us < sleep_us ? wait_us : sleep_us;
+}
+
+#endif // USE_HEATER_CONTROL
+
+void heat_fill_display(HeatDisplay *out)
+{
+  *out = {};
+  const RadioResult r = (RadioResult)s_radio_result;
+  out->duty_limited = r == RadioResult::DutyLimit;
+  out->radio_fault = r != RadioResult::Ok && !out->duty_limited;
+#ifdef USE_HEATER_CONTROL
+  out->enabled = true;
+  out->target_c = s_state.control.stalled ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
+  out->percent = s_state.control.percent;
+  out->no_heat = s_state.control.stalled;
+  out->bursts = s_state.link.bursts;
+#endif
+}
+
+#endif // USE_RADIO_SX1231

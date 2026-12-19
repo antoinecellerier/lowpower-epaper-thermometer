@@ -24,15 +24,20 @@ SPIClass SPI;
 
 void SPIClass::begin(int sck, int miso, int mosi, int ss)
 {
-    (void)miso;
-    (void)ss; // e-paper is write-only, CS driven as plain GPIO by GxEPD2
-    if (_busInited)
+    (void)ss; // CS driven as plain GPIO by GxEPD2
+    const bool rewire = miso >= 0 && miso != _miso;
+    if (_busInited && !rewire)
         return;
+    if (rewire)
+    {
+        end();
+        _miso = miso;
+    }
 
     spi_bus_config_t buscfg = {};
     buscfg.sclk_io_num = (sck >= 0) ? sck : SPI_DEFAULT_SCK;
     buscfg.mosi_io_num = (mosi >= 0) ? mosi : SPI_DEFAULT_MOSI;
-    buscfg.miso_io_num = -1;
+    buscfg.miso_io_num = _miso;
     buscfg.quadwp_io_num = -1;
     buscfg.quadhd_io_num = -1;
     // No DMA: transfers are 1-64 bytes (GxEPD2 is byte-wise), and skipping the

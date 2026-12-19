@@ -32,6 +32,7 @@
 #include "TempHistory.h"
 #include "RtcHistory.h"
 #include "HistoryStore.h"
+#include "heat/Heat.h"
 
 // Used for JTAG. Avoid for other purposes if possible
 // Firebeetle Pin | JTAG PIN
@@ -877,7 +878,10 @@ DisplayStats make_display_stats()
     historical_data.hourly, historical_data.hourly_count, hourly_start,
     historical_data.hourly_latest_time, current_entry, has_current,
     ulp_reinit_count, s_wake_causes_raw,
-    0, 0, "", 0, 0, 0, "", ""  // crash fields, assigned below
+    0, 0, "", 0, 0, 0, "", "", // crash fields, assigned below
+#ifdef USE_RADIO_SX1231
+    {},                        // heat, likewise
+#endif
   };
   s.crash_count = crash_log.crash_count;
   s.crash_stage = crash_log.last_stage;
@@ -888,6 +892,9 @@ DisplayStats make_display_stats()
   s.crash_pc = crash_log.pc;
   memcpy(s.crash_task, crash_log.task, sizeof(s.crash_task));
   memcpy(s.crash_elf_sha, crash_log.elf_sha, sizeof(s.crash_elf_sha));
+#ifdef USE_RADIO_SX1231
+  heat_fill_display(&s.heat);
+#endif
   return s;
 }
 
@@ -932,13 +939,20 @@ void start_deep_sleep()
     if (vbus_present())
       safety_net_us = (uint64_t)SLEEP_INTERVAL_S * 1000000ULL;
 #endif
+#ifdef USE_HEATER_CONTROL
+    safety_net_us = heat_limit_sleep_us(safety_net_us);
+#endif
     esp_sleep_enable_timer_wakeup(safety_net_us);
     LOGI("Sleeping with ULP wakeup (timer safety net: %d s)", (int)(safety_net_us / 1000000ULL));
   }
   else
   {
-    esp_sleep_enable_timer_wakeup((uint64_t)SLEEP_INTERVAL_S * 1000000ULL);
-    LOGI("Sleeping for %d seconds", SLEEP_INTERVAL_S);
+    uint64_t sleep_us = (uint64_t)SLEEP_INTERVAL_S * 1000000ULL;
+#ifdef USE_HEATER_CONTROL
+    sleep_us = heat_limit_sleep_us(sleep_us);
+#endif
+    esp_sleep_enable_timer_wakeup(sleep_us);
+    LOGI("Sleeping for %d seconds", (int)(sleep_us / 1000000ULL));
   }
 #ifdef HAS_USB_SERVICE_WINDOW
   // Wake the instant USB is plugged in, so a reflash never has to wait out a
@@ -2164,6 +2178,13 @@ static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
   // recorded as hours that measured nothing.
   update_hourly_history(now, &nowtm, temp, temp_trusted, battery_code);
 
+#ifdef USE_HEATER_CONTROL
+  // Before the render: the radio shares the panel's bus, and the frame then shows
+  // the cycle that is running rather than the previous one.
+  crash_log.stage = STAGE_RADIO;
+  heat_step(temp_trusted, temp);
+#endif
+
   LOGI("now: %ld. next clear time: %ld. first boot time: %ld. prev_temp: %.1f",
        (long)now, (long)next_clear_time, (long)first_boot_time, previous_temp);
   // RENDER covers both the periodic clear and the refresh below — either can
@@ -2873,6 +2894,12 @@ void setup()
 #endif
 
   setup_serial();
+#ifdef USE_RADIO_SX1231
+  // First, before anything that can fail or hang. Not on a deep-sleep wake: the
+  // radio keeps its state through one.
+  if (s_wake_cause == ESP_SLEEP_WAKEUP_UNDEFINED)
+    heat_radio_boot_guard();
+#endif
   crash_forensics_on_boot();
 
 #if defined(HAS_ULP_SUPPORT) && defined(SOC_ULP_FSM_SUPPORTED)

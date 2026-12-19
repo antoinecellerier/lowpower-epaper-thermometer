@@ -71,6 +71,20 @@
 // `c<ppm>` while armed.
 //#define DRIFT_COMPENSATION
 
+// SX1231/SX1231H radio fitted, bare or as an RFM69 module. Every firmware for a
+// board that carries one needs this, heating or not: the radio powers up drawing
+// 1.25mA (datasheet), and this is what puts it to sleep at boot. Pins must all be
+// named. See docs/heater-control.md.
+//#define USE_RADIO_SX1231
+//#define RADIO_SCK  19
+//#define RADIO_MOSI 18
+//#define RADIO_MISO 23
+//#define RADIO_NSS  22   // not a pin the boot ROM drives; pull-up to 3V3
+
+// Regulate a heater through that radio. Sends to a made-up address unless
+// local-secrets.h names a real one.
+//#define USE_HEATER_CONTROL
+
 // Bench knobs are NOT rig properties — pass them as build flags instead:
 // DISABLE_SERIAL (already in [release]), DISABLE_WIFI, NO_ULP, MOCK_DISPLAY_DATA.
 
