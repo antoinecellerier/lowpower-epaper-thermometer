@@ -74,9 +74,10 @@ time 60 minutes are guesses to tune on a heater.
 - This state outlives a panic, so a crash does not restart the 6 hours below.
 - A sensor fault or a reading at `HEAT_MAX_C` turns the heat off at once, until
   the next cycle.
-- After 6 hours at full demand it holds `HEAT_ECO_C` and raises `! NOHEAT`, until
-  the target changes or the room reaches it. A heater too small for a very cold
-  day triggers this too.
+- After 6 hours at full demand it holds `HEAT_ECO_C` for 6 hours, then tries the
+  target again, and so on. `! NOHEAT` shows from the first drop until the room
+  reaches the target or the target changes. The gaps in this rule are in
+  [Before a real heater](#before-a-real-heater).
 
 ### Protocol: `X2dLink`
 
@@ -119,7 +120,7 @@ includes the badges.
 |---|---|
 | `! NORF` | the last attempt to use the radio failed |
 | `! RFLIM` | the last burst was refused by the airtime limit |
-| `! NOHEAT` | 6 hours at full demand; holding eco |
+| `! NOHEAT` | 6 hours at full demand, and the target not reached since |
 
 ## Host tests
 
@@ -138,14 +139,42 @@ the address and undefined-behaviour sanitizers.
 `make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
 The simulated room says the loop is sound, not that its constants suit a real one.
 
+## Before a real heater
+
+The 6-hour limit has to be reworked before this leaves the USB breadboard and the
+made-up address. It asks how long full demand has lasted, when the question is
+whether heat arrives. Nothing below is built, and every threshold is a guess to
+set on recorded curves.
+
+| Gap | Proposal |
+|---|---|
+| A room that warms slowly counts as a failure | restart the 6 hours at each 0.5 C gained toward the target |
+| A reading stuck below eco: eco itself asks for full heat, so the limit does nothing | limit the on-fraction during the wait at eco, not only the target |
+| A heater too small for the day: the drop to eco makes the room colder still | a room that cools once the demand drops was being heated: go back to the target at once |
+| A sensor that reads low but follows the room: progress never stops, so the first proposal alone would heat for longer | keep an absolute limit on full demand above the progress rule |
+
+Simulated on 2026-12-19, in a room starting at 10 C with a 10-hour time constant
+and 5 C outside, target 19 C, eco 16 C:
+
+| Room temperature full heat would end at | As built | With the progress rule |
+|---|---|---|
+| 25 C | target after 16.3 h | 9.4 h |
+| 21 C | never, cycles between 15.7 and 18.2 C | 17.3 h |
+| 20 C | never, cycles between 15.6 and 17.8 C | 23.3 h |
+| 18 C | out of reach | out of reach |
+
+A reading stuck at 12 C keeps the heat on throughout a simulated 48
+hours. The longer-term detectors are in acova-sdr
+`docs/integration-control.md`, "Knowing whether the heaters follow".
+
 ## Not built
 
 - The ESP32-E. It compiles, but `post_build_check_rtc.py` fails the build: the RTC
   sections end at word 1864, past `ULP_DATA_BASE` at 1800 (debug build,
   2026-12-19).
 - A short wake that only sends. Every edge is a full wake, about 200 more a day
-  in the simulated room, so this is for USB power only. Those wakes also advance `boot_count`, which
-  paces the first time sync and the repaint of a sensor fault.
+  in the simulated room, so this is for USB power only. Those wakes also advance
+  `boot_count`, which paces the first time sync and the repaint of a sensor fault.
 - Settings in NVS, a console, entry on the device, a weekly programme.
 - Holding the output while on USB, where the sensor reads high. The XIAO cannot
   sense USB power.

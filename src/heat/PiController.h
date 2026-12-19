@@ -12,12 +12,21 @@ struct PiConfig {
   float band_c = 1.5f;
   uint16_t integral_s = 3600;
   uint32_t max_full_s = 6 * 3600;
+  uint32_t retry_s = 6 * 3600; // at eco after that, before trying the target again
+};
+
+// Whether the room follows the target.
+enum : uint8_t {
+  PI_FOLLOWS = 0,
+  PI_HOLDING_ECO = 1, // full demand ran out of time
+  PI_RETRYING = 2,    // at the target again, not reached yet
 };
 
 // All-zero is a valid clean state.
 struct PiState {
   int64_t cycle_start_s;
   int64_t full_since_s;
+  int64_t held_since_s;
   float integral; // 0..1, the on-fraction that holds the room at target
   float target_c; // what the running cycle was computed for
   uint16_t on_s;
@@ -25,7 +34,7 @@ struct PiState {
   uint8_t running;
   uint8_t cancelled; // the cycle was cut short; its time is not integrated
   uint8_t full;      // full_since_s is valid
-  uint8_t stalled;   // full demand ran out of time; regulating to eco
+  uint8_t stalled;   // PI_FOLLOWS, PI_HOLDING_ECO or PI_RETRYING
   uint8_t reserved;
 };
 

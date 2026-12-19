@@ -27,11 +27,25 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
 
   // Reaching the target proves the heat arrives after all.
   if (reading.temp_c >= targets.target_c)
-    _s.stalled = 0;
-  if (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s)
-    _s.stalled = 1;
+  {
+    _s.stalled = PI_FOLLOWS;
+    _s.full = 0;
+  }
+  if (_s.stalled == PI_HOLDING_ECO)
+  {
+    if (now_s - _s.held_since_s >= (int64_t)_c.retry_s)
+    {
+      _s.stalled = PI_RETRYING;
+      _s.full = 0; // a whole new allowance
+    }
+  }
+  else if (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s)
+  {
+    _s.stalled = PI_HOLDING_ECO;
+    _s.held_since_s = now_s;
+  }
 
-  const float target = _s.stalled ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
+  const float target = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
   const float error = target - reading.temp_c;
   const float p = error / _c.band_c;
   float u = p + _s.integral;
@@ -67,15 +81,16 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
 {
   if (_s.running && now_s < _s.cycle_start_s)
   {
-    // The clock restarted. The cycle's position is lost; how long full demand
-    // has lasted is kept as a duration, or a reset would restart that limit.
-    if (_s.full)
-      _s.full_since_s = now_s - (_s.cycle_start_s - _s.full_since_s);
+    // The clock restarted. The cycle's position is lost; how long full demand or
+    // the wait at eco has lasted is kept as a duration, or a reset would restart
+    // those limits.
+    _s.full_since_s = now_s - (_s.cycle_start_s - _s.full_since_s);
+    _s.held_since_s = now_s - (_s.cycle_start_s - _s.held_since_s);
     _s.running = 0;
   }
   if (_s.running && fabsf(targets.target_c - _s.target_c) > 0.01f)
   {
-    _s.stalled = 0;
+    _s.stalled = PI_FOLLOWS;
     _s.full = 0;
     _s.cancelled = 1; // a partial cycle toward another target
     begin_cycle(now_s, reading, targets);
@@ -99,7 +114,7 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
   r.demand = on ? HeatDemand::On : HeatDemand::Off;
   r.idle = _s.on_s == 0;
   r.percent = _s.percent;
-  r.no_heat = _s.stalled;
+  r.no_heat = _s.stalled != PI_FOLLOWS;
   r.next_s = _s.cycle_start_s + (on ? _s.on_s : _c.cycle_s);
   return r;
 }

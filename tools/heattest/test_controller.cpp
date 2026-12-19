@@ -213,11 +213,58 @@ static void safety()
     CHECK(!q.no_heat, "reaching the target clears it");
   }
   {
+    CASE("six hours at eco, then the target is tried again");
+    Rig r;
+    int64_t t = 1000;
+    for (; t <= 1000 + 6 * 3600; t += 900)
+      r.at(t, 17);
+    const int64_t held = r.now;
+    for (; t < held + 6 * 3600; t += 900)
+      CHECK(r.at(t, 17).demand == HeatDemand::Off);
+    HeatRequest q = r.at(held + 6 * 3600, 17);
+    CHECK(q.demand == HeatDemand::On && q.no_heat, "tried again, not yet proven");
+    const int64_t retried = r.now;
+    for (t = retried + 900; t < retried + 6 * 3600; t += 900)
+      CHECK(r.at(t, 17).demand == HeatDemand::On);
+    CHECK(r.at(retried + 6 * 3600, 17).demand == HeatDemand::Off, "a full six hours, then eco again");
+    q = r.at(retried + 12 * 3600, 17);
+    CHECK(q.demand == HeatDemand::On && q.no_heat, "and again");
+    CHECK(!r.at(r.now + 900, 19).no_heat, "reaching the target clears it");
+  }
+  {
+    CASE("full demand at eco does not eat into the retry");
+    Rig r;
+    int64_t t = 1000;
+    for (; t < 1000 + 12 * 3600; t += 900)
+      r.at(t, 12);
+    for (; t < 1000 + 18 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(r.state.stalled == PI_RETRYING);
+    CHECK(r.at(1000 + 18 * 3600, 17).demand == HeatDemand::Off);
+  }
+  {
+    CASE("a clock restart does not restart the wait at eco");
+    Rig r;
+    for (int64_t t = 500000; t <= 500000 + 11 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(r.state.stalled == PI_HOLDING_ECO);
+    for (int64_t t = 10; t < 2 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(r.state.stalled == PI_RETRYING);
+  }
+  {
+    CASE("target reached just as the six hours end: no flag");
+    Rig r;
+    for (int64_t t = 1000; t < 1000 + 6 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(!r.at(1000 + 6 * 3600, 19).no_heat);
+  }
+  {
     CASE("a new target clears the flag");
     Rig r;
     for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
       r.at(t, 17);
-    CHECK(r.state.stalled);
+    CHECK(r.state.stalled == PI_HOLDING_ECO);
     const HeatRequest q = r.at(r.now + 60, 17, {18.5f, 16, 25});
     CHECK(!q.no_heat && q.demand == HeatDemand::On);
   }
@@ -290,19 +337,21 @@ static void closed_loop()
   const struct
   {
     const char *name;
-    double outside, start;
+    double outside, start, eco, full_rise;
     double settles; // daily mean, once settled
     double tolerance;
     double peak;
     int min_edges, max_edges; // per day, once settled
   } rooms[] = {
-      {"cold day", 0, 15, 19, 0.1, 19.6, 100, 192},
-      {"mild day", 10, 16, 19, 0.1, 19.6, 100, 192},
-      {"barely any heat", 17, 18, 19, 0.2, 19.6, 2, 192},
-      {"no heat needed", 22, 22, 22, 0.1, 22.1, 0, 0},
-      // Never reaches 19 C, so after six hours it holds eco instead. That is the
+      {"cold day", 0, 15, 10, 30, 19, 0.1, 19.6, 100, 192},
+      {"mild day", 10, 16, 10, 30, 19, 0.1, 19.6, 100, 192},
+      {"barely any heat", 17, 18, 10, 30, 19, 0.2, 19.6, 2, 192},
+      {"no heat needed", 22, 22, 10, 30, 22, 0.1, 22.1, 0, 0},
+      // Over six hours to warm up: one spell at eco, then the target is reached.
+      {"slow warm-up", 5, 10, 16, 20, 19, 0.1, 19.6, 100, 192},
+      // Never reaches 19 C, so it alternates between full heat and eco. That is the
       // rule as designed; on a very cold day it costs comfort.
-      {"not enough heater", -15, 10, 10, 0.1, 19, 100, 192},
+      {"not enough heater", -15, 10, 10, 30, 10.8, 0.6, 19, 2, 192},
   };
   for (const auto &c : rooms)
   {
@@ -310,9 +359,10 @@ static void closed_loop()
     Room room;
     room.outside = c.outside;
     room.temp = c.start;
+    room.full_rise = c.full_rise;
     PiState state = {};
     PiController pi(state);
-    const HeatTargets targets = {19, 10, 25};
+    const HeatTargets targets = {19, (float)c.eco, 25};
     bool on = false;
     int edges = 0;
     double peak = -99, sum = 0;

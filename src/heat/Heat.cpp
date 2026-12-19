@@ -194,9 +194,9 @@ void heat_fill_display(HeatDisplay *out)
   heat_state_check(s_control);
   heat_state_check(s_link);
   out->enabled = true;
-  out->target_c = s_control.control.stalled ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
+  out->target_c = s_control.control.stalled == PI_HOLDING_ECO ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
   out->percent = s_control.control.percent;
-  out->no_heat = s_control.control.stalled;
+  out->no_heat = s_control.control.stalled != PI_FOLLOWS;
   out->bursts = s_link.link.bursts;
 #endif
 }

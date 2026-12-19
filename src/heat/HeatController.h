@@ -25,7 +25,7 @@ struct HeatRequest {
   HeatDemand demand;
   bool idle;       // off with no heat planned, as opposed to the off part of a cycle
   uint8_t percent; // on-fraction of the running cycle
-  bool no_heat;    // gave up on the target: full demand for too long
+  bool no_heat;    // full demand for too long, and the target not reached since
   int64_t next_s;  // when to step again at the latest
 };
 

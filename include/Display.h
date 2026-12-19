@@ -76,7 +76,7 @@ struct HeatDisplay {
   bool enabled;        // heater control is built in, not just a radio fitted
   bool radio_fault;    // the last attempt to reach the radio failed
   bool duty_limited;   // the last burst was refused by the hourly airtime limit
-  bool no_heat;        // full demand for too long: holding the eco target instead
+  bool no_heat;        // full demand for too long, and the target not reached since
   uint8_t percent;     // on-fraction of the running cycle
   float target_c;      // what is being held
   uint32_t bursts;     // sent since power-on

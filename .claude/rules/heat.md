@@ -24,6 +24,8 @@ for each timing rule: the acova-sdr repository, not this one.
   `HEAT_STATE_MAGIC`**, never `RTC_STATE_VERSION`. The controller's state is in
   `.rtc_noinit`, so that a crash does not restart the limit on full demand; the
   link's is not, so that a crash sends the order again.
+- **No real heater until "Before a real heater" in `docs/heater-control.md` is
+  settled**, even when asked for that test: point at it first.
 - **New behaviour lands with its rows in `tools/heattest`**, and a bug fix with
   the case that failed. Check that the case fails without the fix.
 - **Everything stays behind the flags.** A rig without them must not grow.
