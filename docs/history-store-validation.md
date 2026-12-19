@@ -208,7 +208,8 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 | 2026-12-19 | same | `seeed_xiao_esp32c6_heat_debug` | none, temporary radio probe in `Heat.cpp` | `e4fcba8-dirty` | no | radio pin check; never committed |
 | 2026-12-19 | same | `seeed_xiao_esp32c6_heat_debug` | `-DHEAT_TARGET_C=22.0f` | `2ffd96e-dirty` (1213552 B), then the same with a temporary register trace | no | stays awake on USB from here on |
 | 2026-12-19 | same | `seeed_xiao_esp32c6_heat_debug` | `-DHEAT_TARGET_C=22.0f` | `6bc7e71-dirty` (1213552 B) | no | ramp-down fix |
-| 2026-12-19 | same | `seeed_xiao_esp32c6_heat_debug` | `-DHEAT_TARGET_C=22.0f` | four temporary bus-test builds on `5b3966e-dirty`: contact tester, panel states, boot checks, burst soak | no | never committed; the last one is still on the board; patches of the last two in `local/captures/heat-20261219/` |
+| 2026-12-19 | same | `seeed_xiao_esp32c6_heat_debug` | `-DHEAT_TARGET_C=22.0f` | four temporary bus-test builds on `5b3966e-dirty`: contact tester, panel states, boot checks, burst soak | no | never committed; patches of the last two in `local/captures/heat-20261219/` |
+| 2026-12-20 | same | `seeed_xiao_esp32c6_heat_debug` | `-DHEAT_TARGET_C=22.0f` | `4e1e592-dirty`, burst soak with the power-on airtime allowance replaced by the 3 s really sent | no | never committed; patch `soak2.patch`, same place |
 | 2026-12-16 14:11Z | board 1, small screen | `thermometer_c6_debug`, `RIG=revA-smallscreen` | none | `9794987` (1176688 B) | no | battery byte test (Plan row 10), over a board back from storage on `9fd9451`; archive backed up first (`hist-revA-board1-20261216.bin`, 1869 hourly, base seq 28) |
 | 2026-12-16 17:02Z | board 1, small screen | `thermometer_c6_release`, `RIG=revA-smallscreen` | none | `e7523f2` (1033088 B) | no | production build after the battery byte test |
 

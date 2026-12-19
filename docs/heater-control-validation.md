@@ -74,7 +74,14 @@ failure:
 | Register and buffer patterns, panel off three ways and powered | no error | `bus.log` |
 | Bursts sent between those patterns | 17 of 17 ok | `bus.log`, SDR |
 | Ten boots with WiFi, sensor and panel, bursts refused by the airtime limit | 60 of 60 checks good | `diag01.log` to `diag10.log` |
+| 14 minutes of bursts about 5 s apart, bus checked around each (2026-12-20) | 162 of 162 ok, 327 of 327 checks good | `soak2-bursts.log`, SDR |
 
-Open: the cause of the two failures; whether the start of a burst triggers it, as
-the timing of the second one suggests; the same with capacitors fitted; a whole
+Both supplies run along the breadboard rails: 3V3 from the XIAO reaches the panel
+(10 cm), the sensor (25 cm) and the radio (15 cm); GND reaches the radio (13 cm),
+the panel (25 cm) and the sensor (5 cm). The sensor kept reading through the
+second failure. No single break in either rail stops the panel and the radio but
+not the sensor.
+
+Open: the cause of the two failures, left with D8 and D10 at the XIAO, its SPI
+peripheral, or one device disturbing the lines; the same with capacitors fitted; a whole
 cycle on air; a burst right after a panel refresh.
