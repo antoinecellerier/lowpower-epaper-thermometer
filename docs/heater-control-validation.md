@@ -11,7 +11,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 
 | Question | Result | Entry |
 |---|---|---|
-| Radio answers and sleeps after boot | yes, version 24; contact is intermittent | [first power](#first-power-xiao-rig-2026-12-19) |
+| Radio answers and sleeps after boot | yes, version 24; two boots lost it, cause unknown | [first power](#first-power-xiao-rig-2026-12-19) |
 | GPIO22 quiet at early boot (NSS) | untested | |
 | Bursts decode with the unpowered panel on the bus | 8 of 8 sent, both copies | [first power](#first-power-xiao-rig-2026-12-19) |
 | Bursts decode right after a panel refresh | untested | |
@@ -37,10 +37,11 @@ One table per session, filled with what was observed.
 
 ## First power, XIAO rig, 2026-12-19
 
-The radio sends and the SDR decodes it, but the radio drops off the bus for
-minutes at a time. Rig `xiao-bigscreen-heat` on a breadboard, USB power, no
-battery, RFM69CW module 2, no capacitors at the module, 3.2 V across its supply
-pads (multimeter). Builds `e4fcba8` to `6bc7e71`, listed in
+The radio sends and the SDR decodes it, but two boots out of five lost contact
+with it, for at least 3 minutes in one of them. Rig `xiao-bigscreen-heat` on a
+breadboard, USB power, no battery, RFM69CW module 2, no capacitors at the
+module, 3.2 V across its supply pads (multimeter). Builds `e4fcba8` to
+`6bc7e71`, listed in
 [history-store-validation.md](history-store-validation.md#device-state). Logs:
 `local/captures/heat-20261219/`, not in git.
 
@@ -58,8 +59,22 @@ pads (multimeter). Builds `e4fcba8` to `6bc7e71`, listed in
 - The radio answered at boot, took all its settings, then failed during the
   buffer load. RegVersion read `ff` for at least 3 minutes, then `24` again with
   no change of firmware.
-- The reading rose from 21.35 to 22.09 C in 7.5 minutes awake on USB. Ambient was
-  not logged, so this is not a self-heating figure.
+- In the second failure the panel stopped answering too: BUSY was never asserted.
+  What failed is shared by both: SCK, MOSI, the supply or the SPI peripheral.
+- Nothing moved the breadboard or its wires.
+- The reading rose from 21.35 to 22.09 C in 7.5 minutes awake on USB. The board
+  heats its sensor. Ambient was not logged, so there is no self-heating figure.
 
-Open: the cause of the dropouts (contact, or the supply without capacitors); a
-whole cycle on air; a burst right after a panel refresh.
+Temporary builds on the same evening looked for the cause, none of them with a
+failure:
+
+| Test | Result | Source |
+|---|---|---|
+| RegVersion every 50 ms, no bursts | 1901 of 1901 good | `contact.log` |
+| Register and buffer patterns, panel off three ways and powered | no error | `bus.log` |
+| Bursts sent between those patterns | 17 of 17 ok | `bus.log`, SDR |
+| Ten boots with WiFi, sensor and panel, bursts refused by the airtime limit | 60 of 60 checks good | `diag01.log` to `diag10.log` |
+
+Open: the cause of the two failures; whether the start of a burst triggers it, as
+the timing of the second one suggests; the same with capacitors fitted; a whole
+cycle on air; a burst right after a panel refresh.
