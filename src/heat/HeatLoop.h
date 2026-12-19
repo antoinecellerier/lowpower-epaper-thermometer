@@ -1,29 +1,56 @@
 #pragma once
+#include "Checksum.h"
 #include "HeatLink.h"
 #include "PiController.h"
 #include "X2dLink.h"
 #include <string.h>
 
-// Everything that has to survive deep sleep, in one block with its own version.
-// Bump the magic when any of it changes meaning; a wrong one starts clean, with
-// the demand off. Kept apart from RTC_STATE_VERSION so a heating change never
-// resets the thermometer's own state.
-#define HEAT_STATE_MAGIC 0x48450002
+// What survives between steps, in two blocks with one version. Bump the magic
+// when either changes meaning; a wrong one starts clean, with the demand off.
+// Kept apart from RTC_STATE_VERSION so a heating change never resets the
+// thermometer's own state.
+#define HEAT_STATE_MAGIC 0x48450003
 
-struct HeatState {
+// Must live in .rtc_noinit: a panic, watchdog or brownout reset must not restart
+// the limit on full demand.
+struct HeatControlState {
   uint32_t magic;
   uint32_t size;
   PiState control;
+  uint32_t check;
+};
+
+// Must not outlive such a reset, which may have cut a burst short: starting clean
+// sends the current order again.
+struct HeatLinkState {
+  uint32_t magic;
+  uint32_t size;
   X2dState link;
 };
 
-inline void heat_state_check(HeatState &s)
+inline void heat_state_seal(HeatControlState &s)
 {
-  if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(HeatState))
+  s.check = heat_checksum(&s, offsetof(HeatControlState, check));
+}
+
+inline void heat_state_check(HeatControlState &s)
+{
+  if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(s) &&
+      s.check == heat_checksum(&s, offsetof(HeatControlState, check)))
     return;
   memset(&s, 0, sizeof(s));
   s.magic = HEAT_STATE_MAGIC;
-  s.size = sizeof(HeatState);
+  s.size = sizeof(s);
+  heat_state_seal(s);
+}
+
+inline void heat_state_check(HeatLinkState &s)
+{
+  if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(s))
+    return;
+  memset(&s, 0, sizeof(s));
+  s.magic = HEAT_STATE_MAGIC;
+  s.size = sizeof(s);
 }
 
 struct HeatStep {
@@ -32,12 +59,14 @@ struct HeatStep {
   int64_t next_s;
 };
 
-// One pass over the three seams.
+// One pass over the three seams. `state` is what the controller runs on.
 inline HeatStep heat_loop_step(int64_t now_s, const HeatReading &reading, const HeatTargets &targets,
-                               HeatController &controller, HeatLink &link, PacketRadio &radio)
+                               HeatController &controller, HeatControlState &state, HeatLink &link,
+                               PacketRadio &radio)
 {
   HeatStep r;
   r.request = controller.step(now_s, reading, targets);
+  heat_state_seal(state); // before the radio: a crash there must not void it
   r.link = link.step(now_s, r.request, radio);
   r.next_s = r.link.next_s < r.request.next_s ? r.link.next_s : r.request.next_s;
   return r;

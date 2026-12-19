@@ -2,19 +2,15 @@
 #ifdef USE_RADIO_SX1231
 
 #include "AirtimeGuard.h"
+#include "Checksum.h"
 #include <stddef.h>
 #include <string.h>
 
 static const uint32_t AIRTIME_MAGIC = 0xA1870001;
 
-// FNV-1a over everything before the check itself.
 static uint32_t checksum(const AirtimeLog &log)
 {
-  const uint8_t *p = (const uint8_t *)&log;
-  uint32_t h = 2166136261u;
-  for (size_t i = 0; i < offsetof(AirtimeLog, check); i++)
-    h = (h ^ p[i]) * 16777619u;
-  return h;
+  return heat_checksum(&log, offsetof(AirtimeLog, check));
 }
 
 void AirtimeGuard::seal() { _log.check = checksum(_log); }

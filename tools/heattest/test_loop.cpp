@@ -2,15 +2,56 @@
 #include "fakes.h"
 #include "heattest.h"
 
+// Sees the stored state as a crash during the burst would leave it.
+struct CrashingRadio : RecordingRadio {
+  const HeatControlState *state = nullptr;
+  HeatControlState left = {};
+  RadioResult send(const RadioBurst &b) override
+  {
+    left = *state;
+    return RecordingRadio::send(b);
+  }
+};
+
+static void crashes()
+{
+  CASE("a crash in every burst does not restart the six hours");
+  const HeatTargets targets = {19, 16, 25};
+  HeatControlState state = {};
+  int64_t stalled_at = -1;
+  int ons = 0;
+  for (int64_t t = 1000; t < 1000 + 10 * 3600 && stalled_at < 0; t += 600)
+  {
+    heat_state_check(state);
+    HeatLinkState link_state = {}; // cleared by the reset
+    heat_state_check(link_state);
+    CrashingRadio radio;
+    radio.state = &state;
+    PiController controller(state.control);
+    X2dLink link(link_state.link, X2dConfig());
+    const HeatStep s = heat_loop_step(t, {true, 12}, targets, controller, state, link, radio);
+    CHECK(s.link.tried, "the order is sent again after every reset");
+    ons += s.request.demand == HeatDemand::On;
+    state = radio.left;
+    if (s.request.no_heat)
+      stalled_at = t;
+  }
+  CHECK(ons > 30);
+  CHECK(stalled_at >= 1000 + 6 * 3600 && stalled_at <= 1000 + 6 * 3600 + 1800, "%lld", (long long)stalled_at);
+}
+
 void test_loop()
 {
+  crashes();
   CASE("three days: heat follows, radio quiet, few bursts");
   FakeSx1231 chip;
   AirtimeLog log;
   memset(&log, 0xFF, sizeof(log));
   AirtimeGuard airtime(log);
-  HeatState state;
+  HeatControlState state;
+  HeatLinkState link_state;
   memset(&state, 0xFF, sizeof(state));
+  memset(&link_state, 0xFF, sizeof(link_state));
   const HeatTargets targets = {19, 16, 25};
   Room room;
   bool relay = false;
@@ -26,12 +67,13 @@ void test_loop()
     {
       // Rebuilt on every wake, as after a deep sleep: only the block survives.
       heat_state_check(state);
+      heat_state_check(link_state);
       Sx1231 radio(chip, airtime);
       PiController controller(state.control);
-      X2dLink link(state.link, X2dConfig());
+      X2dLink link(link_state.link, X2dConfig());
       chip.us += 1000000;
       const int bursts = chip.bursts;
-      const HeatStep s = heat_loop_step(t, {true, (float)room.temp}, targets, controller, link, radio);
+      const HeatStep s = heat_loop_step(t, {true, (float)room.temp}, targets, controller, state, link, radio);
       CHECK(s.next_s > t);
       CHECK(!s.link.tried || s.link.result == RadioResult::Ok, "%s", radio_result_name(s.link.result));
       CHECK(chip.reg[1] == 0 && !chip.transmitting());

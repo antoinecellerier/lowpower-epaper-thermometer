@@ -248,10 +248,11 @@ static void persistence()
   Rig a;
   for (int64_t t = 1000; t < 10000; t += 450)
     a.at(t, 18.4f);
-  HeatState block = {};
+  HeatControlState block = {};
   heat_state_check(block);
   block.control = a.state;
-  HeatState copy;
+  heat_state_seal(block);
+  HeatControlState copy;
   memcpy(&copy, &block, sizeof(copy));
   heat_state_check(copy);
   PiController b(copy.control);
@@ -261,15 +262,27 @@ static void persistence()
     CHECK(x.demand == y.demand && x.percent == y.percent && x.next_s == y.next_s);
   }
 
-  CASE("a block from another version starts clean, demand off");
+  CASE("a block from another version or a power-on starts clean, demand off");
   memset(&copy, 0x5A, sizeof(copy));
   heat_state_check(copy);
-  CHECK(copy.magic == HEAT_STATE_MAGIC && !copy.control.running && copy.link.sent == 0);
+  CHECK(copy.magic == HEAT_STATE_MAGIC && !copy.control.running);
   CHECK(PiController(copy.control).step(50, {true, 19.5f}, T19).demand == HeatDemand::Off);
   memcpy(&copy, &block, sizeof(copy));
   copy.size++;
+  heat_state_seal(copy);
   heat_state_check(copy);
   CHECK(!copy.control.running, "same magic, other layout");
+  for (size_t i = 0; i < sizeof(PiState); i++)
+  {
+    memcpy(&copy, &block, sizeof(copy));
+    ((uint8_t *)&copy.control)[i] ^= 0x10;
+    heat_state_check(copy);
+    CHECK(!copy.control.running, "bit flipped in byte %u", (unsigned)i);
+  }
+  HeatLinkState link;
+  memset(&link, 0x5A, sizeof(link));
+  heat_state_check(link);
+  CHECK(link.magic == HEAT_STATE_MAGIC && link.link.sent == 0);
 }
 
 static void closed_loop()

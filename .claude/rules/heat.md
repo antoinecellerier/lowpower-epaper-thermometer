@@ -20,8 +20,10 @@ for each timing rule: the acova-sdr repository, not this one.
 - **Guards stay in the radio layer** (band, power, airtime, forced sleep). Never
   move one up or add a way around it. Airtime lives in `.rtc_noinit`: a crash
   loop must not reset it.
-- **Changing what `HeatState` holds or means bumps `HEAT_STATE_MAGIC`**, never
-  `RTC_STATE_VERSION`.
+- **Changing what a block in `HeatLoop.h` holds or means bumps
+  `HEAT_STATE_MAGIC`**, never `RTC_STATE_VERSION`. The controller's state is in
+  `.rtc_noinit`, so that a crash does not restart the limit on full demand; the
+  link's is not, so that a crash sends the order again.
 - **New behaviour lands with its rows in `tools/heattest`**, and a bug fix with
   the case that failed. Check that the case fails without the fix.
 - **Everything stays behind the flags.** A rig without them must not grow.

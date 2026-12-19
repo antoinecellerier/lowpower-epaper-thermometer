@@ -57,7 +57,7 @@ Each is an interface in `src/heat/` that knows nothing about the one below it.
   do not move it.
 
 To add one: implement the interface, give it an all-zero-is-clean state struct,
-add that to `HeatState` and bump `HEAT_STATE_MAGIC`, choose it in `heat_step()`,
+add that to its block in `HeatLoop.h` and bump `HEAT_STATE_MAGIC`, choose it in `heat_step()`,
 and add its rows to `tools/heattest`.
 
 ### Control: `PiController`
@@ -68,6 +68,7 @@ time 60 minutes are guesses to tune on a heater.
 
 - The integral is frozen at zero and at full demand, and credited with one cycle
   at most after a gap.
+- This state outlives a panic, so a crash does not restart the 6 hours below.
 - A sensor fault or a reading at `HEAT_MAX_C` turns the heat off at once, until
   the next cycle.
 - After 6 hours at full demand it holds `HEAT_ECO_C` and raises `! NOHEAT`, until

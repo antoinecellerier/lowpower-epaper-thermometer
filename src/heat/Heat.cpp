@@ -100,7 +100,8 @@ void heat_radio_boot_guard()
 
 #ifdef USE_HEATER_CONTROL
 
-RTC_DATA_ATTR static HeatState s_state;
+RTC_NOINIT_ATTR static HeatControlState s_control;
+RTC_DATA_ATTR static HeatLinkState s_link;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 
 struct HeatSettings {
@@ -119,28 +120,30 @@ static HeatSettings heat_settings()
 
 void heat_step(bool reading_ok, float temp_c)
 {
-  heat_state_check(s_state);
+  heat_state_check(s_control);
+  heat_state_check(s_link);
   const HeatSettings settings = heat_settings();
   SpiRadioBus bus;
   AirtimeGuard airtime(s_airtime_log);
   Sx1231 radio(bus, airtime);
-  PiController controller(s_state.control, settings.control);
-  X2dLink link(s_state.link, settings.link);
+  PiController controller(s_control.control, settings.control);
+  X2dLink link(s_link.link, settings.link);
 
   const int64_t now_s = bus.clock_s();
   const int64_t start_us = bus.now_us();
-  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, settings.targets, controller, link, radio);
+  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, settings.targets, controller,
+                                       s_control, link, radio);
   s_next_s = step.next_s;
   if (step.link.tried)
     s_radio_result = (uint8_t)step.link.result;
 
   LOGI("Heat: t=%lld %.2fC target %.1f %s %u%% integral %.3f%s next in %lld s", (long long)now_s,
        temp_c, settings.targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
-       step.request.percent, s_state.control.integral, step.request.no_heat ? " NOHEAT" : "",
+       step.request.percent, s_control.control.integral, step.request.no_heat ? " NOHEAT" : "",
        (long long)(step.next_s - now_s));
   if (step.link.tried)
     LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", step.link.frame,
-         radio_result_name(step.link.result), (unsigned)s_state.link.bursts,
+         radio_result_name(step.link.result), (unsigned)s_link.link.bursts,
          (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
 }
 
@@ -165,11 +168,14 @@ void heat_fill_display(HeatDisplay *out)
   out->duty_limited = r == RadioResult::DutyLimit;
   out->radio_fault = r != RadioResult::Ok && !out->duty_limited;
 #ifdef USE_HEATER_CONTROL
+  // A screen may be drawn before the first step after a power-on.
+  heat_state_check(s_control);
+  heat_state_check(s_link);
   out->enabled = true;
-  out->target_c = s_state.control.stalled ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
-  out->percent = s_state.control.percent;
-  out->no_heat = s_state.control.stalled;
-  out->bursts = s_state.link.bursts;
+  out->target_c = s_control.control.stalled ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
+  out->percent = s_control.control.percent;
+  out->no_heat = s_control.control.stalled;
+  out->bursts = s_link.link.bursts;
 #endif
 }
 
