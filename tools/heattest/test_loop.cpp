@@ -40,9 +40,42 @@ static void crashes()
   CHECK(stalled_at >= 1000 + 6 * 3600 && stalled_at <= 1000 + 6 * 3600 + 1800, "%lld", (long long)stalled_at);
 }
 
+static void stop()
+{
+  const HeatRequest on = {HeatDemand::On, false, 50, false, 0};
+  {
+    CASE("shutdown while heating sends the off, trying three times");
+    for (int failures = 0; failures < 4; failures++)
+    {
+      X2dState state = {};
+      X2dLink link(state, X2dConfig());
+      RecordingRadio radio;
+      link.step(1000, on, radio);
+      radio.sent.clear();
+      radio.attempts = 0;
+      radio.refuse.assign(failures, RadioResult::Stuck);
+      const LinkReport r = heat_loop_stop(1200, link, radio);
+      CHECK(radio.attempts == std::min(failures + 1, 3));
+      CHECK((r.result == RadioResult::Ok) == (failures < 3));
+      CHECK(radio.sent.size() == (failures < 3 ? 1u : 0u));
+      CHECK(radio.sent.empty() || radio.sent[0].value == X2D_DEMAND_OFF);
+    }
+  }
+  {
+    CASE("shutdown with the receiver off sends nothing");
+    X2dState state = {};
+    X2dLink link(state, X2dConfig());
+    RecordingRadio radio;
+    heat_loop_stop(1000, link, radio);
+    CHECK(radio.attempts == 1, "unknown after a boot");
+    CHECK(!heat_loop_stop(1010, link, radio).tried && radio.attempts == 1);
+  }
+}
+
 void test_loop()
 {
   crashes();
+  stop();
   CASE("three days: heat follows, radio quiet, few bursts");
   FakeSx1231 chip;
   AirtimeLog log;

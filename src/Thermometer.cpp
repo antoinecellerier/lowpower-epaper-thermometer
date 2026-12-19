@@ -2017,6 +2017,10 @@ void handle_permanent_shutdown(uint32_t battery_mv)
         return;
       }
 
+#ifdef USE_HEATER_CONTROL
+      crash_log.stage = STAGE_RADIO;
+      heat_shutdown();
+#endif
       display_clear();
 
       // ... and add somethign on screen for diagnostics purposes in case the delay isn't sufficient

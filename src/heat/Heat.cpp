@@ -147,6 +147,17 @@ void heat_step(bool reading_ok, float temp_c)
          (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
 }
 
+void heat_shutdown()
+{
+  heat_state_check(s_link);
+  SpiRadioBus bus;
+  AirtimeGuard airtime(s_airtime_log);
+  Sx1231 radio(bus, airtime);
+  X2dLink link(s_link.link, heat_settings().link);
+  const LinkReport r = heat_loop_stop(bus.clock_s(), link, radio);
+  LOGI("Heat: shutdown: %s", r.tried ? radio_result_name(r.result) : "already off");
+}
+
 uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 {
   const int64_t now_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);

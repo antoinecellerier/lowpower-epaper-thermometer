@@ -71,3 +71,14 @@ inline HeatStep heat_loop_step(int64_t now_s, const HeatReading &reading, const 
   r.next_s = r.link.next_s < r.request.next_s ? r.link.next_s : r.request.next_s;
   return r;
 }
+
+// For a device about to go off for good: leaves the receiver at "off". Tries again
+// without waiting, as nothing will run later.
+inline LinkReport heat_loop_stop(int64_t now_s, HeatLink &link, PacketRadio &radio)
+{
+  const HeatRequest off = {HeatDemand::Off, true, 0, false, HEAT_NEVER};
+  LinkReport r = link.step(now_s, off, radio);
+  for (int i = 0; i < 2 && r.tried && r.result != RadioResult::Ok; i++)
+    r = link.step(r.next_s, off, radio);
+  return r;
+}

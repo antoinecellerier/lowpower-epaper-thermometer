@@ -16,6 +16,9 @@ void heat_radio_boot_guard();
 // One control step, sending at most one burst. Must not run during a panel
 // refresh: the radio may share the panel's bus.
 void heat_step(bool reading_ok, float temp_c);
+// Sends a last "off" unless the receiver has it. For a device going off for good:
+// otherwise the heater runs on until its own timeout.
+void heat_shutdown();
 // Shortens a sleep so that the next cycle edge or burst is not missed.
 uint64_t heat_limit_sleep_us(uint64_t sleep_us);
 #endif
