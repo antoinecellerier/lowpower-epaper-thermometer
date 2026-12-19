@@ -15,6 +15,15 @@ enum class RadioResult : uint8_t {
 
 const char *radio_result_name(RadioResult r);
 
+// Whether a receiver may have heard the burst, wholly or in part. False only for
+// the refusals that come before the radio is loaded; a new result counts as
+// heard until shown otherwise.
+inline bool radio_may_have_sent(RadioResult r)
+{
+  return r != RadioResult::NoRadio && r != RadioResult::BadRequest && r != RadioResult::BadConfig &&
+         r != RadioResult::DutyLimit;
+}
+
 // One on-off-keyed burst: chips packed eight to a byte, first chip in bit 7,
 // 1 = carrier on. The radio adds nothing to them.
 struct RadioBurst {

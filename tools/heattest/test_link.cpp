@@ -145,7 +145,7 @@ void test_link()
     Rig r;
     r.step(0, ON);
     r.step(450, OFF);
-    r.radio.refuse = {RadioResult::Stuck};
+    r.radio.refuse = {RadioResult::NoRadio};
     r.step(900, ON);
     CHECK(!r.step(910, ON).tried);
     r.step(911, OFF);
@@ -158,6 +158,53 @@ void test_link()
     r.step(1900, OFF);
     CHECK(r.step(1960, OFF).tried);
     CHECK_LOG(r, "on@0 off@450 on@1860 off@1960");
+  }
+  {
+    CASE("an order that failed but may have been heard is always countermanded");
+    for (RadioResult result : {RadioResult::NotLoaded, RadioResult::NotSent, RadioResult::Stuck})
+    {
+      const char *name = radio_result_name(result);
+      Rig on;
+      on.step(0, ON);
+      on.step(450, IDLE);
+      on.run(460, 8000, IDLE);
+      on.radio.sent.clear();
+      on.radio.refuse = {result};
+      on.step(9000, ON);
+      CHECK(on.step(9030, IDLE).tried, "off after an on: %s", name);
+      on.run(9031, 9300, IDLE);
+      CHECK_LOG(on, "off@9030 off@9180");
+
+      Rig off;
+      off.step(0, ON);
+      off.radio.refuse = {result};
+      off.step(450, OFF);
+      CHECK(off.step(460, ON).tried, "on after an off: %s", name);
+      CHECK_LOG(off, "on@0 on@460");
+    }
+    // Never on air: the receiver still has the order before it.
+    for (RadioResult result : {RadioResult::NoRadio, RadioResult::BadRequest, RadioResult::BadConfig,
+                               RadioResult::DutyLimit})
+    {
+      Rig r;
+      r.step(0, ON);
+      r.step(450, OFF);
+      r.radio.refuse = {result};
+      r.step(900, ON);
+      CHECK(!r.step(930, OFF).tried, "%s", radio_result_name(result));
+    }
+  }
+  {
+    CASE("a failed repeat of an off does not start the silence over");
+    Rig r;
+    r.step(0, ON);
+    r.step(450, IDLE);
+    r.radio.refuse = {RadioResult::Stuck};
+    r.step(600, IDLE);
+    const int64_t since = r.state.off_since_s;
+    r.run(601, 700, IDLE);
+    CHECK(since == 450 && r.state.off_since_s == 450);
+    CHECK_LOG(r, "on@0 off@450 off@660");
   }
   {
     CASE("a changed order goes out at once, whatever failed before it");

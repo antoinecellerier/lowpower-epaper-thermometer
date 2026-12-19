@@ -3,6 +3,7 @@
 
 #include "X2dLink.h"
 
+static const uint8_t SENT_UNKNOWN = 0;
 static const uint8_t SENT_OFF = 1;
 static const uint8_t SENT_ON = 2;
 
@@ -102,6 +103,10 @@ LinkReport X2dLink::step(int64_t now_s, const HeatRequest &request, PacketRadio 
     if (_s.failures < UINT8_MAX)
       _s.failures++;
     _s.failed_want = want;
+    // The receiver may hold either order now, so the next one always goes out. A
+    // failed repeat changes nothing: both are the same order.
+    if (_s.sent != want && radio_may_have_sent(r.result))
+      _s.sent = SENT_UNKNOWN;
     _s.retry_at_s = now_s + wait;
     r.next_s = _s.retry_at_s;
     return r;

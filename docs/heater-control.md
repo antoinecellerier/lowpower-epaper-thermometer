@@ -82,6 +82,8 @@ time 60 minutes are guesses to tune on a heater.
 - The "off" that ends a heating period is repeated after 150 s or more. The one
   that ends a cycle's on-time is not.
 - After an hour off it sends nothing; the receiver opens its relay by itself.
+- A failed order that may still have been heard leaves the receiver's state
+  unknown, so the next order is sent whichever it is.
 - A failed burst is not counted as sent. It is retried after 60 s, doubling up to
   240 s. A changed demand does not wait for that.
 
