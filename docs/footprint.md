@@ -72,6 +72,8 @@ long-form notes for stages L, M, N and O are under the table.
 | M upstream GxEPD2 (2026-08-11) | thermometer_c6_release | 1072544 | 51.1% | 43820 | 109674 | 6472 | fork retired for stock upstream (`dfbbb6d`); **isolated delta −1644 B**; notes below |
 | N host-supplied LUT (2026-08-11) | thermometer_c6_release | 1065696 | 50.8% | — | — | — | T81 LUT from the BMP581 reading; **isolated delta +342 B**; notes below |
 | O drift compensation (2026-09-16) | esp32e_release | 961063 | 45.8% | 52696 | — | — | +668 B vs `42ba315`; **+16 B RTC**; notes below |
+| P heater control (2026-12-19) | c6_heat_debug | 1211664 | 57.4% | 44080 | 119928 | 6876 | +10160 B vs `seeed_xiao_esp32c6_debug`, same tree; **+244 B RTC**; notes below |
+| P | c6_release | 1061056 | 50.3% | 43564 | 109692 | 6600 | flags off: +32 B, 0 RTC |
 
 ### Notes per stage
 
@@ -100,6 +102,12 @@ long-form notes for stages L, M, N and O are under the table.
   +4 B in `HistoryDriftState` on flash, zero-fill compatible. C6 builds unchanged
   (rig flag off).
 
+- **P heater control**: `src/heat/` and the SX1231 driver, only in a rig that sets
+  the flags. Flags off, against `2e388f9`: +32 B on `seeed_xiao_esp32c6_release`
+  and `dfrobot_firebeetle2_esp32e_release`, +48 B on `seeed_xiao_esp32c6_debug`,
+  with DRAM, IRAM and RTC unchanged. Every object in `src/heat/` is then empty.
+  Built at `1f4bb43`.
+
 ### Flash% denominator by era
 
 | Rows | Denominator | Why |
@@ -107,7 +115,7 @@ long-form notes for stages L, M, N and O are under the table.
 | 0, A, B | 1280KB `app0` slot of the default OTA partition table | Arduino-era layout |
 | C, D | 4MB board flash | Through stages C-D the partition table actually flashed was PlatformIO's default 1MB single-app (PIO ignores the sdkconfig partition choice); the C6 binaries would have failed the bootloader size check on real hardware. The official platform's stricter size check exposed it at stage F. Fixed with a repo-owned `partitions.csv` (3968KB factory app + 64KB coredump) referenced by both PIO (`board_build.partitions`) and idf.py (`CONFIG_PARTITION_TABLE_CUSTOM`). |
 | F, F2, G, H, I, J, L2 | 3968KB `partitions.csv` factory slot | L2 (2026-08-09) post-dates K's 2048KB slot; its 24.4% / 26.7% match the 3968KB denominator (23.8% / 26.1% recomputed), so they were computed against the stale slot. Kept as printed; against 2048KB they would read 46.1% / 50.6%, unmeasured. |
-| K, L, M, N, O | 2048KB factory slot | Stage K shrank the app slot to make room for the 1920KB `history` partition; the jump from ~26% to ~50% is the denominator moving, not the binary growing. 2048KB still leaves ~2x headroom over a ~1.05MB binary. |
+| K, L, M, N, O, P | 2048KB factory slot | Stage K shrank the app slot to make room for the 1920KB `history` partition; the jump from ~26% to ~50% is the denominator moving, not the binary growing. 2048KB still leaves ~2x headroom over a ~1.05MB binary. |
 
 Behavioral baseline (2026-07-03): sim screenshots saved (28 PNGs, all scenarios render);
 C6 deep-sleep ~15µA (PPK2, prior measurement). Tag: `pre-idf-migration`.
