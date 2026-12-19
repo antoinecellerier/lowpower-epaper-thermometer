@@ -82,3 +82,16 @@ inline LinkReport heat_loop_stop(int64_t now_s, HeatLink &link, PacketRadio &rad
     r = link.step(r.next_s, off, radio);
   return r;
 }
+
+// Whether the coprocessor has stopped sampling, judged from its count of good
+// samples since the last look. Its last value stays readable and plausible, and
+// would be regulated on for ever. True once per `limit_s`, which leaves a
+// restarted coprocessor the time to deliver.
+inline bool heat_samples_stopped(int64_t &last_s, int64_t now_s, uint32_t samples, int64_t limit_s)
+{
+  const bool known = last_s > 0 && last_s <= now_s;
+  if (samples == 0 && known && now_s - last_s <= limit_s)
+    return false;
+  last_s = now_s;
+  return samples == 0 && known;
+}

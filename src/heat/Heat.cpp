@@ -102,6 +102,7 @@ void heat_radio_boot_guard()
 
 RTC_NOINIT_ATTR static HeatControlState s_control;
 RTC_DATA_ATTR static HeatLinkState s_link;
+RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 
 struct HeatSettings {
@@ -156,6 +157,16 @@ void heat_shutdown()
   X2dLink link(s_link.link, heat_settings().link);
   const LinkReport r = heat_loop_stop(bus.clock_s(), link, radio);
   LOGI("Heat: shutdown: %s", r.tried ? radio_result_name(r.result) : "already off");
+}
+
+bool heat_sampling_stopped(uint32_t samples)
+{
+  const int64_t limit_s = 5 * SLEEP_INTERVAL_S > 60 ? 5 * SLEEP_INTERVAL_S : 60;
+  const int64_t now_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  const bool stopped = heat_samples_stopped(s_sampled_s, now_s, samples, limit_s);
+  if (stopped)
+    LOGI("Heat: the coprocessor has stopped sampling, its last reading is not used");
+  return stopped;
 }
 
 uint64_t heat_limit_sleep_us(uint64_t sleep_us)

@@ -72,10 +72,27 @@ static void stop()
   }
 }
 
+static void sampling()
+{
+  CASE("a coprocessor that stops is noticed, one that is merely slow is not");
+  int64_t last = 0;
+  CHECK(!heat_samples_stopped(last, 5000, 0, 300), "first look");
+  CHECK(!heat_samples_stopped(last, 5010, 0, 300), "two wakes within one period");
+  CHECK(!heat_samples_stopped(last, 5300, 0, 300));
+  CHECK(heat_samples_stopped(last, 5301, 0, 300));
+  CHECK(!heat_samples_stopped(last, 5302, 0, 300), "a reload gets time to deliver");
+  CHECK(heat_samples_stopped(last, 5602, 0, 300), "still dead");
+  CHECK(!heat_samples_stopped(last, 9000, 1, 300), "samples, however late");
+  CHECK(!heat_samples_stopped(last, 9300, 0, 300));
+  CHECK(!heat_samples_stopped(last, 10, 0, 300), "clock restart");
+  CHECK(heat_samples_stopped(last, 311, 0, 300));
+}
+
 void test_loop()
 {
   crashes();
   stop();
+  sampling();
   CASE("three days: heat follows, radio quiet, few bursts");
   FakeSx1231 chip;
   AirtimeLog log;

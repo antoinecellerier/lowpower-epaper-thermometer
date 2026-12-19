@@ -19,6 +19,9 @@ void heat_step(bool reading_ok, float temp_c);
 // Sends a last "off" unless the receiver has it. For a device going off for good:
 // otherwise the heater runs on until its own timeout.
 void heat_shutdown();
+// Whether the coprocessor has stopped sampling, so that its last reading must not
+// be used. `samples`: its good ones since the last call.
+bool heat_sampling_stopped(uint32_t samples);
 // Shortens a sleep so that the next cycle edge or burst is not missed.
 uint64_t heat_limit_sleep_us(uint64_t sleep_us);
 #endif

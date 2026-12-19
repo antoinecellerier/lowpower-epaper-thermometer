@@ -68,6 +68,9 @@ time 60 minutes are guesses to tune on a heater.
 
 - The integral is frozen at zero and at full demand, and credited with one cycle
   at most after a gap.
+- A coprocessor that has taken no sample for five periods (at least a minute)
+  counts as a failed read: its last value stays readable and would look live. The
+  firmware reads the sensor directly and reloads the coprocessor.
 - This state outlives a panic, so a crash does not restart the 6 hours below.
 - A sensor fault or a reading at `HEAT_MAX_C` turns the heat off at once, until
   the next cycle.
@@ -137,6 +140,9 @@ The simulated room says the loop is sound, not that its constants suit a real on
 
 ## Not built
 
+- The ESP32-E. It compiles, but `post_build_check_rtc.py` fails the build: the RTC
+  sections end at word 1864, past `ULP_DATA_BASE` at 1800 (debug build,
+  2026-12-19).
 - A short wake that only sends. Every edge is a full wake, about 200 more a day
   in the simulated room, so this is for USB power only. Those wakes also advance `boot_count`, which
   paces the first time sync and the repaint of a sensor fault.

@@ -33,6 +33,9 @@
 #include "RtcHistory.h"
 #include "HistoryStore.h"
 #include "heat/Heat.h"
+#if defined(USE_HEATER_CONTROL) && defined(HAS_ULP_SUPPORT) && defined(SOC_ULP_FSM_SUPPORTED)
+#include "UlpProgram.h"
+#endif
 
 // Used for JTAG. Avoid for other purposes if possible
 // Firebeetle Pin | JTAG PIN
@@ -2790,6 +2793,20 @@ static void begin_wake_cycle(void)
   s_ulp_read_failed = false;
 }
 
+#ifdef USE_HEATER_CONTROL
+// Good samples the coprocessor has taken since its last reading was consumed.
+static uint32_t coprocessor_samples()
+{
+#if defined(HAS_ULP_SUPPORT) && defined(SOC_ULP_FSM_SUPPORTED)
+  return ulp_read_var(ULP_DATA_BASE, ULP_VAR_SAMPLE_COUNT);
+#elif defined(HAS_ULP_SUPPORT)
+  return ulp_sample_count;
+#else
+  return 1;
+#endif
+}
+#endif
+
 // One trip through the high-power path, from the battery reading to the flash
 // mirror. The coprocessor's sample is used when this trip has one that can be
 // trusted, and a direct read is the fallback — which rescues the wake on the
@@ -2843,7 +2860,14 @@ static void run_wake_cycle(bool ulp_sample_available)
   if (ulp_sample_available && sensor.SupportsUlp())
   {
     crash_log.stage = STAGE_ULP_READ;
-    if (sensor.ReadUlpTemperature(&temp, previous_temp))
+#ifdef USE_HEATER_CONTROL
+    // Before the read, which resets the count. Handled like a failed read: a
+    // direct one instead, then a reload of the coprocessor.
+    const bool sampling_stopped = heat_sampling_stopped(coprocessor_samples());
+#else
+    const bool sampling_stopped = false;
+#endif
+    if (sensor.ReadUlpTemperature(&temp, previous_temp) && !sampling_stopped)
     {
       last_sensor_ok = true;
       wake_work(battery_mv, battery_code, temp);
