@@ -1,0 +1,31 @@
+---
+paths:
+  - "src/heat/**"
+  - "tools/heattest/**"
+  - "include/rigs/*heat*"
+---
+
+# Heater control rules
+
+Design and contracts: `docs/heater-control.md`. Protocol facts and the evidence
+for each timing rule: the acova-sdr repository, not this one.
+
+- **Transmitting is a real-world action.** The link has no authentication. Send
+  to a real house code only when the user asks for that test; every bench build
+  uses the made-up `1234/00`.
+- **A house code never reaches a tracked file**, nor a log pasted into one. It
+  belongs in `include/local-secrets.h`, which you do not need to read.
+- **A board that carries the radio needs `USE_RADIO_SX1231` in every firmware**,
+  heating or not: it powers up in standby and drains the pack.
+- **Guards stay in the radio layer** (band, power, airtime, forced sleep). Never
+  move one up or add a way around it. Airtime lives in `.rtc_noinit`: a crash
+  loop must not reset it.
+- **Changing what `HeatState` holds or means bumps `HEAT_STATE_MAGIC`**, never
+  `RTC_STATE_VERSION`.
+- **New behaviour lands with its rows in `tools/heattest`**, and a bug fix with
+  the case that failed. Check that the case fails without the fix.
+- **Everything stays behind the flags.** A rig without them must not grow.
+- **No burst while the panel refreshes**, and no SPI during a burst: they share a
+  bus, and traffic disturbs the carrier.
+- A rig header spells out its panel `#define`. The build and the upload gate read
+  the file's text and do not follow includes.

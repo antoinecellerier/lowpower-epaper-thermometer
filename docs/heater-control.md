@@ -1,0 +1,144 @@
+# Heater control
+
+Optional thermostat for X2D heater receivers, over an SX1231 radio. Built and
+tested on the host; nothing here has run on hardware yet. Bench results go to
+[heater-control-validation.md](heater-control-validation.md).
+
+The protocol facts, the evidence behind each timing rule and the plans for later
+features are in the acova-sdr repository, `docs/integration.md` and the files it
+links (read at `afd23d4`). This file covers what this firmware does.
+
+## Build selection
+
+Two flags in the rig header, options listed in `include/rigs/_template.h`:
+
+| Flag | Meaning |
+|---|---|
+| `USE_RADIO_SX1231` | the radio is fitted; needs its four pins. Puts it to sleep at boot, with or without heating |
+| `USE_HEATER_CONTROL` | regulate a heater through it; a build error without a radio |
+
+The first flag stands alone because the radio powers up in standby, drawing
+1.25 mA (datasheet). Any firmware for a board that carries one has to put it to
+sleep. Without either flag, `src/heat/` compiles to nothing.
+
+Only rig so far: `xiao-bigscreen-heat`, env `seeed_xiao_esp32c6_heat_debug`,
+wired as in [wiring.md](wiring.md#rfm69cw-radio-on-the-xiao-rig).
+
+## Settings
+
+Compile-time, read in one place (`heat_settings()` in `src/heat/Heat.cpp`):
+
+| Macro | Default | |
+|---|---|---|
+| `HEAT_TARGET_C` | 19.0 | held temperature |
+| `HEAT_ECO_C` | 16.0 | held instead once the room stops following |
+| `HEAT_MAX_C` | 25.0 | no demand at or above this reading |
+| `HEAT_X2D_HOUSE`, `HEAT_X2D_SRC` | `0x1234`, `0x00` | the made-up address; a real one goes in `include/local-secrets.h` only |
+
+A build with mock or dummy temperatures and a real address is a compile error.
+
+## The three seams
+
+Each is an interface in `src/heat/` that knows nothing about the one below it.
+
+| Seam | Interface | Implementation | Owns |
+|---|---|---|---|
+| Control scheme | `HeatController` | `PiController` | when heat is wanted |
+| Protocol | `HeatLink` | `X2dLink`, `X2dFrame` | what is sent and when |
+| Radio | `PacketRadio` | `Sx1231` over `RadioBus` | the carrier and its legal limits |
+
+- The controller returns a state (on, off, off with nothing planned), not an
+  event. A missed or repeated step therefore loses nothing.
+- The link turns that state into at most one burst per step, and says when it
+  next has something to do.
+- `heat_loop_step()` in `HeatLoop.h` runs the two and returns the earlier of
+  their deadlines. `start_deep_sleep()` shortens its timer to that.
+- Times are seconds of the RTC timer, which runs through deep sleep. Time syncs
+  do not move it.
+
+To add one: implement the interface, give it an all-zero-is-clean state struct,
+add that to `HeatState` and bump `HEAT_STATE_MAGIC`, choose it in `heat_step()`,
+and add its rows to `tools/heattest`.
+
+### Control: `PiController`
+
+A 15-minute cycle, heat on from its start for a whole percentage of it. On-time
+is at least 153 s and off-time at least 99 s, or none. Band 1.5 C and integral
+time 60 minutes are guesses to tune on a heater.
+
+- The integral is frozen at zero and at full demand, and credited with one cycle
+  at most after a gap.
+- A sensor fault or a reading at `HEAT_MAX_C` turns the heat off at once, until
+  the next cycle.
+- After 6 hours at full demand it holds `HEAT_ECO_C` and raises `! NOHEAT`, until
+  the target changes or the room reaches it. A heater too small for a very cold
+  day triggers this too.
+
+### Protocol: `X2dLink`
+
+- Demand is sent when it changes, and again 25 minutes after the last burst.
+- The level follows an "on" by 2 minutes, in its own burst, when the last one is
+  over 50 minutes old.
+- The "off" that ends a heating period is repeated after 150 s or more. The one
+  that ends a cycle's on-time is not.
+- After an hour off it sends nothing; the receiver opens its relay by itself.
+- A failed burst is not counted as sent. It is retried after 60 s, doubling up to
+  240 s. A changed demand does not wait for that.
+
+### Radio: `Sx1231`
+
+The radio sends from its own buffer and returns to sleep by itself. The driver
+enforces these, so that no protocol can bypass them:
+
+- Before each burst every register it depends on is written and read back. There
+  is no reset line, and a stray SPI frame may have changed any of them.
+- The frequency and modulation are then read from the radio: on-off keying
+  between 868.0 and 868.6 MHz, or nothing is sent.
+- Power is capped at 10 dBm.
+- Airtime is limited to 1 % of any rolling hour, 36 s. The count is in
+  `.rtc_noinit`, because a panic clears ordinary RTC memory and a crash loop
+  sends after every boot. A count that fails its check allows 2 s in the first
+  hour.
+- The processor waits out the burst, then forces the radio to sleep and checks it.
+
+## On the panel
+
+On the 920x680 panel: target, on-fraction of the running cycle, and a bar. Every
+size: `txN` in the footer, bursts sent since power-on. A heating flip never
+causes a redraw; these update when something else redraws the panel. That
+includes the badges.
+
+| Badge | Meaning |
+|---|---|
+| `! NORF` | the last attempt to use the radio failed |
+| `! RFLIM` | the last burst was refused by the airtime limit |
+| `! NOHEAT` | 6 hours at full demand; holding eco |
+
+## Host tests
+
+`make -C tools/heattest` compiles `src/heat/` natively, all but `Heat.cpp`, with
+the address and undefined-behaviour sanitizers.
+
+| File | Against |
+|---|---|
+| `test_airtime.cpp` | corrupted memory, clock restarts, the window's edges |
+| `test_x2d_frame.cpp` | `vectors.h`, exported from the reference encoder; a separate decoder |
+| `test_controller.cpp` | scripted readings; a simulated room for four days |
+| `test_link.cpp` | a radio that records what it is given |
+| `test_radio.cpp` | a model of the chip's registers, with faults |
+| `test_loop.cpp` | the three layers together for three days, rebuilt at every wake |
+
+`make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
+The simulated room says the loop is sound, not that its constants suit a real one.
+
+## Not built
+
+- A short wake that only sends. Every edge is a full wake, about 200 more a day
+  in the simulated room, so this is for USB power only. Those wakes also advance `boot_count`, which
+  paces the first time sync and the repaint of a sensor fault.
+- Settings in NVS, a console, entry on the device, a weekly programme.
+- Holding the output while on USB, where the sensor reads high. The XIAO cannot
+  sense USB power.
+- Sending "off" before a low-battery shutdown.
+- Open windows, mild days, and learning whether the heaters follow.
+- Reception and learning an address.

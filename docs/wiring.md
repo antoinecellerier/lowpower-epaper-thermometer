@@ -159,7 +159,38 @@ that a few back-to-back reads converge. Adding a 100nF buffer cap at A0 would
 allow higher resistance values (charges in 5×R_source×100nF) but adds a
 component for no real benefit when the divider is switched off during sleep.
 
+## RFM69CW radio on the XIAO rig
+
+For [heater control](heater-control.md), rig `xiao-bigscreen-heat`. Designed in
+acova-sdr `docs/integration-hardware.md` (read at `afd23d4`); not built yet.
+
+| RFM69CW pad | XIAO pin | Note |
+|---|---|---|
+| 1, ANA | | 86 mm of wire, away from the XIAO's antenna and from USB cables |
+| 2, 3.3V | 3V3 | |
+| 3, GND | GND | |
+| 5, MOSI | D10 (GP18) | shared with the panel's SDI |
+| 6, SCK | D8 (GP19) | shared with the panel's SCK |
+| 7, NSS | D4 (GP22) | 100k pull-up to 3V3 |
+| 8, MISO | D5 (GP23) | |
+
+Add 100 nF and 10 uF across pads 2 and 3. Leave pads 4 and 9 to 13 unconnected,
+RESET (13) included: it is active high and must never be tied to 3.3 V. Pad 14 is
+a second ground.
+
+To check when it is built; results go to
+[heater-control-validation.md](heater-control-validation.md):
+
+| Check | Result |
+|---|---|
+| GPIO22 may toggle at early boot and form a stray SPI frame | untested |
+| Every burst clocks two lines into the unpowered panel | untested |
+
+If the panel loads the lines, move SCK and MOSI to MTMS (GPIO4) and MTDI (GPIO5).
+
 ## Unused pins
+
+D4 and D5 are taken on a rig with the radio.
 
 Breakout:
 VBUS

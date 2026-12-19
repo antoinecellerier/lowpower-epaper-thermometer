@@ -9,8 +9,10 @@ conditions. Style for everything here: `.claude/rules/docs-style.md`.
 | [notes.md](notes.md) | Power logbook: PPK2 captures, sleep floors, refresh and resync charge, daily budgets per rig, open items | logbook |
 | [clock-drift.md](clock-drift.md) | RTC drift rate per board and clock source, phase 1-2 runs, compensation | logbook |
 | [history-store-validation.md](history-store-validation.md) | Flash archive proven on hardware; every flash, erase and inject as a device-state row | logbook |
+| [heater-control-validation.md](heater-control-validation.md) | Heater control proven on hardware, and its first-power procedure | logbook, no entries yet |
 | [footprint.md](footprint.md) | Binary size, RAM, RTC and build-time ledger, one row per significant change | logbook |
 | [wiring.md](wiring.md) | Prototype wiring tables per rig, DESPI-C02 power gate, Seeed ePaper board compatibility | reference |
+| [heater-control.md](heater-control.md) | Optional thermostat over an SX1231 radio: flags, the three seams, radio guards, host tests, what is not built | reference, untested on hardware |
 | [build-system.md](build-system.md) | Why the build is shaped as it is: libc, components, sdkconfig, partitions, envs, rig selection | reference |
 | [display-design.md](display-design.md) | Layout zones per panel size, footer fields, renderer architecture, RTC memory budget | reference |
 | [wifi-provisioning.md](wifi-provisioning.md) | Design for moving WiFi credentials into NVS, 2026-08-10 | proposal, not implemented |

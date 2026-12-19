@@ -1,0 +1,37 @@
+# Host tests for src/heat: the real firmware sources compiled natively against
+# fakes of whatever sits below each seam.
+#
+#   make                  build and run everything
+#   make vectors ACOVA=…  regenerate vectors.h from the reference encoder
+
+ROOT := ../..
+CXXFLAGS := -std=c++17 -g -O1 -Wall -Wextra -Werror -Wno-format-zero-length \
+            -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Istubs -I$(ROOT)/include -I$(ROOT)/src/heat
+# Heat.cpp is the device glue: SPI, RTC memory, sleep.
+HEAT_SRCS := $(filter-out %/Heat.cpp,$(wildcard $(ROOT)/src/heat/*.cpp))
+TEST_SRCS := $(wildcard *.cpp)
+OBJS := $(patsubst $(ROOT)/src/heat/%.cpp,build/heat_%.o,$(HEAT_SRCS)) $(TEST_SRCS:%.cpp=build/%.o)
+HDRS := $(wildcard *.h stubs/*.h stubs/*/*.h $(ROOT)/src/heat/*.h)
+ACOVA ?= $(HOME)/stuff/acova-sdr
+
+.PHONY: all vectors clean
+all: build/heattest
+	./build/heattest
+
+build/heattest: $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/heat_%.o: $(ROOT)/src/heat/%.cpp $(HDRS) Makefile | build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+build/%.o: %.cpp $(HDRS) Makefile | build
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+build:
+	mkdir -p $@
+
+# Through a temporary file: a failing generator must not leave a truncated one.
+vectors:
+	python3 gen_vectors.py $(ACOVA) > vectors.h.tmp && mv vectors.h.tmp vectors.h
+
+clean:
+	rm -rf build

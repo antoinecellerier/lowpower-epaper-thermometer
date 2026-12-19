@@ -1,0 +1,45 @@
+#pragma once
+#include "HeatController.h"
+
+// Time-proportioned PI: one decision per cycle, heat on from the start of the
+// cycle for a whole percentage of it.
+struct PiConfig {
+  // Cycle and limits are the thermostat's being replaced (confirmed in the
+  // acova-sdr captures). Band and integral time are guesses to tune on a heater.
+  uint16_t cycle_s = 900;
+  uint16_t min_on_s = 153;
+  uint16_t min_off_s = 99;
+  float band_c = 1.5f;
+  uint16_t integral_s = 3600;
+  uint32_t max_full_s = 6 * 3600;
+};
+
+// All-zero is a valid clean state.
+struct PiState {
+  int64_t cycle_start_s;
+  int64_t full_since_s;
+  float integral; // 0..1, the on-fraction that holds the room at target
+  float target_c; // what the running cycle was computed for
+  uint16_t on_s;
+  uint8_t percent;
+  uint8_t running;
+  uint8_t cancelled; // the cycle was cut short; its time is not integrated
+  uint8_t full;      // full_since_s is valid
+  uint8_t stalled;   // full demand ran out of time; regulating to eco
+  uint8_t reserved;
+};
+
+class PiController : public HeatController
+{
+public:
+  explicit PiController(PiState &state, const PiConfig &config = PiConfig())
+      : _s(state), _c(config) {}
+
+  HeatRequest step(int64_t now_s, const HeatReading &reading, const HeatTargets &targets) override;
+
+private:
+  void begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets);
+
+  PiState &_s;
+  const PiConfig _c;
+};

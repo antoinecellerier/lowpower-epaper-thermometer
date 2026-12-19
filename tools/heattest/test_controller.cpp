@@ -1,0 +1,339 @@
+#include "PiController.h"
+#include "fakes.h"
+#include "heattest.h"
+
+static const HeatTargets T19 = {19, 16, 25};
+
+namespace {
+// Runs a controller minute by minute against a constant reading.
+struct Rig {
+  PiState state = {};
+  PiController pi{state};
+  int64_t now = 1000;
+  HeatRequest step(float temp, const HeatTargets &t = T19) { return pi.step(now, {true, temp}, t); }
+  HeatRequest at(int64_t when, float temp, const HeatTargets &t = T19)
+  {
+    now = when;
+    return step(temp, t);
+  }
+};
+} // namespace
+
+static void scenarios()
+{
+  // First decision from a clean state: proportional only, band 1.5 C.
+  const struct
+  {
+    const char *name;
+    float temp;
+    int on_s;
+    int percent;
+  } first[] = {
+      {"at target", 19.0f, 0, 0},
+      {"above target", 20.5f, 0, 0},
+      {"half the band below", 18.25f, 450, 50},
+      {"a full band below", 17.5f, 900, 100},
+      {"far below", 10.0f, 900, 100},
+      {"a third: whole percent", 18.5f, 297, 33},
+      {"under half the minimum pulse: none", 18.9f, 0, 0},      // 7 %, 63 s
+      {"over half the minimum pulse: the minimum", 18.85f, 153, 17}, // 10 %, 90 s
+      {"gap over half the minimum: the minimum", 17.6f, 801, 89},    // 93 %, 63 s off
+      {"gap under half the minimum: full", 17.55f, 900, 100},        // 97 %, 27 s off
+  };
+  for (const auto &c : first)
+  {
+    CASE(c.name);
+    Rig r;
+    const HeatRequest q = r.step(c.temp);
+    CHECK(r.state.on_s == c.on_s, "%d", r.state.on_s);
+    CHECK(q.percent == c.percent, "%d", q.percent);
+    CHECK((q.demand == HeatDemand::On) == (c.on_s > 0));
+    CHECK(q.idle == (c.on_s == 0));
+    CHECK(q.next_s == 1000 + (c.on_s && c.on_s < 900 ? c.on_s : 900), "%lld", (long long)q.next_s);
+  }
+
+  {
+    CASE("one cycle: on, off at the time, on again");
+    Rig r;
+    CHECK(r.at(1000, 18.25f).demand == HeatDemand::On);
+    CHECK(r.at(1449, 18.25f).demand == HeatDemand::On);
+    const HeatRequest off = r.at(1450, 18.25f);
+    CHECK(off.demand == HeatDemand::Off && !off.idle && off.next_s == 1900);
+    CHECK(r.at(1899, 18.25f).demand == HeatDemand::Off);
+    CHECK(r.at(1900, 18.25f).demand == HeatDemand::On);
+  }
+  {
+    CASE("saturated: no edge at the cycle boundary");
+    Rig cold, warm;
+    for (int64_t t = 1000; t < 1000 + 4 * 3600; t += 30)
+    {
+      CHECK(cold.at(t, 15).demand == HeatDemand::On);
+      CHECK(warm.at(t, 21).demand == HeatDemand::Off);
+    }
+  }
+  {
+    CASE("a reading inside the cycle changes nothing");
+    Rig r;
+    r.at(1000, 18.25f);
+    const HeatRequest q = r.at(1200, 17.0f);
+    CHECK(q.percent == 50 && q.next_s == 1450);
+    const HeatRequest again = r.at(1200, 17.0f);
+    CHECK(again.demand == q.demand && again.next_s == q.next_s && again.percent == q.percent);
+  }
+}
+
+static void integral()
+{
+  {
+    CASE("integral grows below target and shrinks above");
+    Rig r;
+    r.at(1000, 18.5f);
+    r.at(1900, 18.5f);
+    // A third of the band for a quarter of the integral time.
+    CHECK(fabsf(r.state.integral - 0.0833f) < 0.001f, "%f", r.state.integral);
+    const float before = r.state.integral;
+    r.at(2800, 19.05f);
+    CHECK(r.state.integral < before && r.state.integral > 0);
+  }
+  {
+    CASE("frozen at full demand: no wind-up over hours");
+    Rig r;
+    for (int64_t t = 1000; t < 1000 + 5 * 3600; t += 900)
+      r.at(t, 15);
+    CHECK(r.state.integral == 0, "%f", r.state.integral);
+  }
+  {
+    CASE("frozen at zero demand: what was learned is kept");
+    Rig r;
+    for (int64_t t = 1000; t < 1000 + 4 * 3600; t += 900)
+      r.at(t, 18.5f);
+    const float learned = r.state.integral;
+    CHECK(learned > 0.2f);
+    for (int64_t t = r.now + 900; t < 200000; t += 900)
+      r.at(t, 22);
+    CHECK(r.state.integral == learned);
+  }
+  {
+    CASE("a long gap is credited as one cycle at most");
+    Rig r;
+    r.at(1000, 18.5f);
+    r.at(1000 + 8 * 3600, 18.5f);
+    CHECK(r.state.integral < 0.09f, "%f", r.state.integral);
+  }
+}
+
+static void events()
+{
+  const HeatTargets T20 = {20, 16, 25};
+  {
+    CASE("a new target restarts the cycle at once");
+    Rig r;
+    r.at(1000, 19.1f);
+    const HeatRequest q = r.at(1300, 19.1f, T20);
+    CHECK(q.demand == HeatDemand::On && q.next_s > 1300 && q.next_s < 2200);
+    CHECK(r.state.cycle_start_s == 1300);
+  }
+  {
+    CASE("off edge missed by minutes: off as soon as it runs");
+    Rig r;
+    r.at(1000, 18.25f);
+    const HeatRequest q = r.at(1700, 18.25f);
+    CHECK(q.demand == HeatDemand::Off && q.next_s == 1900);
+  }
+  {
+    CASE("several cycles missed: a fresh, whole cycle from now");
+    Rig r;
+    r.at(1000, 18.25f);
+    const HeatRequest q = r.at(1000 + 10000, 18.25f);
+    CHECK(q.demand == HeatDemand::On && r.state.cycle_start_s == 11000);
+    CHECK(q.next_s > 11400 && q.next_s < 11900);
+  }
+  {
+    CASE("the clock restarts at zero");
+    Rig r;
+    r.at(500000, 18.25f);
+    const HeatRequest q = r.at(3, 18.25f);
+    CHECK(q.demand == HeatDemand::On && r.state.cycle_start_s == 3);
+    CHECK(q.next_s > 3 && q.next_s <= 903, "%lld", (long long)q.next_s);
+  }
+  {
+    CASE("next step is always ahead, whatever the spacing");
+    Rig r;
+    int64_t t = 0;
+    for (int i = 0; i < 5000; i++)
+    {
+      t += 1 + i * 7919 % 1300;
+      const HeatRequest q = r.at(t, 17.0f + (float)(i % 30) * 0.1f);
+      CHECK(q.next_s > t && q.next_s <= t + 900);
+      CHECK(!(q.idle && q.demand == HeatDemand::On));
+    }
+  }
+}
+
+static void safety()
+{
+  {
+    CASE("no demand at the ceiling, even with a higher target");
+    Rig r;
+    const HeatTargets hot = {30, 16, 25};
+    CHECK(r.at(1000, 24.9f, hot).demand == HeatDemand::On);
+    const HeatRequest q = r.at(1060, 25.0f, hot);
+    CHECK(q.demand == HeatDemand::Off && q.idle && q.percent == 0);
+    CHECK(r.at(1120, 24.5f, hot).demand == HeatDemand::Off, "off for the rest of the cycle");
+    CHECK(r.at(1900, 24.5f, hot).demand == HeatDemand::On);
+  }
+  {
+    CASE("sensor fault: off at once, back at the next cycle");
+    Rig r;
+    r.at(1000, 15);
+    r.now = 1100;
+    HeatRequest q = r.pi.step(1100, {false, 0}, T19);
+    CHECK(q.demand == HeatDemand::Off && q.idle && q.next_s == 1900);
+    CHECK(r.at(1160, 15).demand == HeatDemand::Off);
+    CHECK(r.at(1900, 15).demand == HeatDemand::On);
+  }
+  {
+    CASE("sensor fault at the decision itself");
+    Rig r;
+    CHECK(r.pi.step(1000, {false, 0}, T19).demand == HeatDemand::Off);
+    CHECK(r.pi.step(1900, {false, -999}, T19).demand == HeatDemand::Off);
+  }
+  {
+    CASE("six hours at full demand: eco and a flag");
+    Rig r;
+    HeatRequest q = {};
+    for (int64_t t = 1000; t < 1000 + 6 * 3600; t += 900)
+      q = r.at(t, 17);
+    CHECK(!q.no_heat && q.demand == HeatDemand::On);
+    q = r.at(1000 + 6 * 3600, 17);
+    CHECK(q.no_heat && q.demand == HeatDemand::Off, "17 C is above eco");
+    q = r.at(r.now + 900, 15);
+    CHECK(q.no_heat && q.demand == HeatDemand::On, "eco is still held");
+    q = r.at(r.now + 900, 19);
+    CHECK(!q.no_heat, "reaching the target clears it");
+  }
+  {
+    CASE("a new target clears the flag");
+    Rig r;
+    for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(r.state.stalled);
+    const HeatRequest q = r.at(r.now + 60, 17, {18.5f, 16, 25});
+    CHECK(!q.no_heat && q.demand == HeatDemand::On);
+  }
+  {
+    CASE("a clock restart does not restart the six hours");
+    Rig r;
+    for (int64_t t = 500000; t <= 500000 + 5 * 3600; t += 900)
+      r.at(t, 17);
+    r.at(10, 17);
+    for (int64_t t = 910; t < 2 * 3600; t += 900)
+      r.at(t, 17);
+    CHECK(r.state.stalled);
+  }
+  {
+    CASE("eco above the target is not a reason to heat more");
+    Rig r;
+    const HeatTargets low = {15, 16, 25};
+    for (int64_t t = 1000; t <= 1000 + 7 * 3600; t += 900)
+      r.at(t, 12, low);
+    CHECK(r.state.stalled);
+    CHECK(r.at(r.now + 900, 15.5f, low).demand == HeatDemand::Off);
+  }
+}
+
+static void persistence()
+{
+  CASE("state copied mid-cycle gives the same decisions");
+  Rig a;
+  for (int64_t t = 1000; t < 10000; t += 450)
+    a.at(t, 18.4f);
+  HeatState block = {};
+  heat_state_check(block);
+  block.control = a.state;
+  HeatState copy;
+  memcpy(&copy, &block, sizeof(copy));
+  heat_state_check(copy);
+  PiController b(copy.control);
+  for (int64_t t = 10000; t < 20000; t += 77)
+  {
+    const HeatRequest x = a.at(t, 18.6f), y = b.step(t, {true, 18.6f}, T19);
+    CHECK(x.demand == y.demand && x.percent == y.percent && x.next_s == y.next_s);
+  }
+
+  CASE("a block from another version starts clean, demand off");
+  memset(&copy, 0x5A, sizeof(copy));
+  heat_state_check(copy);
+  CHECK(copy.magic == HEAT_STATE_MAGIC && !copy.control.running && copy.link.sent == 0);
+  CHECK(PiController(copy.control).step(50, {true, 19.5f}, T19).demand == HeatDemand::Off);
+  memcpy(&copy, &block, sizeof(copy));
+  copy.size++;
+  heat_state_check(copy);
+  CHECK(!copy.control.running, "same magic, other layout");
+}
+
+static void closed_loop()
+{
+  const struct
+  {
+    const char *name;
+    double outside, start;
+    double settles; // daily mean, once settled
+    double tolerance;
+    double peak;
+    int min_edges, max_edges; // per day, once settled
+  } rooms[] = {
+      {"cold day", 0, 15, 19, 0.1, 19.6, 100, 192},
+      {"mild day", 10, 16, 19, 0.1, 19.6, 100, 192},
+      {"barely any heat", 17, 18, 19, 0.2, 19.6, 2, 192},
+      {"no heat needed", 22, 22, 22, 0.1, 22.1, 0, 0},
+      // Never reaches 19 C, so after six hours it holds eco instead. That is the
+      // rule as designed; on a very cold day it costs comfort.
+      {"not enough heater", -15, 10, 10, 0.1, 19, 100, 192},
+  };
+  for (const auto &c : rooms)
+  {
+    CASE(c.name);
+    Room room;
+    room.outside = c.outside;
+    room.temp = c.start;
+    PiState state = {};
+    PiController pi(state);
+    const HeatTargets targets = {19, 10, 25};
+    bool on = false;
+    int edges = 0;
+    double peak = -99, sum = 0;
+    const int day = 86400, days = 4;
+    for (int64_t t = 0; t < days * day; t += 10)
+    {
+      // What the device sees: a minute-old reading in steps of 0.01 C.
+      if (t % 60 == 0)
+      {
+        const bool want = pi.step(t, {true, (float)(round(room.temp * 100) / 100)}, targets).demand == HeatDemand::On;
+        if (want != on && t >= (days - 1) * day)
+          edges++;
+        on = want;
+      }
+      room.run(10, on);
+      if (room.temp > peak)
+        peak = room.temp;
+      if (t >= (days - 1) * day)
+        sum += room.temp;
+    }
+    const double mean = sum / (day / 10);
+    CHECK(fabs(mean - c.settles) < c.tolerance, "settled at %.2f", mean);
+    CHECK(peak < c.peak, "peak %.2f", peak);
+    CHECK(edges >= c.min_edges && edges <= c.max_edges, "%d edges", edges);
+    printf("  room: %-18s settled %.2f C, peak %.2f C, %d edges a day\n", c.name, mean, peak, edges);
+  }
+}
+
+void test_controller()
+{
+  scenarios();
+  integral();
+  events();
+  safety();
+  persistence();
+  closed_loop();
+}

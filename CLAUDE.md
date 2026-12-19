@@ -19,6 +19,7 @@
 ~/.platformio/penv/bin/pio run -e thermometer_c6_debug   # rev A; also seeed_xiao_esp32c6_debug, dfrobot_firebeetle2_esp32e_debug
 make -C tools/sim screenshots      # render all display sizes -> tools/mock_*.png
 make -C tools/hstest [sample]      # HistoryStore checks, host-only; `sample` also gates the Python decoder
+make -C tools/heattest             # heater control (src/heat) checks, host-only
 ```
 
 `pio` is not on `PATH`.
@@ -82,7 +83,7 @@ Path-scoped, loaded when their files are touched — read before editing:
 `.claude/rules/display.md` (renderer, badges, simulator),
 `.claude/rules/ulp.md` (ULP FSM / LP core),
 `.claude/rules/rtc-state.md` (RTC memory, version bumps),
-`.claude/rules/docs-style.md` (logbooks: entry shape, prose, numbers).
+`.claude/rules/heat.md` (heater control), `.claude/rules/docs-style.md` (logbooks).
 The custom PCB has its own `hardware/thermometer-c6/CLAUDE.md`: `.kicad_sch`,
 `.kicad_pcb` and `.kicad_dru` are all generated — never hand-edit them; `make
 check` gates everything. Rev A in hand (`BRINGUP.md` Phase 3), rev B routed.
