@@ -11,7 +11,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 
 | Question | Result | Entry |
 |---|---|---|
-| Radio answers and sleeps after boot | yes, version 24; two boots lost it, cause unknown | [first power](#first-power-xiao-rig-2026-12-19) |
+| Radio answers and sleeps after boot | yes, version 24; lost at times: [SCK stuck high](#sck-stuck-high-xiao-rig-2026-12-20) | [first power](#first-power-xiao-rig-2026-12-19) |
 | GPIO22 quiet at early boot (NSS) | untested | |
 | Bursts decode with the unpowered panel on the bus | 8 of 8 sent, both copies | [first power](#first-power-xiao-rig-2026-12-19) |
 | Bursts decode right after a panel refresh | untested | |
@@ -85,3 +85,41 @@ not the sensor.
 Open: the cause of the two failures, left with D8 and D10 at the XIAO, its SPI
 peripheral, or one device disturbing the lines; the same with capacitors fitted; a whole
 cycle on air; a burst right after a panel refresh.
+
+## SCK stuck high, XIAO rig, 2026-12-20
+
+The radio went silent again at 00:25:55 because SCK (D8, GPIO19) read high
+whatever the chip drove. Same rig and wiring as
+[first power](#first-power-xiao-rig-2026-12-19), build `2cfd738-dirty` with
+`-DHEAT_TARGET_C=22.3f` and a temporary bus check around each control step, awake
+on USB. Nothing was being sent: the last burst was 2 minutes earlier.
+
+| Check | Good, at boot | Failed |
+|---|---|---|
+| SCK driven low, then high | 0, 1 | **1, 1** |
+| SCK with the internal pull-down | 0 | 1 |
+| MOSI and MISO driven low, then high | 0, 1 | 0, 1 |
+| NSS undriven (100k pull-up fitted) | 1 | 0 |
+| RegVersion by SPI | `24` | `00` |
+| RegVersion by plain GPIO, MISO pulled up, down | `24`, `24` | `ff`, `00` |
+
+Source: `cycle2-sck-fault.log`, one boot. The first bad check had 90 bad reads of
+100, so the fault set in during it. It lasted until logging stopped.
+
+SCK stuck high explains why the panel failed along with the radio on 2026-12-19.
+The SPI peripheral is ruled out: plain GPIO fails too. With USB unplugged minutes
+later, a multimeter read open circuit (OL) from D8 to 3V3, range not recorded. So
+the short had cleared, or the fault needs power.
+
+| Candidate | For | Against |
+|---|---|---|
+| Intermittent short to 3V3 at radio module 2 | silent twice on other boards on 2026-12-19, without a panel (acova-sdr `docs/LOG.md`); NSS changed too | OL once unplugged |
+| Radio or panel driving SCK high while powered | OL once unplugged | SCK is an input on both |
+| Pad hold latched in the chip | gives the same SCK readings | nothing in `src/` or `ulp/` sets one; does not explain NSS; hold register not read |
+
+Before the fault, "on", "level" and "off" of one cycle went out at t+0, t+124 and
+t+400 s, all decoded by the SDR.
+
+Open: which of these it is; the hold register and the voltage on D8 during a fault;
+why NSS lost its pull-up level; whether D8 survived
+being driven low against it.
