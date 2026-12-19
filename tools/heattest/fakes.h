@@ -55,6 +55,10 @@ struct FakeSx1231 : RadioBus {
   int64_t us = 1000000;
   int64_t wall_s = 100000;
   int64_t tx_end_us = -1;
+  // The carrier ramps down after the AutoMode flag drops, and the mode register
+  // says transmit until it has: between 195 and 337 us on the bench radio.
+  int64_t ramp_us = 337;
+  int64_t ramp_end_us = -1;
   int bursts = 0;
   int transfers_on_air = 0; // SPI frames while the carrier is up
   int max_frame = 0;
@@ -82,7 +86,7 @@ struct FakeSx1231 : RadioBus {
     reg[0x2D] = 0x03; reg[0x2E] = 0x98;
     reg[0x37] = 0x10; reg[0x38] = 0x40; reg[0x3C] = 0x8F; reg[0x3D] = 0x02;
     fifo.clear();
-    tx_end_us = -1;
+    tx_end_us = ramp_end_us = -1;
   }
 
   bool transmitting() const { return tx_end_us >= 0; }
@@ -90,16 +94,18 @@ struct FakeSx1231 : RadioBus {
   {
     if (transmitting() && !stuck && us >= tx_end_us)
     {
+      ramp_end_us = tx_end_us + ramp_us;
       tx_end_us = -1;
       fifo.clear();
     }
   }
+  bool ramping() const { return us < ramp_end_us; }
   uint8_t read_reg(int a)
   {
     if (a == 0x01)
-      return transmitting() ? 0x0C : reg[1];
+      return transmitting() || ramping() ? 0x0C : reg[1];
     if (a == 0x27)
-      return 0x80 | (transmitting() ? 0x02 : 0);
+      return transmitting() ? 0x82 : ramping() ? 0x10 : 0x80;
     if (a == 0x28)
       return (fifo.size() > (size_t)(reg[0x3C] & 0x7F) ? 0x20 : 0) | (fifo.empty() ? 0 : 0x40);
     return reg[a];

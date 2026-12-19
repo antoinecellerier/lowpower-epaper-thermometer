@@ -54,6 +54,8 @@
 // Bus traffic disturbs the carrier, so the end is polled for only from here on.
 #define QUIET_END_US 1000
 #define END_MARGIN_US 20000 // start-up and ramps
+// From the end of the burst to sleep in the mode register: 195 to 337 us seen.
+#define RAMP_DOWN_US 2000
 
 static uint32_t frf_of(uint32_t hz)
 {
@@ -239,7 +241,12 @@ RadioResult Sx1231::send(const RadioBurst &b)
         _bus.wait_us(100);
     } while (!left && _bus.now_us() - start < (int64_t)total_us + END_MARGIN_US);
   }
-  const bool asleep = read(REG_OPMODE) == OPMODE_SLEEP;
+  bool asleep = read(REG_OPMODE) == OPMODE_SLEEP;
+  for (int waited = 0; left && !asleep && waited < RAMP_DOWN_US; waited += 100)
+  {
+    _bus.wait_us(100);
+    asleep = read(REG_OPMODE) == OPMODE_SLEEP;
+  }
   const bool off = force_sleep();
 
   // Airtime past what was booked still counts against the hour.

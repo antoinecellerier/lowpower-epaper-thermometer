@@ -176,6 +176,12 @@ void test_radio()
     }
   }
   {
+    CASE("flag down but the mode register never reaches sleep: stuck");
+    Rig r;
+    r.chip.ramp_us = 50000;
+    CHECK(r.send() == RadioResult::Stuck);
+  }
+  {
     CASE("second buffer frame lands in the registers, the first on air");
     for (uint8_t first : {0x02, 0x07, 0x08, 0x37})
     {
