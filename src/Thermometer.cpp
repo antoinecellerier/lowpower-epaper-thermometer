@@ -957,7 +957,7 @@ void start_deep_sleep()
     esp_sleep_enable_timer_wakeup(sleep_us);
     LOGI("Sleeping for %d seconds", (int)(sleep_us / 1000000ULL));
   }
-#ifdef HAS_USB_SERVICE_WINDOW
+#if defined(HAS_USB_SERVICE_WINDOW) && defined(VBUS_SENSE_GPIO)
   // Wake the instant USB is plugged in, so a reflash never has to wait out a
   // sleep interval. Only meaningful while VBUS reads low — a wake-on-high armed
   // against a level that is already high fires immediately and forever. The
@@ -1816,6 +1816,8 @@ bool vbus_present()
   cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
   gpio_config(&cfg);
   return gpio_get_level(GPIO_NUM_4) != 0;
+#elif defined(ASSUME_USB_POWER)
+  return true;
 #else
   return false;
 #endif

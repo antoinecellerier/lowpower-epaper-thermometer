@@ -28,6 +28,9 @@ public:
   // Everything off. Attempted even when the radio does not identify itself.
   RadioResult sleep() override;
   RadioResult send(const RadioBurst &burst) override;
+  // The version register as read, for a log line: 24 is the radio, 00 or ff a line
+  // nobody drives.
+  uint8_t version();
 
 private:
   uint8_t read(uint8_t reg);

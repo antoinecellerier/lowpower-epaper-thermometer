@@ -25,7 +25,11 @@
 // VBUS_SENSE_GPIO). The XIAO has no VBUS-visible pin and the SoC capability
 // macro is deliberately NOT the gate: keying on it is what once shipped this
 // behaviour to boards that cannot detect the host, where it stranded them.
-#if defined(THERMOMETER_C6_BOARD) && defined(CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED) && !defined(DISABLE_USB_WINDOW)
+//
+// ASSUME_USB_POWER says the cable is always in, for a bench build of a board that
+// cannot tell. Never on a battery: the board would not sleep again once a host
+// had answered.
+#if (defined(THERMOMETER_C6_BOARD) || defined(ASSUME_USB_POWER)) && defined(CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG_ENABLED) && !defined(DISABLE_USB_WINDOW)
 #define HAS_USB_SERVICE_WINDOW 1
 #endif
 #include "esp_timer.h"

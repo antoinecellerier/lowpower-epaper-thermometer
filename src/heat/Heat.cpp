@@ -95,7 +95,8 @@ void heat_radio_boot_guard()
   Sx1231 radio(bus, airtime);
   const RadioResult r = radio.sleep();
   s_radio_result = (uint8_t)r;
-  LOGI("Radio: boot guard: %s", r == RadioResult::Ok ? "asleep" : radio_result_name(r));
+  LOGI("Radio: boot guard: %s, version %02x", r == RadioResult::Ok ? "asleep" : radio_result_name(r),
+       radio.version());
 }
 
 #ifdef USE_HEATER_CONTROL
@@ -146,6 +147,8 @@ void heat_step(bool reading_ok, float temp_c)
     LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", step.link.frame,
          radio_result_name(step.link.result), (unsigned)s_link.link.bursts,
          (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
+  if (step.link.tried && step.link.result != RadioResult::Ok)
+    LOGI("Heat: radio version reads %02x", radio.version());
 }
 
 void heat_shutdown()

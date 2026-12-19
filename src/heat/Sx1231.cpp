@@ -100,7 +100,9 @@ bool Sx1231::wait_ready()
   return false;
 }
 
-bool Sx1231::present() { return read(REG_VERSION) == VERSION_SX1231; }
+uint8_t Sx1231::version() { return read(REG_VERSION); }
+
+bool Sx1231::present() { return version() == VERSION_SX1231; }
 
 // Sleep reads back as 0x00, which is also what a dead bus reads, so the version
 // register has to vouch for it.

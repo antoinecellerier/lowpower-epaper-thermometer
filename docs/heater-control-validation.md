@@ -27,8 +27,8 @@ One table per session, filled with what was observed.
 
 | Gate | Expected | Observed | Date |
 |---|---|---|---|
-| Boot log, radio not wired | `Radio: boot guard: no radio`, `! NORF` on the panel | | |
-| Boot log, radio wired | `Radio: boot guard: asleep` | | |
+| Boot log, radio not wired | `Radio: boot guard: no radio, version 00` or `ff`, `! NORF` on the panel | | |
+| Boot log, radio wired | `Radio: boot guard: asleep, version 24` | | |
 | First burst, log | `Heat: sent on: ok` or `sent off: ok`, `took` near 90000 us | | |
 | First burst, SDR (`x2d_live.py`) | both copies good, house `1234`, carrier near 868.35 MHz | | |
 | Level burst | on the SDR 2 minutes after the first "on" | | |

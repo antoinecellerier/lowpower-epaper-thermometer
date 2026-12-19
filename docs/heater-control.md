@@ -22,7 +22,9 @@ The first flag stands alone because the radio powers up in standby, drawing
 sleep. Without either flag, `src/heat/` compiles to nothing.
 
 Only rig so far: `xiao-bigscreen-heat`, env `seeed_xiao_esp32c6_heat_debug`,
-wired as in [wiring.md](wiring.md#rfm69cw-radio-on-the-xiao-rig).
+wired as in [wiring.md](wiring.md#rfm69cw-radio-on-the-xiao-rig). That env assumes
+a USB cable (`ASSUME_USB_POWER`) and stays awake; `-DDISABLE_USB_WINDOW` makes it
+deep-sleep again.
 
 ## Settings
 
