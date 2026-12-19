@@ -312,6 +312,48 @@ int main(int argc, char **argv)
                       22.3f, 4180, false,
                       now, &nowtm, usb_stats);
     save_and_convert(cfg.name, "_usb", canvas);
+
+    // Scenario 12: heater control, working. Only the large panel has the block;
+    // the others show the burst count in the footer and otherwise nothing new.
+    canvas.fillScreen(0xFFFF);
+    DisplayStats heat_stats = stats;
+    heat_stats.dummy_sensor = false;
+    heat_stats.mock_data = false;
+    heat_stats.power_efficient = true;
+    heat_stats.heat.enabled = true;
+    heat_stats.heat.target_c = 19.0f;
+    heat_stats.heat.percent = 35;
+    heat_stats.heat.bursts = 5120;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      18.7f, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_heat", canvas);
+
+    // Scenario 12b: the radio stopped answering and the room gave up on its
+    // target, on a debug build: the widest these badges get, in two thirds of
+    // the usual width on the large panel. "-18.8" is the widest reading.
+    canvas.fillScreen(0xFFFF);
+    heat_stats.power_efficient = false;
+    heat_stats.heat.radio_fault = true;
+    heat_stats.heat.no_heat = true;
+    heat_stats.heat.percent = 100;
+    heat_stats.heat.target_c = 16.0f;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      -18.8f, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_norf", canvas);
+
+    // Scenario 12c: the hourly airtime is used up.
+    canvas.fillScreen(0xFFFF);
+    heat_stats.power_efficient = true;
+    heat_stats.heat.radio_fault = false;
+    heat_stats.heat.no_heat = false;
+    heat_stats.heat.duty_limited = true;
+    heat_stats.heat.percent = 0;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      18.7f, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_rflim", canvas);
   }
 
   return 0;

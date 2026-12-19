@@ -12,3 +12,6 @@
 // rig's cross-check asserts.
 #define RIG_NAME "sim"
 #include <rigs/firebeetle.h>
+// Compiles the heater-control drawing in; stats.heat.enabled then picks the
+// variant at run time. That rig has no radio: the pins are never used here.
+#define USE_RADIO_SX1231

@@ -1069,6 +1069,10 @@ static void build_footer_text(char *out, size_t n, time_t now,
                 uptime_str, wake_str, stats.max_battery_mv / 1000.0f);
   if (stats.bad_pin27_count > 0)
     footer_append(out, n, &pos, " b27:%d", (int)stats.bad_pin27_count);
+#ifdef USE_RADIO_SX1231
+  if (stats.heat.enabled)
+    footer_append(out, n, &pos, " tx%u", (unsigned)stats.heat.bursts);
+#endif
   footer_append(out, n, &pos, " %s", GIT_HASH);
   if (boot_date[0])
     footer_append(out, n, &pos, " %s", boot_date);
@@ -1103,9 +1107,13 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 // bounds-checks ntok: overrunning tok[] is a stack overwrite, not a dropped
 // badge. The worst case is 11 — lab flags, USB window, NOARCH, crash,
 // WIFI-or-NTP, NOSYNC, SENSOR, DRIFT, its ppm summary, LP, and the git hash the
-// footer could not fit — so this carries one spare slot. Count again before
-// adding a badge.
+// footer could not fit — plus, with a radio, NORF-or-RFLIM and NOHEAT. Either
+// way this carries one spare slot. Count again before adding a badge.
+#ifdef USE_RADIO_SX1231
+#define IND_MAX_TOKENS 14
+#else
 #define IND_MAX_TOKENS 12
+#endif
 #define IND_TOKEN_LEN  80
 #define IND_LINE_LEN   128
 
@@ -1163,7 +1171,11 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
       && !stats.dummy_sensor && !stats.mock_data && !significant_drift
       && !resync_failing && stats.archive_fault == 0
       && !debug_build && !lp_errors_significant && stats.crash_count == 0
-      && !stats.usb_window && stats.experiment_arm == 0)
+      && !stats.usb_window && stats.experiment_arm == 0
+#ifdef USE_RADIO_SX1231
+      && !stats.heat.radio_fault && !stats.heat.duty_limited && !stats.heat.no_heat
+#endif
+     )
     return;
 
   // Badges, most severe first — the tail is what gets replaced by a "+" when
@@ -1247,6 +1259,17 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
     }
   }
 
+#ifdef USE_RADIO_SX1231
+  // The room is not being heated as asked. Ahead of the crash badge for the same
+  // reason as the archive: it is still going on, and nothing else shows it.
+  if (stats.heat.radio_fault)
+    snprintf(tok[ntok++], IND_TOKEN_LEN, "! NORF");
+  else if (stats.heat.duty_limited)
+    snprintf(tok[ntok++], IND_TOKEN_LEN, "! RFLIM");
+  if (stats.heat.no_heat)
+    snprintf(tok[ntok++], IND_TOKEN_LEN, "! NOHEAT");
+#endif
+
   if (stats.crash_count > 0)
   {
     // Crash forensics, e.g. "! PANIC x2 @#273/render 3h pc:42008a3c main".
@@ -1255,7 +1278,11 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
     // the live-fault badges below: those describe a state you can still go and
     // read, this describes an event that is already over.
     static const char *stage_names[] = {
-      "?", "boot", "ulp", "sensor", "ntp", "render", "lpinit", "sleep", "usb"};
+      "?", "boot", "ulp", "sensor", "ntp", "render", "lpinit", "sleep", "usb",
+#ifdef USE_RADIO_SX1231
+      "radio",
+#endif
+    };
     uint8_t st = (stats.crash_stage < sizeof(stage_names) / sizeof(stage_names[0]))
                  ? stats.crash_stage : 0;
     char *rst_str = tok[ntok++];
@@ -1505,6 +1532,45 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
   gfx.setTextWrap(true);
 }
 
+#ifdef USE_RADIO_SX1231
+// Heater control, beside the temperature: what is being held, and how hard the
+// heater works for it, as a figure and a bar. Large panels only.
+static void render_heat(Adafruit_GFX &gfx, const Rect &z, const HeatDisplay &heat)
+{
+  const int16_t pad = 20;
+  const int16_t x = z.x + pad, w = z.w - 2 * pad;
+  const int16_t row = z.h / 3;
+  char text[24];
+
+  for (int16_t y = z.y + pad; y < z.y + z.h - pad; y += 4)
+    gfx.drawPixel(z.x, y, EPD_BLACK);
+
+  gfx.setTextSize(1);
+  gfx.setTextColor(EPD_BLACK);
+  gfx.setTextWrap(false);
+  gfx.setFont(&FreeSans12pt7b);
+  const int16_t ascent = 17;
+
+  gfx.setCursor(x, z.y + row - (row - ascent) / 2);
+  gfx.print("target");
+  snprintf(text, sizeof(text), "%.1f C", heat.target_c);
+  gfx.setCursor(x + w - text_width(gfx, text), z.y + row - (row - ascent) / 2);
+  gfx.print(text);
+
+  gfx.setCursor(x, z.y + 2 * row - (row - ascent) / 2);
+  gfx.print("heat");
+  snprintf(text, sizeof(text), "%u %%", (unsigned)heat.percent);
+  gfx.setCursor(x + w - text_width(gfx, text), z.y + 2 * row - (row - ascent) / 2);
+  gfx.print(text);
+
+  const int16_t bar_h = 16;
+  const int16_t bar_y = z.y + 2 * row + (row - bar_h) / 2 - 6;
+  gfx.drawRect(x, bar_y, w, bar_h, EPD_BLACK);
+  gfx.fillRect(x, bar_y, (int32_t)w * min((int)heat.percent, 100) / 100, bar_h, EPD_BLACK);
+  gfx.setTextWrap(true);
+}
+#endif
+
 // --- Full dashboard render ---
 
 void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
@@ -1513,6 +1579,18 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
                        const DisplayStats &stats)
 {
   Layout L = compute_layout(w, h);
+
+#ifdef USE_RADIO_SX1231
+  // Takes the right third of the temperature zone, so the badges shrink with it.
+  if (stats.heat.enabled && !L.landscape && L.dw >= 600)
+  {
+    Rect heat = L.temp;
+    L.temp.w = L.temp.w * 2 / 3;
+    heat.x += L.temp.w;
+    heat.w -= L.temp.w;
+    render_heat(gfx, heat, stats.heat);
+  }
+#endif
 
   render_temperature(gfx, L, temp, stats);
   render_status_indicators(gfx, L, stats, now);
