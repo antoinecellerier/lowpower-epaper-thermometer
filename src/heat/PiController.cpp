@@ -24,28 +24,10 @@ void PiController::hold(const HeatTargets &targets)
   _s.held_c = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
 }
 
-void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
+// The limits on full demand: whether the room follows the target, holds eco or
+// tries the target again. A safety policy, not part of the PI law.
+void PiController::update_limits(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
 {
-  // Time to credit the integral with. Never more than a cycle: after a long
-  // gap the error in between is unknown.
-  int64_t elapsed = 0;
-  if (_s.running && !_s.cancelled)
-    elapsed = now_s - _s.cycle_start_s;
-  if (elapsed > _c.cycle_s)
-    elapsed = _c.cycle_s;
-
-  count_full(now_s);
-
-  _s.running = 1;
-  _s.cancelled = 0;
-  _s.cycle_start_s = now_s;
-  _s.target_c = targets.target_c;
-  _s.on_s = 0;
-  _s.percent = 0;
-  hold(targets);
-  if (!reading.ok)
-    return;
-
   // Only the highest target proves that the heat arrives: a room can be above eco
   // with the heater off.
   if (reading.temp_c >= targets.target_c)
@@ -81,8 +63,12 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
     _s.held_since_s = now_s;
     _s.held_from_c = reading.temp_c;
   }
+}
 
-  hold(targets);
+// The PI law: the on-time of the cycle, in seconds. `elapsed`: the time to credit
+// the integral with.
+int PiController::on_time(int64_t elapsed, const HeatReading &reading)
+{
   const float limit = _s.stalled == PI_HOLDING_ECO ? _c.eco_percent / 100.0f : 1.0f;
   const float error = _s.held_c - reading.temp_c;
   const float p = error / _c.band_c;
@@ -102,7 +88,34 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   const int off_s = _c.cycle_s - on_s;
   if (off_s < _c.min_off_s)
     on_s = off_s * 2 < _c.min_off_s ? _c.cycle_s : _c.cycle_s - _c.min_off_s;
+  return on_s;
+}
 
+void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
+{
+  // Time to credit the integral with. Never more than a cycle: after a long
+  // gap the error in between is unknown.
+  int64_t elapsed = 0;
+  if (_s.running && !_s.cancelled)
+    elapsed = now_s - _s.cycle_start_s;
+  if (elapsed > _c.cycle_s)
+    elapsed = _c.cycle_s;
+
+  count_full(now_s);
+
+  _s.running = 1;
+  _s.cancelled = 0;
+  _s.cycle_start_s = now_s;
+  _s.target_c = targets.target_c;
+  _s.on_s = 0;
+  _s.percent = 0;
+  hold(targets);
+  if (!reading.ok)
+    return;
+
+  update_limits(now_s, reading, targets);
+  hold(targets);
+  const int on_s = on_time(elapsed, reading);
   _s.on_s = (uint16_t)on_s;
   _s.percent = (uint8_t)(on_s * 100 / _c.cycle_s);
 

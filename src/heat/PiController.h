@@ -80,6 +80,8 @@ private:
   void count_full(int64_t now_s);
   void begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets);
   void hold(const HeatTargets &targets);
+  void update_limits(int64_t now_s, const HeatReading &reading, const HeatTargets &targets);
+  int on_time(int64_t elapsed, const HeatReading &reading);
 
   PiState &_s;
   const PiConfig _c;
