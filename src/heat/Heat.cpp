@@ -175,8 +175,7 @@ void heat_step(const HeatInputs &in)
   heat_state_check(s_control);
   const HeatSettings settings = heat_settings();
   const HeatSchedule &schedule = settings.schedule;
-  const HeatTargets targets = {heat_schedule_target(schedule, in.second_of_day), schedule.eco_c, settings.max_c,
-                               fmaxf(schedule.comfort_c, schedule.eco_c)};
+  const HeatTargets targets = heat_targets(schedule, settings.max_c, in.second_of_day);
   RadioStack stack;
   PiController controller(s_control.control, settings.control);
   X2dLink link(s_link, settings.link);
@@ -189,8 +188,7 @@ void heat_step(const HeatInputs &in)
   HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
   const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
                                        stack.radio, &recorder);
-  const int64_t change_s = now_s + heat_schedule_wait_s(schedule, in.second_of_day);
-  s_next_s = step.next_s < change_s ? step.next_s : change_s;
+  s_next_s = heat_next_s(step, now_s, schedule, in.second_of_day);
   if (step.link.tried)
     s_radio_result = (uint8_t)step.link.result;
 
@@ -252,13 +250,7 @@ bool heat_sampling_stopped(uint32_t samples)
 
 uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 {
-  const int64_t now_s = heat_clock_s();
-  // A second late rather than early: an early wake finds nothing due and costs
-  // another one.
-  int64_t wait_s = s_next_s - now_s + 1;
-  if (wait_s < 1)
-    wait_s = 1;
-  const uint64_t wait_us = (uint64_t)wait_s * 1000000ULL;
+  const uint64_t wait_us = (uint64_t)heat_wait_s(s_next_s, heat_clock_s()) * 1000000ULL;
   return wait_us < sleep_us ? wait_us : sleep_us;
 }
 

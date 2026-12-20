@@ -2,6 +2,7 @@
 #include "Checksum.h"
 #include "HeatLog.h"
 #include "HeatLink.h"
+#include "HeatSchedule.h"
 #include "PiController.h"
 #include "X2dLink.h"
 #include <math.h>
@@ -75,6 +76,23 @@ inline HeatStep heat_loop_step(int64_t now_s, const HeatReading &reading, const 
     recorder->sent(r.link);
   r.next_s = r.link.next_s < r.request.next_s ? r.link.next_s : r.request.next_s;
   return r;
+}
+
+// When the next step is due at the latest: the controller's or the link's next
+// edge, or the next change of target.
+inline int64_t heat_next_s(const HeatStep &step, int64_t now_s, const HeatSchedule &schedule,
+                           int32_t second_of_day)
+{
+  const int64_t change_s = now_s + heat_schedule_wait_s(schedule, second_of_day);
+  return step.next_s < change_s ? step.next_s : change_s;
+}
+
+// How long to sleep for it: a second late rather than early, as an early wake finds
+// nothing due and costs another one.
+inline int64_t heat_wait_s(int64_t next_s, int64_t now_s)
+{
+  const int64_t wait = next_s - now_s + 1;
+  return wait < 1 ? 1 : wait;
 }
 
 // For a device about to go off for good: leaves the receiver at "off". Tries again

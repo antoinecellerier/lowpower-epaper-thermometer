@@ -1,4 +1,5 @@
 #pragma once
+#include "HeatController.h"
 #include <stdint.h>
 
 // Two targets a day. Portable: the caller turns its clock into local seconds
@@ -34,6 +35,13 @@ inline float heat_schedule_target(const HeatSchedule &s, int32_t second_of_day)
 
 // Seconds until the target changes next, for the wake. A change of summer time
 // makes it an hour wrong once; the wakes in between correct it.
+// What the controller is given at this time of day. The highest target proves that
+// the heat arrives (HeatTargets::top_c).
+inline HeatTargets heat_targets(const HeatSchedule &s, float max_c, int32_t second_of_day)
+{
+  return {heat_schedule_target(s, second_of_day), s.eco_c, max_c, s.comfort_c > s.eco_c ? s.comfort_c : s.eco_c};
+}
+
 inline int32_t heat_schedule_wait_s(const HeatSchedule &s, int32_t second_of_day)
 {
   const int32_t day = 86400;

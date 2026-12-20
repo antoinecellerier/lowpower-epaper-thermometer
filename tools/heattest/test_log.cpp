@@ -259,7 +259,7 @@ static void write_run(const char *image, const char *truth, int sectors)
         offset += 2.5;
       const int64_t wall_ms = (wall0 + w) * 1000 + (int64_t)(offset * 1000);
       const int32_t second = synced ? (int32_t)((wall_ms / 1000 + 3600) % 86400) : HEAT_NO_CLOCK;
-      const HeatTargets targets = {heat_schedule_target(schedule, second), 14, 25, 17.5f};
+      const HeatTargets targets = heat_targets(schedule, 25, second);
       if (fault && w % 600 == 0)
         log.sensor_id = 0x3b;
       heat_state_check(state);
@@ -286,9 +286,9 @@ static void write_run(const char *image, const char *truth, int sectors)
         refreshes++;
       }
       log.awake = refreshes % 3 ? 4 : 25;
-      next = std::min<int64_t>(s.next_s, t + 3600) + 1;
-      const int32_t wait = heat_schedule_wait_s(schedule, second);
-      next = std::min<int64_t>(next, t + wait + 1);
+      // As the firmware, but for the wakes the thermometer makes for itself: an
+      // hour apart at most here.
+      next = t + std::min<int64_t>(heat_wait_s(heat_next_s(s, t, schedule, second), t), 3601);
     }
     real.add(wall0 + w + (int64_t)offset, relay, held);
     room.run(10, relay);

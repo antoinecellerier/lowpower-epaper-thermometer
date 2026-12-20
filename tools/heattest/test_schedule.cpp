@@ -1,3 +1,4 @@
+#include "HeatLoop.h"
 #include "HeatSchedule.h"
 #include "heattest.h"
 #include <initializer_list>
@@ -31,7 +32,23 @@ void test_schedule()
     CHECK(heat_schedule_comfort(r.s, r.at) == r.comfort);
     CHECK(heat_schedule_target(r.s, r.at) == (r.comfort ? r.s.comfort_c : r.s.eco_c));
     CHECK(heat_schedule_wait_s(r.s, r.at) == r.wait, "%d", (int)heat_schedule_wait_s(r.s, r.at));
+    const HeatTargets t = heat_targets(r.s, 25, r.at);
+    CHECK(t.target_c == heat_schedule_target(r.s, r.at) && t.eco_c == r.s.eco_c && t.max_c == 25);
+    CHECK(t.top_c == (r.s.comfort_c > r.s.eco_c ? r.s.comfort_c : r.s.eco_c));
   }
+  CASE("the higher target is the top, whichever it is");
+  CHECK(heat_targets({12, 15, 0, 0}, 25, 0).top_c == 15);
+
+  CASE("the next step: the earlier of the loop's edge and a change of target");
+  HeatStep step = {};
+  step.next_s = 1000 + 600;
+  CHECK(heat_next_s(step, 1000, day, 11 * 3600 - 60) == 1000 + 60, "the target changes first");
+  CHECK(heat_next_s(step, 1000, day, 12 * 3600) == 1000 + 600, "the loop first");
+  step.next_s = HEAT_NEVER;
+  CHECK(heat_next_s(step, 1000, always, HEAT_NO_CLOCK) == 1000 + 86400, "nothing due: a day");
+  CASE("a second late, never early, never none");
+  CHECK(heat_wait_s(1600, 1000) == 601);
+  CHECK(heat_wait_s(1000, 1000) == 1 && heat_wait_s(900, 1000) == 1);
   CASE("the wait always ends on a change");
   for (int32_t t = 0; t < 86400; t += 61)
     for (const HeatSchedule *s : {&day, &night})
