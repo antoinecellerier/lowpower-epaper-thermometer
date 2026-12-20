@@ -25,6 +25,17 @@ headers with the firmware, so it is the fastest feedback loop by a wide margin.
 The `mock_*_<state>.png` variants exist so badge and overflow behaviour is
 visible without a device — add a variant when you add a badge state.
 
+A refactoring must change no image. `digest` hashes every one at a fixed time, plus
+300 random frames per panel:
+
+```bash
+make -s -C tools/sim digest > before.txt     # then the change, then
+make -s -C tools/sim digest | diff before.txt -
+```
+
+The simulator always has the radio flag on: a build without it is covered only by
+compiling a non-heating env and comparing its size.
+
 ## Chart styling
 
 - Primary curve (avg): thick solid.
@@ -34,6 +45,8 @@ visible without a device — add a variant when you add a badge state.
 - Heating (`docs/heater-display-design.md`): the temperature curve stays the heaviest
   mark, the target is 1px dashed, the strip and the bars carry no figure. No heating,
   no change: a frame without it must not differ by a pixel.
+- Heating data comes from `heat_of(stats)`, null without the radio: no `#ifdef` around
+  the drawing. What the sign says is judged in `src/heat/HeatPanel.h`, not here.
 
 ## Status line and badges
 

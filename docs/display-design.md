@@ -235,7 +235,7 @@ tools/sim/
 `render_dashboard()` in `DisplayRenderer.cpp` is the single entry point. It takes an
 `Adafruit_GFX&` reference, computes the layout via `compute_layout()`, then calls each
 zone renderer in sequence: `render_temperature`, `render_status_indicators`,
-`render_sparkline`, `render_monthly_chart`, `render_info`, `render_footer`. The device
+`render_sparkline`, `render_monthly_chart`, `render_info_bar`, `render_footer`. The device
 passes the GxEPD2 display object; the simulator passes a GFXcanvas16 — 16-bit so the
 tri-color red path is visible. Same rendering code, pixel-perfect output.
 

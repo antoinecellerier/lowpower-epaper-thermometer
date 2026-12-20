@@ -224,6 +224,7 @@ the address and undefined-behaviour sanitizers.
 | `test_schedule.cpp` | hours around midnight, no clock |
 | `test_log.cpp` | a flash that loses power mid-write; restart loops; writes a two-week run |
 | `test_history.cpp` | that run's real heater, minute by minute and day by day; power losses, clock changes, failed orders, damage |
+| `test_panel.cpp` | the sign on the panel: each cause of a fault, the edges of a cycle, a day of the real controller |
 | `check_log.py` | that run, read back by `heatlog.py` and replayed: no decision may differ, nor the heat of any day |
 
 `make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
