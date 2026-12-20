@@ -33,7 +33,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   }
   if (_s.stalled == PI_HOLDING_ECO)
   {
-    if (now_s - _s.held_since_s >= (int64_t)_c.retry_s)
+    if (now_s - _s.held_since_s >= (int64_t)_c.retry_s || reading.temp_c <= _s.held_from_c - _c.cooled_c)
     {
       _s.stalled = PI_RETRYING;
       _s.full = 0; // a whole new allowance
@@ -48,6 +48,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   {
     _s.stalled = PI_HOLDING_ECO;
     _s.held_since_s = now_s;
+    _s.held_from_c = reading.temp_c;
   }
 
   const float target = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;

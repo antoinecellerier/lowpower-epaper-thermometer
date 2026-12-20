@@ -207,8 +207,8 @@ static void safety()
     CHECK(!q.no_heat && q.demand == HeatDemand::On);
     q = r.at(1000 + 6 * 3600, 17);
     CHECK(q.no_heat && q.demand == HeatDemand::Off, "17 C is above eco");
-    q = r.at(r.now + 900, 15);
-    CHECK(q.no_heat && q.demand == HeatDemand::On, "eco is still held");
+    q = r.at(r.now + 900, 16.8f);
+    CHECK(q.no_heat && q.demand == HeatDemand::Off, "eco is still held");
     q = r.at(r.now + 900, 19);
     CHECK(!q.no_heat, "reaching the target clears it");
   }
@@ -358,6 +358,20 @@ static void limited_wait()
   CHECK(r.at(t, 12).percent == 100, "then the target again");
 }
 
+static void cooling()
+{
+  CASE("a room that cools during the wait was being heated: the target again");
+  Rig r;
+  int64_t t = 1000;
+  for (; t <= 1000 + 6 * 3600; t += 900)
+    r.at(t, 17);
+  CHECK(r.state.stalled == PI_HOLDING_ECO);
+  CHECK(r.at(t, 16.6f).demand == HeatDemand::Off, "not yet");
+  const HeatRequest q = r.at(t + 900, 16.5f);
+  CHECK(q.demand == HeatDemand::On && q.percent == 100);
+  CHECK(q.no_heat, "the target has still not been reached");
+}
+
 static void persistence()
 {
   CASE("state copied mid-cycle gives the same decisions");
@@ -469,6 +483,7 @@ void test_controller()
   progress();
   nearly_full();
   limited_wait();
+  cooling();
   persistence();
   closed_loop();
 }
