@@ -74,6 +74,9 @@ long-form notes for stages L, M, N and O are under the table.
 | O drift compensation (2026-09-16) | esp32e_release | 961063 | 45.8% | 52696 | — | — | +668 B vs `42ba315`; **+16 B RTC**; notes below |
 | P heater control (2026-12-19) | c6_heat_debug | 1211664 | 57.4% | 44080 | 119928 | 6876 | +10160 B vs `seeed_xiao_esp32c6_debug`, same tree; **+244 B RTC**; notes below |
 | P | c6_release | 1061056 | 50.3% | 43564 | 109692 | 6600 | flags off: +32 B, 0 RTC |
+| Q heating log, schedule (2026-12-20) | c6_heat_debug | 1218304 | 77.0% | 44096 | — | — | `b691071`; app slot is 1536 KB here; +6640 B vs P with the limits on full demand in between; log state 40 B RTC |
+| Q | c6_heat_release | 1073280 | 67.8% | 43572 | — | — | same tree; +12224 B vs `c6_release` |
+| Q | c6_release | 1061056 | 50.3% | 43564 | — | — | flags off: unchanged vs P |
 
 ### Notes per stage
 
