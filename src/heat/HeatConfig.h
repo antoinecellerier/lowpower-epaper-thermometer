@@ -19,8 +19,9 @@
 
 #ifdef USE_HEATER_CONTROL
 
-// Settings are compile-time for now; heat_settings() is the only reader, so
-// moving them to NVS touches nothing else.
+// Settings are compile-time for now, read only by heat_settings() in Heat.cpp.
+// Moving them to NVS also moves the checks below that make a bad value a build
+// error: the hours, and a real address with made-up temperatures.
 // The target is HEAT_COMFORT_C from HEAT_COMFORT_START to HEAT_COMFORT_END, in
 // minutes after local midnight, and HEAT_ECO_C the rest of the day. The same
 // start and end, as here, mean comfort all day.

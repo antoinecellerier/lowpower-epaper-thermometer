@@ -32,7 +32,8 @@ Both use `partitions-heat.csv`, which has an area for the heating log.
 
 ## Settings
 
-Compile-time, read in one place (`heat_settings()` in `src/heat/Heat.cpp`):
+Compile-time, read in one place (`heat_settings()` in `src/heat/Heat.cpp`). Settings in NVS
+would also need the build errors in `HeatConfig.h` as checks at run time:
 
 | Macro | Default | |
 |---|---|---|

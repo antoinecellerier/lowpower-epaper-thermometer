@@ -150,17 +150,22 @@ private:
   const esp_partition_t *_part;
 };
 
+// The one reader of the settings' macros.
 struct HeatSettings {
   HeatSchedule schedule;
+  float max_c;
   X2dConfig link;
   PiConfig control;
+  bool real_address;
 };
 
 static HeatSettings heat_settings()
 {
   HeatSettings s;
   s.schedule = {HEAT_COMFORT_C, HEAT_ECO_C, HEAT_COMFORT_START, HEAT_COMFORT_END};
+  s.max_c = HEAT_MAX_C;
   s.link.address = {HEAT_X2D_HOUSE, HEAT_X2D_SRC};
+  s.real_address = HEAT_X2D_HOUSE != HEAT_X2D_TEST_HOUSE;
   return s;
 }
 
@@ -170,7 +175,7 @@ void heat_step(const HeatInputs &in)
   heat_state_check(s_control);
   const HeatSettings settings = heat_settings();
   const HeatSchedule &schedule = settings.schedule;
-  const HeatTargets targets = {heat_schedule_target(schedule, in.second_of_day), schedule.eco_c, HEAT_MAX_C,
+  const HeatTargets targets = {heat_schedule_target(schedule, in.second_of_day), schedule.eco_c, settings.max_c,
                                fmaxf(schedule.comfort_c, schedule.eco_c)};
   RadioStack stack;
   PiController controller(s_control.control, settings.control);
@@ -179,8 +184,8 @@ void heat_step(const HeatInputs &in)
   const int64_t now_s = heat_clock_s();
   const int64_t start_us = esp_timer_get_time();
   PartitionFlash flash;
-  const HeatLogSettings logged = {schedule, HEAT_MAX_C, settings.control, SLEEP_INTERVAL_S,
-                                  HEAT_X2D_HOUSE != HEAT_X2D_TEST_HOUSE, GIT_HASH};
+  const HeatLogSettings logged = {schedule, settings.max_c, settings.control, SLEEP_INTERVAL_S,
+                                  settings.real_address, GIT_HASH};
   HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
   const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
                                        stack.radio, &recorder);
