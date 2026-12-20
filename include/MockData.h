@@ -42,7 +42,7 @@ inline float mock_temp_at_hour(float h)
 inline void mock_fill_sparkline(time_t now, TempReading *history,
                                  uint16_t *out_count)
 {
-  time_t start_time = now - 86400;
+  time_t start_time = now - SPARKLINE_WINDOW_S;
   uint16_t count = 0;
 
   // Stable initial period: when the 24h window opens mid–flat-night, the device
@@ -92,7 +92,7 @@ inline void mock_fill_sparkline_noisy(time_t now, TempReading *history,
   // Start 26h back so the buffer holds a pre-window carry-in point
   for (time_t t = now - 26 * 3600; t <= now; t += 60)  // 60s = ULP poll cadence
   {
-    float win_h = (float)(t - (now - 86400)) / 3600.0f;  // hours into 24h window
+    float win_h = (float)(t - (now - SPARKLINE_WINDOW_S)) / 3600.0f;  // hours into 24h window
     float h = ((float)(t % 86400)) / 3600.0f;
     float temp = mock_temp_at_hour(h);
 

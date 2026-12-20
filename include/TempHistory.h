@@ -43,7 +43,7 @@ inline void temp_history_evict(TempReading *buf, uint16_t *count, time_t now)
 
   // Front point is expendable if the next one still anchors the chart's
   // left-edge carry-in (i.e. it is itself at or before the window start).
-  time_t window_start = now - 86400;
+  time_t window_start = now - SPARKLINE_WINDOW_S;
   if ((time_t)buf[1].timestamp <= window_start)
   {
     temp_history_remove(buf, count, 0);

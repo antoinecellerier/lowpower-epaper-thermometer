@@ -20,6 +20,11 @@
 #define HEAT_LOG_LOOP_RECORDS 128
 #define HEAT_LOG_PAUSE_S 3600
 
+// The settings, the clock offset and the target are logged again this often.
+#define HEAT_LOG_SETTINGS_S 86400
+
+#define HEAT_RESET_POWER_ON 1 // ESP_RST_POWERON, in the data of HeatEvent::Restart
+
 class LogFlash
 {
 public:

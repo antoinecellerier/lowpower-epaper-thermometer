@@ -4,13 +4,11 @@
 #include "HeatHistory.h"
 #include <string.h>
 
-// Settings, with the clock offset and the target, are logged once a day: going back
-// this much further than needed finds them.
-static const int64_t MARGIN_S = 26 * 3600;
-// Decisions are at most a cycle apart, so a longer silence is a gap in the log. It is
-// also how long a heater follows an order when no other comes.
-static const int64_t HOLDS_S = 3600;
-static const uint8_t POWER_ON = 1; // esp_reset_reason_t
+// Going back this much further than needed finds the clock offset and the target.
+static const int64_t MARGIN_S = HEAT_LOG_SETTINGS_S + 2 * 3600;
+// Decisions are at most a cycle apart, so a longer silence is a gap in the log.
+static const int64_t GAP_S = 3600;
+static const int64_t RUNS_ON_S = PiConfig().runs_on_s;
 
 void heat_history_clear(HeatChart *out)
 {
@@ -189,8 +187,8 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
     heater.order(order, open ? since : at);
     if (!open)
       return;
-    const int64_t to = min64(at, since + HOLDS_S);
-    const int64_t on_to = heater.on ? min64(to, heater.told + HOLDS_S) : since;
+    const int64_t to = min64(at, since + GAP_S);
+    const int64_t on_to = heater.on ? min64(to, heater.told + RUNS_ON_S) : since;
     painter.paint(since, on_to, held, true);
     painter.paint(max64(since, on_to), to, held, false);
     open = false;
@@ -204,7 +202,7 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
     const HeatEvent kind = event ? (HeatEvent)e.kind : HeatEvent::Restart;
     // A pause hides the restarts during it, so it may hide a power loss. The settings
     // and the clock, if set, are logged again after either.
-    const bool anew = event && ((kind == HeatEvent::Restart && e.data[0] == POWER_ON) || kind == HeatEvent::Resumed);
+    const bool anew = event && ((kind == HeatEvent::Restart && e.data[0] == HEAT_RESET_POWER_ON) || kind == HeatEvent::Resumed);
     if (e.clock_s < last_clock || anew)
     {
       // The power was lost. How long for is not known until the clock is set.
@@ -279,7 +277,7 @@ void heat_history_read(LogFlash &flash, HeatLogState &log, int64_t clock_s, time
   localtime_r(&now, &t);
   const uint32_t today = (uint32_t)(t.tm_year * 400 + t.tm_yday);
   const bool month = cache.today != today;
-  const int64_t span_s = month ? (int64_t)HEAT_CHART_DAYS * 86400 : 86400;
+  const int64_t span_s = month ? (int64_t)HEAT_CHART_DAYS * 86400 : SPARKLINE_WINDOW_S;
 
   Painter painter(now, out);
   Records records(flash, log, clock_s, span_s + MARGIN_S);

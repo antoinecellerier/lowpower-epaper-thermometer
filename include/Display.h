@@ -25,6 +25,7 @@ struct HourlyEntry {
 };
 
 #define TEMP_HISTORY_SIZE 320
+#define SPARKLINE_WINDOW_S 86400 // what the 24h chart spans
 #define HOURLY_HISTORY_SIZE 720  // 30 days × 24 hours/day
 
 // Retained clock-drift rates (ppm, one per successful NTP resync) with the
@@ -68,8 +69,10 @@ enum CrashStage : uint8_t {
 #define TEMP_INIT_MIN_X10  ((int16_t) 9990)   //  999.0 C
 #define TEMP_INIT_MAX_X10  ((int16_t)-9990)   // -999.0 C
 
-#define HEAT_CHART_MINUTES 1440
-#define HEAT_CHART_DAYS 31
+// The heating is drawn on the two temperature charts, so it spans what they span. The
+// hours of the 30-day chart touch one calendar day more.
+#define HEAT_CHART_MINUTES (SPARKLINE_WINDOW_S / 60)
+#define HEAT_CHART_DAYS (HOURLY_HISTORY_SIZE / 24 + 1)
 #define HEAT_NO_TARGET ((int16_t)0x8000)
 #define HEAT_NO_DAY 0xFF
 

@@ -517,7 +517,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
   int16_t pad_right = large ? 8 : 3;
 
-  time_t window_start = now - 86400;
+  time_t window_start = now - SPARKLINE_WINDOW_S;
 
   // Carry-in: value of the last reading before the window opens. Delta encoding
   // records no point until temperature next changes, so when the window starts
@@ -1111,6 +1111,9 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
                           label_w, large, stats);
 }
 
+// False until the clock has been set.
+static bool has_date(const struct tm *t) { return t->tm_year + 1900 >= 2024; }
+
 int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
                      uint32_t battery_mv, bool low_battery,
                      const struct tm *nowtm, int16_t reserve)
@@ -1173,7 +1176,7 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
   int16_t avail_w = (x + w - 6) - bat_text_end - reserve - min_gap;
 
   // Skip date if clock is pre-NTP (year looks bogus)
-  bool year_ok = (nowtm->tm_year + 1900) >= 2024;
+  bool year_ok = has_date(nowtm);
   const char *candidates[3];
   int nc = 0;
   if (year_ok)
@@ -1898,7 +1901,7 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
   gfx.print(text);
 
   // No date before the clock is set, as on the other panels.
-  if (date && nowtm->tm_year + 1900 >= 2024)
+  if (date && has_date(nowtm))
     snprintf(text, sizeof(text), "%s %d  %02d:%02d", month_abbr[nowtm->tm_mon], nowtm->tm_mday,
              nowtm->tm_hour, nowtm->tm_min);
   else

@@ -197,11 +197,11 @@ void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float 
     _log.event(now_s, HeatEvent::Resumed);
   _s.paused_until_s = 0;
   // Once a day, as the ring overwrites the ones before.
-  const bool due = clock_s >= _s.settings_due_s || _s.settings_due_s - clock_s > 86400;
+  const bool due = clock_s >= _s.settings_due_s || _s.settings_due_s - clock_s > HEAT_LOG_SETTINGS_S;
   if (due)
   {
     settings(now_s);
-    _s.settings_due_s = clock_s + 86400;
+    _s.settings_due_s = clock_s + HEAT_LOG_SETTINGS_S;
   }
   const int64_t offset = _w.wall_ms - now_s * 1000;
   if (_w.wall_ms && (due || llabs(offset - _s.offset_ms) > 1000))

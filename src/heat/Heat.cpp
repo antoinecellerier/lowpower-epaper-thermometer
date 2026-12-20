@@ -18,6 +18,7 @@
 #include "HeatPanel.h"
 #include "RtcHistory.h" // time_is_plausible()
 #include "esp_partition.h"
+#include "esp_system.h"
 #include "git_hash.h"
 #endif
 
@@ -194,6 +195,7 @@ void heat_step(const HeatInputs &in)
     LOGI("Heat: the log did not take the last record: %u", s_log.result);
 }
 
+static_assert(HEAT_RESET_POWER_ON == ESP_RST_POWERON);
 void heat_log_restart(uint8_t reset_reason, uint8_t crash_stage, uint32_t crash_address)
 {
   uint8_t data[8] = {reset_reason, crash_stage, heat_state_check(s_control)};
