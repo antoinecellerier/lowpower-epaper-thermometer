@@ -7,6 +7,13 @@
 
 enum class HeatOrder : uint8_t { None = 0, On, Off, Level, OffAgain, OnKeepAlive, OffKeepAlive };
 
+// Whether a receiver that heard it heats.
+inline bool heat_order_heats(HeatOrder o)
+{
+  return o == HeatOrder::On || o == HeatOrder::Level || o == HeatOrder::OnKeepAlive;
+}
+
+// tools/heatlog.py's ORDERS.
 inline const char *heat_order_name(HeatOrder o)
 {
   static const char *const names[] = {"none", "on", "off", "level", "off again", "on keep-alive", "off keep-alive"};

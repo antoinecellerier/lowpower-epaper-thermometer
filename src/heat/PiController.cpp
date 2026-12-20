@@ -13,7 +13,7 @@ void PiController::count_full(int64_t now_s)
   if (!_s.full)
     return;
   const int64_t s = now_s - _s.cycle_start_s;
-  const uint32_t counted = s > _c.runs_on_s ? _c.runs_on_s : (uint32_t)s;
+  const uint32_t counted = s > HEAT_ORDER_HOLDS_S ? HEAT_ORDER_HOLDS_S : (uint32_t)s;
   _s.full_s += counted;
   _s.full_total_s += counted;
   _s.full = 0;

@@ -8,7 +8,6 @@
 static const int64_t MARGIN_S = HEAT_LOG_SETTINGS_S + 2 * 3600;
 // Decisions are at most a cycle apart, so a longer silence is a gap in the log.
 static const int64_t GAP_S = 3600;
-static const int64_t RUNS_ON_S = PiConfig().runs_on_s;
 
 void heat_history_clear(HeatChart *out)
 {
@@ -160,7 +159,7 @@ struct Heater {
     const HeatOrder o = (HeatOrder)(packed >> 4);
     if (o == HeatOrder::None || (RadioResult)(packed & 15) != RadioResult::Ok)
       return;
-    on = o == HeatOrder::On || o == HeatOrder::Level || o == HeatOrder::OnKeepAlive;
+    on = heat_order_heats(o);
     told = at;
   }
 };
@@ -188,7 +187,7 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
     if (!open)
       return;
     const int64_t to = min64(at, since + GAP_S);
-    const int64_t on_to = heater.on ? min64(to, heater.told + RUNS_ON_S) : since;
+    const int64_t on_to = heater.on ? min64(to, heater.told + HEAT_ORDER_HOLDS_S) : since;
     painter.paint(since, on_to, held, true);
     painter.paint(max64(since, on_to), to, held, false);
     open = false;

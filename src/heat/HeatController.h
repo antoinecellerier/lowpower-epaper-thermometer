@@ -19,6 +19,10 @@ struct HeatTargets {
 
 enum class HeatDemand : uint8_t { Off = 0, On = 1 };
 
+// How long a receiver follows an order when no other comes, then opens its relay.
+// So a demand counts as heat for that long at most.
+#define HEAT_ORDER_HOLDS_S 3600
+
 // A state, not an event: the same request repeated means nothing changed, and a
 // step that never ran loses nothing. Turning changes into orders is the link's
 // job.

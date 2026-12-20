@@ -11,7 +11,7 @@ struct X2dConfig {
   uint16_t level_delay_s = 120;   // a level sent before the link is back is lost
   uint16_t level_fresh_s = 3000;  // older than this, send it again after an "on"
   uint16_t keepalive_s = 1500;    // the receiver gives up after about an hour
-  uint16_t silence_s = 3600;      // off for this long: stop sending altogether
+  uint16_t silence_s = HEAT_ORDER_HOLDS_S; // off for this long: stop sending, the relay is open
   uint16_t confirm_s = 150;       // repeat of the "off" that ends a heating period
   uint16_t retry_s = 60;          // doubles with each failure up to the next
   uint16_t retry_max_s = 240;

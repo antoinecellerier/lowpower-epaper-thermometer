@@ -18,7 +18,6 @@ struct PiConfig {
   uint32_t retry_s = 6 * 3600; // at eco after that, before trying the target again
   float cooled_c = 0.5f;       // or as soon as the room has lost this: the heat was arriving
   uint8_t eco_percent = 50;    // the most it heats meanwhile: the reading itself is in doubt
-  uint16_t runs_on_s = 3600;   // how long a receiver follows an order when no other comes
 };
 
 // Whether the room follows the target.

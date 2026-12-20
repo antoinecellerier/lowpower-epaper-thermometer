@@ -33,8 +33,16 @@ HEAD = struct.Struct("<BBIIIH")
 DECISION = struct.Struct("<BBIhHHBBH")
 EVENT = struct.Struct("<BBI8sH")
 
+# heat_order_name(), heat_order_heats() and radio_result_name() in src/heat.
 ORDERS = ("none", "on", "off", "level", "off again", "on keep-alive", "off keep-alive")
-RESULTS = ("ok", "no radio", "bad request", "bad config", "airtime", "not loaded", "not sent", "stuck")
+HEATS = ("on", "level", "on keep-alive")
+RESULTS = ("ok", "no radio", "bad request", "registers wrong", "duty limit", "buffer not loaded", "not sent",
+           "stuck in transmit")
+# HEAT_ORDER_HOLDS_S: how long a receiver follows an order when no other comes.
+ORDER_HOLDS_S = 3600
+# GAP_S in HeatHistory.cpp: decisions are at most a cycle apart, so a longer
+# silence is a gap in the log.
+GAP_S = 3600
 LIMITS = ("", "holding eco", "retrying", "?")
 WAKES = ("reset", "temperature", "timer", "other")
 EVENTS = {1: "restart", 2: "build", 3: "targets", 4: "hours", 5: "control", 6: "limits",
@@ -168,7 +176,7 @@ def cmd_show(args):
             continue
         # A rate only from a day or more; otherwise the plain counts.
         days = max(span / 86400, 1)
-        heating = sum(min(b["clock_s"], a["clock_s"] + 3700) - a["clock_s"] for a, b in zip(steps, steps[1:]) if a["on"])
+        heating = sum(min(b["clock_s"], a["clock_s"] + ORDER_HOLDS_S) - a["clock_s"] for a, b in zip(steps, steps[1:]) if a["on"])
         sent = [r for r in steps if r["order_before"]]
         failed = collections.Counter(_name(RESULTS, r["result_before"]) for r in sent if r["result_before"])
         temps = [r["temp"] for r in steps if r["temp"] is not None]
@@ -178,10 +186,6 @@ def cmd_show(args):
               f"{len(sent) / days:.0f} orders, {sum(r['awake_before_s'] for r in steps) / days:.0f} s awake")
         if failed:
             print("  orders not sent: " + ", ".join(f"{n} {k}" for k, n in failed.items()))
-
-
-# How long a heater follows an order when no other comes (PiConfig.runs_on_s).
-RUNS_ON_S = 3600
 
 
 def heat_per_day(log, until=None, last_order=("none", 0)):
@@ -198,7 +202,7 @@ def heat_per_day(log, until=None, last_order=("none", 0)):
             continue
         if a and a["kind"] == "resumed" and r["order_before"] and r["result_before"] == 0:
             # Sent during the pause, at this time at the latest.
-            on, told = not _name(ORDERS, r["order_before"]).startswith("off"), r["time"]
+            on, told = _name(ORDERS, r["order_before"]) in HEATS, r["time"]
         if b is None:
             if until is None:
                 continue
@@ -210,9 +214,9 @@ def heat_per_day(log, until=None, last_order=("none", 0)):
         else:
             end, order, result = b["time"], "none", 0
         if order != "none" and result == 0:
-            on, told = not order.startswith("off"), r["time"]
-        end = min(end, r["time"] + RUNS_ON_S)
-        heated = min(end, told + RUNS_ON_S) if on else r["time"]
+            on, told = order in HEATS, r["time"]
+        end = min(end, r["time"] + GAP_S)
+        heated = min(end, told + ORDER_HOLDS_S) if on else r["time"]
         at = r["time"]
         while at < end:  # cut at midnight
             day = dt.datetime.fromtimestamp(at)
