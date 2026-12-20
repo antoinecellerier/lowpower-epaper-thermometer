@@ -12,12 +12,13 @@
 
 #define HEAT_LOG_SECTOR 4096
 #define HEAT_LOG_SLOT 16
-#define HEAT_LOG_FORMAT 1
+#define HEAT_LOG_FORMAT 2
 // A board on a flat pack restarts over and over, and must not write over the run
 // that ended that way: this many restarts in the last so many records, and nothing
-// is written until the board has run for the pause.
+// is written until the board has run for the pause. A boot writes about 20, the
+// settings included.
 #define HEAT_LOG_LOOP_RESTARTS 8
-#define HEAT_LOG_LOOP_RECORDS 128
+#define HEAT_LOG_LOOP_RECORDS 256
 #define HEAT_LOG_PAUSE_S 3600
 
 // The settings, the clock offset and the target are logged again this often.
@@ -76,14 +77,13 @@ enum class HeatEvent : uint8_t {
   Restart = 1,  // u8 reset reason, u8 crash stage, u8 controller state kept, u8, u32 crash address
   Build = 2,    // 8 characters of the git hash, '+' last if modified
   Targets = 3,  // i16 comfort, eco, max (centi), u16 sample period
-  Hours = 4,    // u16 comfort start, end (minutes), cycle_s, u8 min_on_s, min_off_s
-  Control = 5,  // u16 band (centi), integral_s, u8 full_percent, eco_percent, progress, cooled (centi)
-  Limits = 6,   // u16 max_full, max_total, retry (minutes), u8 a real address, u8
-  Clock = 7,    // i64 wall clock minus controller clock, ms
-  Target = 8,   // i16 the target from here on (centi)
-  Sensor = 9,   // u8 the identity an unknown chip gave
-  Shutdown = 10,
-  Resumed = 11, // after a pause: the decisions made during it are missing
+  Schedule = 4, // u16 comfort start, end (minutes), u8 a real address
+  Setting = 5,  // u8 its place in pi_config_fields(), 3 unused, f32 its value
+  Clock = 6,    // i64 wall clock minus controller clock, ms
+  Target = 7,   // i16 the target from here on (centi)
+  Sensor = 8,   // u8 the identity an unknown chip gave
+  Shutdown = 9,
+  Resumed = 10, // after a pause: the decisions made during it are missing
 };
 
 struct __attribute__((packed)) HeatLogEvent {

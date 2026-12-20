@@ -8,7 +8,7 @@ format is src/heat/HeatLog.h, which must change with this file.
     heatlog.py days FILE                 # hours of heat per day, as on the panel
     heatlog.py csv FILE > out.csv        # one row per decision or event
     heatlog.py replay FILE               # the same decisions again?
-    heatlog.py replay FILE band=2.0      # what another setting would have decided
+    heatlog.py replay FILE band_c=2.0    # what another setting would have decided
 
 A replay with other settings is fed the recorded temperatures, which those settings
 would have changed. It shows how they react, not how warm the room would have been.
@@ -27,7 +27,7 @@ import sys
 import history
 
 SECTOR, SLOT = 4096, 16
-MAGIC, FORMAT = 0x474C5448, 1
+MAGIC, FORMAT = 0x474C5448, 2
 T_SECTOR, T_DECISION, T_EVENT = 1, 2, 3
 HEAD = struct.Struct("<BBIIIH")
 DECISION = struct.Struct("<BBIhHHBBH")
@@ -45,8 +45,11 @@ ORDER_HOLDS_S = 3600
 GAP_S = 3600
 LIMITS = ("", "holding eco", "retrying", "?")
 WAKES = ("reset", "temperature", "timer", "other")
-EVENTS = {1: "restart", 2: "build", 3: "targets", 4: "hours", 5: "control", 6: "limits",
-          7: "clock", 8: "target", 9: "sensor", 10: "shutdown", 11: "resumed"}
+EVENTS = {1: "restart", 2: "build", 3: "targets", 4: "schedule", 5: "setting", 6: "clock", 7: "target",
+          8: "sensor", 9: "shutdown", 10: "resumed"}
+# pi_config_fields() in src/heat/PiController.h: the same names in the same order.
+PI_SETTINGS = ("cycle_s", "min_on_s", "min_off_s", "band_c", "integral_s", "full_percent", "max_full_s",
+               "progress_c", "max_total_s", "retry_s", "cooled_c", "eco_percent")
 # esp_reset_reason_t
 RESETS = {1: "power-on", 3: "software", 4: "panic", 5: "interrupt watchdog", 6: "task watchdog",
           7: "watchdog", 9: "brownout", 11: "usb", 12: "jtag"}
@@ -68,14 +71,12 @@ def _event_fields(kind, d):
     if kind == "targets":
         c, e, m, period = struct.unpack("<hhhH", d)
         return dict(comfort=c / 100, eco=e / 100, max=m / 100, sample_s=period)
-    if kind == "hours":
-        return dict(zip(("start_min", "end_min", "cycle_s", "min_on_s", "min_off_s"), struct.unpack("<HHHBB", d)))
-    if kind == "control":
-        b, i, f, e, p, c = struct.unpack("<HHBBBB", d)
-        return dict(band=b / 100, integral_s=i, full_percent=f, eco_percent=e, progress=p / 100, cooled=c / 100)
-    if kind == "limits":
-        f, t, r, real, _ = struct.unpack("<HHHBB", d)
-        return dict(max_full_min=f, max_total_min=t, retry_min=r, real_address=real)
+    if kind == "schedule":
+        start, end, real = struct.unpack_from("<HHB", d)
+        return dict(start_min=start, end_min=end, real_address=real)
+    if kind == "setting":
+        value = struct.unpack_from("<f", d, 4)[0]
+        return {_name(PI_SETTINGS, d[0]): int(value) if value.is_integer() else float(f"{value:.7g}")}
     if kind == "clock":
         return dict(offset_ms=struct.unpack("<q", d)[0])
     if kind == "target":
@@ -142,6 +143,11 @@ class HeatLog:
                 r["time"] = None if offset is None else r["clock_s"] + offset / 1000
 
 
+def _fields(r):
+    """What a record says, without where it is."""
+    return {k: v for k, v in r.items() if k not in ("kind", "clock_s", "run", "time")}
+
+
 def load(path):
     with open(path, "rb") as f:
         return HeatLog(f.read())
@@ -164,11 +170,18 @@ def cmd_show(args):
         steps = [r for r in rows if r["kind"] == "decision"]
         span = rows[-1]["clock_s"] - rows[0]["clock_s"]
         print(f"\nrun {run}: {_iso(rows[0]['time']) or '(no clock)'} .. {_iso(rows[-1]['time'])}, {span / 86400:.1f} days")
-        seen = {}
-        for r in rows:
+        seen, settings = {}, {}
+        for i, r in enumerate(rows):
             if r["kind"] in ("decision", "clock", "target"):
                 continue
-            detail = " ".join(f"{k}={v}" for k, v in r.items() if k not in ("kind", "clock_s", "run", "time"))
+            if r["kind"] == "setting":
+                settings.update(_fields(r))
+                nxt = rows[i + 1] if i + 1 < len(rows) else None
+                if nxt and nxt["kind"] == "setting" and nxt["clock_s"] == r["clock_s"]:
+                    continue  # one line for those logged together
+                r, detail = dict(r, kind="control"), " ".join(f"{k}={v}" for k, v in settings.items())
+            else:
+                detail = " ".join(f"{k}={v}" for k, v in _fields(r).items())
             if r["kind"] in ("restart", "sensor", "shutdown", "resumed") or seen.get(r["kind"]) != detail:
                 print(f"  {_iso(r['time']) or '+%ds' % r['clock_s']:19}  {r['kind']}: {detail}")
             seen[r["kind"]] = detail
@@ -249,19 +262,14 @@ def cmd_csv(args):
                                r["redraw_before"], r["awake_before_s"], ""])
             continue
         target = r.get("target", target)
-        w.writerow(head + [""] * 12 + [" ".join(f"{k}={v}" for k, v in r.items()
-                                                if k not in ("kind", "clock_s", "run", "time"))])
-
-
-CONFIG = ("cycle_s", "min_on_s", "min_off_s", "band", "integral_s", "full_percent", "eco_percent", "progress",
-          "cooled", "max_full_min", "max_total_min", "retry_min")
+        w.writerow(head + [""] * 12 + [" ".join(f"{k}={v}" for k, v in _fields(r).items())])
 
 
 def replay(log, override, program):
     """(decisions, different, first different record, logged and replayed cycle on-time)."""
-    unknown = set(override) - set(CONFIG) - {"eco", "max"}
+    unknown = set(override) - set(PI_SETTINGS) - {"eco", "max"}
     if unknown:
-        raise SystemExit(f"no such setting: {', '.join(sorted(unknown))}; there are {', '.join(CONFIG)}, eco, max")
+        raise SystemExit(f"no such setting: {', '.join(sorted(unknown))}; there are {', '.join(PI_SETTINGS)}, eco, max")
     lines, steps, cfg, target, known = [], [], {}, None, False
     for r in log.records:
         k = r["kind"]
@@ -270,14 +278,16 @@ def replay(log, override, program):
             known = True
         elif k == "resumed":
             known = False
-        elif k in ("targets", "hours", "control", "limits"):
-            cfg.update({n: v for n, v in r.items() if n not in ("kind", "clock_s", "run", "time")})
-            if all(n in cfg for n in CONFIG):
-                use = {**cfg, **override}
-                lines.append("config " + " ".join(str(use[n]) for n in CONFIG))
+        elif k in ("targets", "schedule", "setting"):
+            got = _fields(r)
+            cfg.update(got)
+            if k == "setting":
+                (name, value), = got.items()
+                if name in PI_SETTINGS:
+                    lines.append(f"set {name} {override.get(name, value)!r}")
         elif k == "target":
             target = r["target"]
-        elif k == "decision" and known and target is not None and all(n in cfg for n in CONFIG):
+        elif k == "decision" and known and target is not None and all(n in cfg for n in PI_SETTINGS + ("eco",)):
             use = {**cfg, **override}
             temp = "nan" if r["temp"] is None else f"{r['temp']:.2f}"
             lines.append(f"step {r['clock_s']} {temp} {target:.2f} {use['eco']:.2f} {use['max']:.2f} "
@@ -322,7 +332,7 @@ def main(argv=None):
         s.add_argument("file")
         s.set_defaults(func=func)
         if name == "replay":
-            s.add_argument("setting", nargs="*", help="name=value, " + ", ".join(CONFIG) + ", eco, max")
+            s.add_argument("setting", nargs="*", help="name=value, " + ", ".join(PI_SETTINGS) + ", eco, max")
     args = p.parse_args(argv)
     return args.func(args)
 

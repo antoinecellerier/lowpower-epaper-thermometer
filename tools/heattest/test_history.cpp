@@ -432,8 +432,14 @@ static void nonsense()
       Board b(NOON);
       for (int64_t t = 0; t < 20 * 3600; t += 300)
         b.step(t, true, HeatOrder::OnKeepAlive);
+      // Not the clock and the target, without which there is no chart, nor the first
+      // decision: the chart starts there.
+      uint32_t first = HEAT_LOG_SLOT;
+      while (b.flash.mem[first] != HEAT_REC_DECISION)
+        first += HEAT_LOG_SLOT;
+      first += HEAT_LOG_SLOT;
       for (int i = 0; i < 20; i++)
-        b.flash.mem[HEAT_LOG_SLOT * 12 + rng() % (b.log.cursor - HEAT_LOG_SLOT * 12)] ^= 1 << rng() % 8;
+        b.flash.mem[first + rng() % (b.log.cursor - first)] ^= 1 << rng() % 8;
       b.log.cursor = rng() % 2 ? b.log.cursor : 0;
       const HeatChart &d = b.read(20 * 3600);
       CHECK(count(d, 0, 1440) == 1200, "%d in round %d", count(d, 0, 1440), round);

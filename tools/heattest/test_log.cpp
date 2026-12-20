@@ -4,6 +4,7 @@
 #include "truth.h"
 #include <algorithm>
 #include <random>
+#include <type_traits>
 
 static HeatLogResult put(RamFlash &f, HeatLogState &s, int64_t t)
 {
@@ -169,7 +170,10 @@ static void restarts()
     std::vector<int> kinds;
     for (uint32_t i = 9 * HEAT_LOG_SLOT; i < s.cursor; i += HEAT_LOG_SLOT)
       kinds.push_back(f.mem[i] == HEAT_REC_EVENT ? f.mem[i + 1] : 0);
-    CHECK(kinds == (std::vector<int>{11, 2, 3, 4, 5, 6, 7, 8, 0, 0}), "%zu records", kinds.size());
+    std::vector<int> want = {10, 2, 3, 4};
+    want.insert(want.end(), 12, 5); // a record per setting
+    want.insert(want.end(), {6, 7, 0, 0});
+    CHECK(kinds == want, "%zu records", kinds.size());
     CHECK(s.result == 0);
   }
   CASE("a restart a day is no loop");
@@ -294,10 +298,39 @@ static void write_run(const char *image, const char *truth, int sectors)
   f.save(image);
 }
 
+// Settings that fit no byte, for check_log.py to read back whole.
+static void write_settings(const char *image, const char *truth)
+{
+  CASE("every setting is logged whole");
+  PiConfig c;
+  int i = 0;
+  pi_config_fields(c, [&](const char *, auto &field) {
+    using T = std::remove_reference_t<decltype(field)>;
+    i++;
+    if (std::is_floating_point<T>::value)
+      field = (T)(3.25 + i);
+    else
+      field = (T)(sizeof(T) == 1 ? 200 + i : sizeof(T) == 2 ? 60000 + i : 10000000 + i);
+  });
+  FILE *out = fopen(truth, "w");
+  CHECK(out);
+  if (!out)
+    return;
+  pi_config_fields(c, [&](const char *name, auto v) { fprintf(out, "%s %.9g\n", name, (double)v); });
+  fclose(out);
+  RamFlash f(8);
+  HeatLogState s = {};
+  const HeatLogSettings settings = {{17.5f, 14, 660, 1320}, 25, c, 60, false, "0123456"};
+  HeatRecorder(f, s, settings, {0, 0, 0}).decided(10, true, 1800, 17.5f, {}, PiState(), true);
+  CHECK(s.result == 0);
+  f.save(image);
+}
+
 void test_log()
 {
   ring();
   restarts();
+  write_settings("build/settings.bin", "build/settings.txt");
   write_run("build/run.bin", "build/run.csv", 128);
   write_run("build/wrapped.bin", "build/wrapped.csv", 8);
 }

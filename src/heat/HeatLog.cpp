@@ -125,14 +125,25 @@ HeatLogResult HeatLog::append(uint8_t *record)
 void HeatLog::restart(int64_t now_s, const uint8_t data[8])
 {
   const uint32_t size = _flash.size() / HEAT_LOG_SECTOR * HEAT_LOG_SECTOR;
-  uint8_t rec[HEAT_LOG_SLOT];
+  uint8_t buf[256];
+  static_assert(HEAT_LOG_SECTOR % sizeof(buf) == 0, "whole blocks");
   int restarts = 0;
   if (size >= 2 * HEAT_LOG_SECTOR)
   {
     const uint32_t end = find().cursor + size;
+    uint32_t block = UINT32_MAX;
+    bool ok = false;
     for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
-      restarts += _flash.read((end - back * HEAT_LOG_SLOT) % size, rec, sizeof(rec)) && heat_log_good(rec) &&
-                  rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
+    {
+      const uint32_t at = (end - back * HEAT_LOG_SLOT) % size;
+      if (at / sizeof(buf) != block)
+      {
+        block = at / sizeof(buf);
+        ok = _flash.read(block * sizeof(buf), buf, sizeof(buf));
+      }
+      const uint8_t *rec = buf + at % sizeof(buf);
+      restarts += ok && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
+    }
   }
   if (restarts >= HEAT_LOG_LOOP_RESTARTS)
     _s.paused_until_s = (uint32_t)now_s + HEAT_LOG_PAUSE_S;
@@ -161,20 +172,21 @@ void HeatRecorder::settings(int64_t now_s)
   build[7] = dash ? '+' : 0;
   _log.event(now_s, HeatEvent::Build, build, sizeof(build));
 
-  const PiConfig &p = _c.control;
   const int16_t targets[4] = {heat_centi(_c.schedule.comfort_c), heat_centi(_c.schedule.eco_c),
                               heat_centi(_c.max_c), (int16_t)_c.sample_s};
   _log.event(now_s, HeatEvent::Targets, targets, sizeof(targets));
-  const uint16_t hours[4] = {_c.schedule.start_min, _c.schedule.end_min, p.cycle_s,
-                             (uint16_t)((uint8_t)p.min_on_s | (uint8_t)p.min_off_s << 8)};
-  _log.event(now_s, HeatEvent::Hours, hours, sizeof(hours));
-  const uint16_t control[4] = {(uint16_t)heat_centi(p.band_c), p.integral_s,
-                               (uint16_t)(p.full_percent | p.eco_percent << 8),
-                               (uint16_t)((uint8_t)heat_centi(p.progress_c) | (uint8_t)heat_centi(p.cooled_c) << 8)};
-  _log.event(now_s, HeatEvent::Control, control, sizeof(control));
-  const uint16_t limits[4] = {(uint16_t)(p.max_full_s / 60), (uint16_t)(p.max_total_s / 60),
-                              (uint16_t)(p.retry_s / 60), _c.real_address};
-  _log.event(now_s, HeatEvent::Limits, limits, sizeof(limits));
+  uint8_t schedule[8] = {};
+  memcpy(schedule, &_c.schedule.start_min, 2);
+  memcpy(schedule + 2, &_c.schedule.end_min, 2);
+  schedule[4] = _c.real_address;
+  _log.event(now_s, HeatEvent::Schedule, schedule, sizeof(schedule));
+  uint8_t number = 0;
+  pi_config_fields(_c.control, [&](const char *, auto value) {
+    uint8_t data[8] = {number++};
+    const float f = (float)value;
+    memcpy(data + 4, &f, sizeof(f));
+    _log.event(now_s, HeatEvent::Setting, data, sizeof(data));
+  });
 }
 
 void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float target_c,

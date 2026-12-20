@@ -2,10 +2,12 @@
 """Assert that tools/heatlog.py reads what the firmware's writer wrote, and that the
 controller decides the same again from it. Usage: check_log.py IMAGE TRUTH REPLAY
 Or only that it counts the same hours of heat per day: check_log.py --days IMAGE DAYS
-Or only how many in all: check_log.py --hours IMAGE HOURS"""
+Or only how many in all: check_log.py --hours IMAGE HOURS
+Or that every setting is read back whole: check_log.py --settings IMAGE TRUTH REPLAY"""
 import csv
 import datetime as dt
 import os
+import subprocess
 import sys
 import time
 
@@ -47,6 +49,24 @@ def check_days(image, path):
 def check_hours(image, hours):
     got = sum(heatlog.heat_per_day(heatlog.load(image)).values())
     check(abs(got - float(hours)) < 0.01, f"{image}: {got:.2f} hours of heat, not {hours}")
+
+
+def check_settings(image, truth, program):
+    """`truth`: name and value of each setting the firmware's writer was given."""
+    want = [(n, float(v)) for n, v in (line.split() for line in open(truth))]
+    run = lambda text: subprocess.run([program], input=text, capture_output=True, text=True, check=True).stdout
+    check(tuple(run("fields\n").split()) == heatlog.PI_SETTINGS, "heatlog.PI_SETTINGS is not pi_config_fields()")
+    got = {}
+    for r in heatlog.load(image).records:
+        if r["kind"] == "setting":
+            got.update(heatlog._fields(r))
+    check(list(got) == [n for n, _ in want], f"settings {list(got)}")
+    for n, v in want:
+        check(abs(got[n] - v) <= abs(v) * 1e-6, f"{n}: {got[n]} read back, {v} written")
+    # And the replay is given them whole.
+    fed = run("".join(f"set {n} {got[n]!r}\n" for n, _ in want) + "config\n").split("\n")
+    check([(n, float(v)) for n, v in (line.split() for line in fed if line)] == want, f"replay: {fed}")
+    print(f"settings   {len(want)} read back whole, by the decoder and the replay")
 
 
 def main(image, truth, program):
@@ -91,7 +111,7 @@ def main(image, truth, program):
 
     n, different, first, _, _ = heatlog.replay(log, {}, program)
     check(n == logged and different == 0, f"replay: {different} of {n} decisions differ, first {first}")
-    check(heatlog.replay(log, {"band": 3.0}, program)[1] > 100, "another setting changes nothing")
+    check(heatlog.replay(log, {"band_c": 3.0}, program)[1] > 100, "another setting changes nothing")
 
     # Both firmwares must find the archive, and no app may reach the heating log.
     plain, heat = table("partitions.csv"), table("partitions-heat.csv")
@@ -103,4 +123,4 @@ def main(image, truth, program):
 
 
 if __name__ == "__main__":
-    {"--days": check_days, "--hours": check_hours}.get(sys.argv[1], lambda *_: main(*sys.argv[1:]))(*sys.argv[2:])
+    {"--days": check_days, "--hours": check_hours, "--settings": check_settings}.get(sys.argv[1], lambda *_: main(*sys.argv[1:]))(*sys.argv[2:])

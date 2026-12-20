@@ -20,6 +20,26 @@ struct PiConfig {
   uint8_t eco_percent = 50;    // the most it heats meanwhile: the reading itself is in doubt
 };
 
+// Every setting by name, for the log and the replay. The log numbers them by their
+// place here, and tools/heatlog.py's PI_SETTINGS lists the same names in the same
+// order: a new one goes at the end of both. The log holds each as a float, exact up
+// to 2^24.
+template <class Config, class Visit> void pi_config_fields(Config &c, Visit visit)
+{
+  visit("cycle_s", c.cycle_s);
+  visit("min_on_s", c.min_on_s);
+  visit("min_off_s", c.min_off_s);
+  visit("band_c", c.band_c);
+  visit("integral_s", c.integral_s);
+  visit("full_percent", c.full_percent);
+  visit("max_full_s", c.max_full_s);
+  visit("progress_c", c.progress_c);
+  visit("max_total_s", c.max_total_s);
+  visit("retry_s", c.retry_s);
+  visit("cooled_c", c.cooled_c);
+  visit("eco_percent", c.eco_percent);
+}
+
 // Whether the room follows the target.
 enum : uint8_t {
   PI_FOLLOWS = 0,

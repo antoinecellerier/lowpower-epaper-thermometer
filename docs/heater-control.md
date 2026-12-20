@@ -189,7 +189,7 @@ The temperature archive knows nothing of it.
   recorded run replays to the same decisions.
 - A ring, the oldest 4 KB overwritten first: 32,640 records, over 100 days at the 250
   or so a day of a simulated run.
-- After 8 restarts within 128 records nothing is written until the board has run for
+- After 8 restarts within 256 records nothing is written until the board has run for
   an hour. A board on a flat pack restarts over and over, and would write over the run
   that ended that way.
 
@@ -201,7 +201,7 @@ python3 tools/history.py backup               # also saves <name>-heat.bin; rese
 python3 tools/heatlog.py show FILE            # restarts, settings, counts per day
 python3 tools/heatlog.py days FILE            # hours of heat per day, as on the panel
 python3 tools/heatlog.py csv FILE             # one row per record
-python3 tools/heatlog.py replay FILE band=2.0 # what other settings would have decided
+python3 tools/heatlog.py replay FILE band_c=2.0 # what other settings would have decided
 ```
 
 A replay is fed the recorded temperatures, which other settings would have changed:

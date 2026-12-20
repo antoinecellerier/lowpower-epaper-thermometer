@@ -1,31 +1,49 @@
 // Runs the real controller on recorded readings, for tools/heatlog.py. Reads lines
-// on stdin: "reset", "config ..." and "step ..."; writes one line per step.
+// on stdin and writes one line per step:
+//   reset             a power-on: the controller's state is lost
+//   set NAME VALUE    a setting, as pi_config_fields() names it
+//   step CLOCK TEMP TARGET ECO MAX TOP   TEMP nan for a failed reading
+//   fields            prints the settings' names, in their order
+//   config            prints every setting and its value
 #include "PiController.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <type_traits>
 
 int main()
 {
   PiState state = {};
   PiConfig c;
-  char word[16];
-  while (scanf("%15s", word) == 1)
+  char word[32];
+  while (scanf("%31s", word) == 1)
   {
     if (!strcmp(word, "reset"))
       state = {};
-    else if (!strcmp(word, "config"))
+    else if (!strcmp(word, "set"))
     {
-      int full, eco, max_full, max_total, retry;
-      if (scanf("%hu %hu %hu %f %hu %d %d %f %f %d %d %d", &c.cycle_s, &c.min_on_s, &c.min_off_s, &c.band_c,
-                &c.integral_s, &full, &eco, &c.progress_c, &c.cooled_c, &max_full, &max_total, &retry) != 12)
+      char name[32];
+      double value;
+      bool found = false;
+      if (scanf("%31s %lf", name, &value) != 2)
         return 1;
-      c.full_percent = (uint8_t)full;
-      c.eco_percent = (uint8_t)eco;
-      c.max_full_s = max_full * 60;
-      c.max_total_s = max_total * 60;
-      c.retry_s = retry * 60;
+      pi_config_fields(c, [&](const char *n, auto &field) {
+        using T = std::remove_reference_t<decltype(field)>;
+        if (strcmp(n, name))
+          return;
+        field = std::is_floating_point<T>::value ? (T)value : (T)llround(value);
+        found = true;
+      });
+      if (!found)
+      {
+        fprintf(stderr, "replay: no setting %s\n", name);
+        return 1;
+      }
     }
+    else if (!strcmp(word, "fields"))
+      pi_config_fields(c, [](const char *n, auto) { printf("%s\n", n); });
+    else if (!strcmp(word, "config"))
+      pi_config_fields(c, [](const char *n, auto v) { printf("%s %.9g\n", n, (double)v); });
     else if (!strcmp(word, "step"))
     {
       long long now;
