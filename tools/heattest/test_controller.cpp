@@ -528,6 +528,68 @@ static void closed_loop()
   }
 }
 
+// Seven days of a heater or a sensor that fails. No controller can heat the room
+// right on these; it can limit the harm and say so.
+static void failures()
+{
+  const struct
+  {
+    const char *name;
+    bool deaf;
+    double stuck;  // what the sensor reads whatever the room does, or 0
+    double offset; // what it reads too much
+    double outside, full_rise;
+    bool reaches;      // the target, never flagged on the way
+    double min, max;   // of the real room over the last two days
+    int max_on;        // percent of the time, over the same two days
+  } rows[] = {
+      {"heater far above", false, 0, 0, 5, 20, true, 18.8, 19.2, 75},
+      {"heater just above", false, 0, 0, 5, 15, true, 18.8, 19.2, 97},
+      {"heater just below", false, 0, 0, 5, 13, false, 13.5, 18, 95},
+      {"deaf heater", true, 0, 0, 5, 20, false, 4.9, 5.1, 80},
+      {"stuck below eco", false, 12, 0, 5, 20, false, 15, 22, 80},
+      {"stuck above eco", false, 17, 0, 5, 20, false, 11, 19, 55},
+      {"reads 8 C low", false, 0, -8, 5, 20, false, 19, 25, 95},
+  };
+  for (const auto &c : rows)
+  {
+    CASE(c.name);
+    Room room;
+    room.outside = c.outside;
+    room.full_rise = c.full_rise;
+    room.temp = 10;
+    PiState state = {};
+    PiController pi(state);
+    double low = 99, high = -99;
+    int on_s = 0;
+    bool flagged = false;
+    const int64_t end = 7 * 86400, late = end - 2 * 86400;
+    bool on = false;
+    for (int64_t t = 0; t < end; t += 10)
+    {
+      if (t % 60 == 0)
+      {
+        const double reading = c.stuck != 0 ? c.stuck : room.temp + c.offset;
+        const HeatRequest q = pi.step(t, {true, (float)(round(reading * 100) / 100)}, T19);
+        on = q.demand == HeatDemand::On;
+        flagged |= q.no_heat;
+      }
+      room.run(10, on && !c.deaf);
+      if (t < late)
+        continue;
+      low = fmin(low, room.temp);
+      high = fmax(high, room.temp);
+      on_s += on ? 10 : 0;
+    }
+    const int on_percent = (int)(100LL * on_s / (end - late));
+    CHECK(low >= c.min && high <= c.max, "%.1f to %.1f C", low, high);
+    CHECK(on_percent <= c.max_on, "%d %%", on_percent);
+    CHECK(flagged == !c.reaches);
+    printf("  failure: %-18s %4.1f to %4.1f C, heat on %d %%%s\n", c.name, low, high, on_percent,
+           flagged ? ", NOHEAT" : "");
+  }
+}
+
 void test_controller()
 {
   scenarios();
@@ -541,4 +603,5 @@ void test_controller()
   total_limit();
   persistence();
   closed_loop();
+  failures();
 }
