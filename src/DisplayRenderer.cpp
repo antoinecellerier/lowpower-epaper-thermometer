@@ -463,6 +463,44 @@ static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t cha
                    bottom - h, bar_w, h, EPD_BLACK);
   }
 }
+// Takes what the heating needs from the 24 h chart: the right margin, the strip under
+// it and, for a target far off the scale, an edge to run along. Widens the scale to
+// the targets near it.
+static HeatPlot heat_make_room(const HeatDisplay &heat, const Rect &zone, bool large, Rect &chart,
+                               float &t_min, float &t_max)
+{
+  HeatPlot p = {};
+  p.large = large;
+  p.axis_y = chart.y + chart.h;
+  chart.w = zone.x + zone.w - heat_margin(large) - chart.x;
+  chart.h -= large ? 16 : 7;
+
+  const int16_t inset = large ? 3 : 0, rail = large ? 14 : 5;
+  p.top = chart.y + inset;
+  p.bot = chart.y + chart.h - 1 - inset;
+  bool above = false, below = false;
+  heat_stretch(heat, t_min, t_max, above, below);
+  if (above)
+  {
+    chart.y += rail;
+    chart.h -= rail;
+  }
+  if (below)
+    chart.h -= rail;
+  return p;
+}
+
+// Under the curve, once the chart and its scale are settled.
+static void draw_heat_day(Adafruit_GFX &gfx, const HeatDisplay &heat, HeatPlot p, const Rect &chart,
+                          float t_min, float t_range)
+{
+  p.chart = chart;
+  p.t_min = t_min;
+  p.t_range = t_range;
+  draw_heat_target(gfx, p, heat);
+  draw_heat_strip(gfx, p, *heat.chart);
+}
+
 void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
                        const DisplayStats &stats, time_t now)
 {
@@ -477,18 +515,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t label_w = large ? 40 : (medium ? 20 : 16);
   int16_t pad_top = large ? 12 : 4;
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
-  const HeatDisplay *heat = heat_of(stats);
-  int16_t pad_right = heat ? heat_margin(large) : (large ? 8 : 3);
-  int16_t chart_x = zone.x + label_w;
-  int16_t chart_y = zone.y + pad_top;
-  int16_t chart_w = zone.w - label_w - pad_right;
-  int16_t chart_h = zone.h - pad_top - pad_bot;
-  const int16_t axis_y = chart_y + chart_h;
-  const bool hour_labels = chart_h > 30;
-  if (heat)
-    chart_h -= large ? 16 : 7; // the strip
-
-  if (chart_w < 10 || chart_h < 10) return;
+  int16_t pad_right = large ? 8 : 3;
 
   time_t window_start = now - 86400;
 
@@ -532,19 +559,17 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
     if (t > t_max) t_max = t;
   }
 
-  bool target_above = false, target_below = false;
+  Rect chart = {(int16_t)(zone.x + label_w), (int16_t)(zone.y + pad_top),
+                (int16_t)(zone.w - label_w - pad_right), (int16_t)(zone.h - pad_top - pad_bot)};
+  const int16_t axis_y = chart.y + chart.h;
+  const bool hour_labels = chart.h > 30;
+  const HeatDisplay *heat = heat_of(stats);
+  HeatPlot heat_plot;
   if (heat)
-    heat_stretch(*heat, t_min, t_max, target_above, target_below);
-  const int16_t heat_top = chart_y + (large ? 3 : 0);
-  const int16_t heat_bot = chart_y + chart_h - 1 - (large ? 3 : 0);
-  const int16_t rail = large ? 14 : 5; // beyond the scale, for a target far off it
-  if (target_above)
-  {
-    chart_y += rail;
-    chart_h -= rail;
-  }
-  if (target_below)
-    chart_h -= rail;
+    heat_plot = heat_make_room(*heat, zone, large, chart, t_min, t_max);
+  if (chart.w < 10 || chart.h < 10) return;
+  const int16_t chart_x = chart.x, chart_y = chart.y, chart_w = chart.w, chart_h = chart.h;
+
   pad_y_range(t_min, t_max);
   float t_range = t_max - t_min;
   float time_range = (float)(now - window_start);
@@ -554,12 +579,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
               large, t_min, t_range);
 
   if (heat)
-  {
-    const HeatPlot plot = {{chart_x, chart_y, chart_w, chart_h}, heat_top, heat_bot, axis_y,
-                           t_min, t_range, large};
-    draw_heat_target(gfx, plot, *heat);
-    draw_heat_strip(gfx, plot, *heat->chart);
-  }
+    draw_heat_day(gfx, *heat, heat_plot, chart, t_min, t_range);
 
   // Collect data points within the 24h window
   int16_t px_arr[TEMP_HISTORY_SIZE];
