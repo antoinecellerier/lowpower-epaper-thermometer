@@ -44,7 +44,7 @@ ORDER_HOLDS_S = 3600
 # silence is a gap in the log.
 GAP_S = 3600
 LIMITS = ("", "holding eco", "retrying", "?")
-WAKES = ("reset", "temperature", "timer", "other")
+WAKES = ("reset", "temperature", "timer", "gpio")  # WakeCode in include/Display.h
 EVENTS = {1: "restart", 2: "build", 3: "targets", 4: "schedule", 5: "setting", 6: "clock", 7: "target",
           8: "sensor", 9: "shutdown", 10: "resumed"}
 # pi_config_fields() in src/heat/PiController.h: the same names in the same order.

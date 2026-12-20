@@ -19,7 +19,7 @@ struct HeatInputs {
   float temp_c;
   int32_t second_of_day; // local time, or HEAT_NO_CLOCK
   int64_t wall_ms;       // 0: the clock is not set
-  uint8_t wake_cause;    // 0 reset, 1 coprocessor, 2 timer, 3 other
+  uint8_t wake_cause;    // a WakeCode
   uint32_t refreshes;    // of the screen, ever
 };
 

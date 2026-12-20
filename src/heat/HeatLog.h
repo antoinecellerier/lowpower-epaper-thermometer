@@ -58,7 +58,7 @@ enum : uint8_t {
   HEAT_F_READING = 0x04, // the reading was good
   HEAT_F_LIMIT_SHIFT = 3, // two bits, PI_FOLLOWS and so on
   HEAT_F_REDRAW = 0x20,  // the screen was redrawn since the last record
-  HEAT_F_WAKE_SHIFT = 6, // two bits: 0 reset, 1 coprocessor, 2 timer, 3 other
+  HEAT_F_WAKE_SHIFT = 6, // two bits, a WakeCode (Display.h)
 };
 
 // One controller step, written before the radio is used.

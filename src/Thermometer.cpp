@@ -766,11 +766,11 @@ static void fill_mock_data(time_t now)
 #endif
 
 // The wake cause as a portable number, for the display and the heating log.
-static int wake_cause_code()
+static WakeCode wake_cause_code()
 {
-  return (s_wake_cause == ESP_SLEEP_WAKEUP_ULP) ? 1 :
-         (s_wake_cause == ESP_SLEEP_WAKEUP_TIMER) ? 2 :
-         (s_wake_cause == ESP_SLEEP_WAKEUP_GPIO) ? 3 : 0;
+  return (s_wake_cause == ESP_SLEEP_WAKEUP_ULP) ? WAKE_COPROCESSOR :
+         (s_wake_cause == ESP_SLEEP_WAKEUP_TIMER) ? WAKE_TIMER :
+         (s_wake_cause == ESP_SLEEP_WAKEUP_GPIO) ? WAKE_GPIO : WAKE_RESET;
 }
 
 DisplayStats make_display_stats(time_t now)

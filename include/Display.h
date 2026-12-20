@@ -109,6 +109,15 @@ struct HeatDisplay {
 
 // Data needed by the display — passed by value/pointer to avoid
 // coupling the display module to Thermometer's RTC globals.
+// Why the board woke, as the footer shows it and the heating log keeps it in two
+// bits (tools/heatlog.py WAKES).
+enum WakeCode : uint8_t {
+  WAKE_RESET = 0,       // not a deep-sleep wake, or a cause not listed here
+  WAKE_COPROCESSOR = 1, // the temperature changed
+  WAKE_TIMER = 2,
+  WAKE_GPIO = 3,        // a USB host, on the boards that watch for one
+};
+
 struct DisplayStats {
   int boot_count;
   int previous_boot_count;
@@ -122,7 +131,7 @@ struct DisplayStats {
   uint32_t max_battery_mv;
   uint32_t bad_pin27_count;
   bool ulp_supported;
-  int wake_cause;      // 0=unknown, 1=ULP, 2=timer (for footer debug)
+  int wake_cause;      // a WakeCode, for footer debug
   bool wifi_ok;        // true if WiFi connected on first boot
   bool ntp_synced;     // true if NTP time sync succeeded
   bool sensor_ok;      // false if last sensor read had an error/fallback

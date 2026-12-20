@@ -1250,11 +1250,11 @@ static void build_footer_text(char *out, size_t n, time_t now,
   // BIT(0) is excluded — that's just IDF's "undefined" marker, set on every
   // boot that isn't a deep-sleep wake (power-on, flash, crash reset).
   char wake_unk[12] = "?";
-  if (stats.wake_cause == 0 && (stats.wake_causes_raw & ~1u) != 0)
+  if (stats.wake_cause == WAKE_RESET && (stats.wake_causes_raw & ~1u) != 0)
     snprintf(wake_unk, sizeof(wake_unk), "?%x", (unsigned)stats.wake_causes_raw);
-  const char *wake_str = (stats.wake_cause == 1) ? "ULP" :
-                          (stats.wake_cause == 2) ? "TMR" :
-                          (stats.wake_cause == 3) ? "USB" : wake_unk;
+  const char *wake_str = (stats.wake_cause == WAKE_COPROCESSOR) ? "ULP" :
+                          (stats.wake_cause == WAKE_TIMER) ? "TMR" :
+                          (stats.wake_cause == WAKE_GPIO) ? "USB" : wake_unk;
 
   // Format first boot date if NTP-synced (epoch > 1 day means real time)
   char boot_date[12] = "";

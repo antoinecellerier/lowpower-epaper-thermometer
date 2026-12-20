@@ -245,7 +245,7 @@ static void write_run(const char *image, const char *truth, int sectors)
     const bool step = w % 60 == 0 && (fabs(read - sampled) >= 0.1 || fault);
     if (boot || step || t >= next)
     {
-      cause = boot ? 0 : t >= next ? 2 : 1;
+      cause = boot ? WAKE_RESET : t >= next ? WAKE_TIMER : WAKE_COPROCESSOR;
       if (boot)
       {
         const uint8_t data[8] = {(uint8_t)(w == powered ? 1 : 4), 5, heat_state_check(state), 0, 0x78, 0x56, 0x34, 0x12};
