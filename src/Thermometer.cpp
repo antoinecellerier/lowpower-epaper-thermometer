@@ -924,12 +924,20 @@ void setup_serial()
 #endif
 }
 
+// The least free stack the main task has had since boot. ESP-IDF counts the
+// stack in bytes. Compiled out with the serial log.
+static void log_stack_headroom()
+{
+  LOGI("Main task stack: %u bytes never used", (unsigned)uxTaskGetStackHighWaterMark(NULL));
+}
+
 void start_deep_sleep()
 {
   history_store_persist_now();
 #ifdef USE_HEATER_CONTROL
   heat_wake_done();
 #endif
+  log_stack_headroom();
 
 #ifdef HAS_USB_SERVICE_WINDOW
   // After the archive is safe, so losing power inside the window costs nothing
@@ -2455,6 +2463,7 @@ static void usb_window_cycle()
 #ifdef USE_HEATER_CONTROL
   heat_wake_done();
 #endif
+  log_stack_headroom();
 }
 
 static void usb_service_window(void)
