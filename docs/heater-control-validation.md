@@ -17,9 +17,9 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Bursts decode right after a panel refresh | untested | |
 | Panel renders correctly with the radio fitted | yes, heat block included | [first power](#first-power-xiao-rig-2026-12-19) |
 | Duration of a control step with a burst | 91.2 to 92.9 ms | [first power](#first-power-xiao-rig-2026-12-19) |
-| Cycle timing on air over a few hours | untested | |
+| Cycle timing on air over a few hours | 35 orders of 35 decoded, awake and from deep sleep | [awake](#three-hours-with-radio-module-1-xiao-rig-2026-12-20), [deep sleep](#deep-sleep-with-radio-module-1-xiao-rig-2026-12-20) |
 | Sensor self-heating on USB on this rig | unmeasured | |
-| Real heater follows | untested | |
+| Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
 
@@ -166,3 +166,26 @@ watch, USB power without a battery, 13:33 to 17:18.
 
 Open: sleep current with the radio fitted; a battery or capacitor that carries the
 board over such a gap.
+
+## First real heater, message test, 2026-12-20
+
+The room B heater obeyed this firmware through one wall. Temporary build with fixed
+orders and no control loop, radio module 1, 868.350 MHz, 10 dBm, two copies. The
+heater's own remote had no batteries and its `TH` light blinked (no remote heard).
+
+| Order | Sent, SDR 2/2 | Heater, reported by the user |
+|---|---|---|
+| off | 17:32:48.8 | 17:32:55 a reaction; 17:33:17 `TH` steady, relay off |
+| on | 17:33:48.9 | nothing reported |
+| level comfort | 17:34:49.0 | 17:34:49 relay on |
+| off | 17:35:49.1 | 17:35:49 relay off |
+
+Source: `message-real.log`, `message-sdr.txt`. A dry run on the made-up address gave
+the same four bursts. One run, the heater watched throughout.
+
+This was a one-off exception to the rule in `.claude/rules/heat.md`. The control
+loop has not driven a real heater: "Before a real heater" in
+[heater-control.md](heater-control.md) is still open.
+
+Open: whether "on" alone closes the relay once the heater knows its level; range
+beyond one wall.
