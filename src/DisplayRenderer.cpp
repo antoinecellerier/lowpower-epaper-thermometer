@@ -1754,28 +1754,13 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
 #ifdef USE_RADIO_SX1231
 // --- Heater control: the sign (docs/heater-display-design.md) ---
 
-// What to show, most important first. Nothing when no heat is wanted, so that a
-// sign always stands for heating at work, or that should be.
-enum HeatSign : uint8_t { SIGN_NONE, SIGN_FAULT, SIGN_ON, SIGN_WAITING };
-
-static HeatSign heat_sign(float temp, const DisplayStats &stats)
-{
-  const HeatDisplay &heat = stats.heat;
-  if (!heat_shown(stats))
-    return SIGN_NONE;
-  // The room is not being heated as asked. Without a reading the heat stops.
-  if (heat.radio_fault || heat.duty_limited || heat.no_heat || heat.no_clock || temp == TEMP_NO_PREVIOUS)
-    return SIGN_FAULT;
-  return heat.activity == HEAT_IS_ON ? SIGN_ON : heat.activity == HEAT_IS_WAITING ? SIGN_WAITING : SIGN_NONE;
-}
-
 // The inside of a radiator: a gauge of the on-time behind fins. Grey while waiting, red
 // while heating where the panel has it, else black.
 static void draw_radiator_gauge(Adafruit_GFX &gfx, const Rect &in, int16_t fill, HeatSign sign)
 {
   const int16_t level = in.y + in.h - fill;
-  const bool grey = sign == SIGN_WAITING;
-  const uint16_t color = sign == SIGN_ON ? EPD_RED : EPD_BLACK;
+  const bool grey = sign == HEAT_SIGN_WAITING;
+  const uint16_t color = sign == HEAT_SIGN_ON ? EPD_RED : EPD_BLACK;
   for (int16_t y = level; y < in.y + in.h; y++)
     for (int16_t x = in.x; x < in.x + in.w; x++)
       if (!grey || (x + y) % 2 == 0)
@@ -1806,7 +1791,7 @@ static void draw_wave(Adafruit_GFX &gfx, float x, int16_t y, int16_t h, int16_t 
 static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
 {
   const int16_t w = HEAT_SIGN_W, body_y = y + 39, body_h = 50, fins = 5;
-  const bool grey = sign == SIGN_WAITING;
+  const bool grey = sign == HEAT_SIGN_WAITING;
   for (int16_t i = 0; i < 3; i++)
     gfx.drawRoundRect(x + i, body_y + i, w - 2 * i, body_h - 2 * i, 6, EPD_BLACK);
   const Rect in = {(int16_t)(x + 5), (int16_t)(body_y + 5), w - 10, body_h - 10};
@@ -1818,12 +1803,12 @@ static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
   gfx.fillRect(x + w - 21, body_y + body_h, 6, 5, EPD_BLACK);
 
   const int16_t cx = x + w / 2;
-  if (sign == SIGN_FAULT)
+  if (sign == HEAT_SIGN_FAULT)
   {
     gfx.fillRect(cx - 3, y + 1, 7, 20, EPD_BLACK);
     gfx.fillRect(cx - 3, y + 26, 7, 7, EPD_BLACK);
   }
-  else if (sign == SIGN_ON)
+  else if (sign == HEAT_SIGN_ON)
   {
     for (int16_t i = 1; i <= 3; i++)
       draw_wave(gfx, x + w * i / 4 - 1, y + 2, 30, 3, 5);
@@ -1848,7 +1833,7 @@ static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
 
 static void draw_heat_sign_small(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
 {
-  const bool grey = sign == SIGN_WAITING;
+  const bool grey = sign == HEAT_SIGN_WAITING;
   gfx.drawRoundRect(x, y, 25, 13, 2, EPD_BLACK);
   gfx.fillRect(x + 4, y + 13, 2, 2, EPD_BLACK);
   gfx.fillRect(x + 19, y + 13, 2, 2, EPD_BLACK);
@@ -1859,12 +1844,12 @@ static void draw_heat_sign_small(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
     draw_radiator_fin(gfx, x + 6 * i, 1, in, fill, grey);
 
   const int16_t sx = x + 29;
-  if (sign == SIGN_FAULT)
+  if (sign == HEAT_SIGN_FAULT)
   {
     gfx.fillRect(sx + 2, y, 3, 8, EPD_BLACK);
     gfx.fillRect(sx + 2, y + 10, 3, 3, EPD_BLACK);
   }
-  else if (sign == SIGN_ON)
+  else if (sign == HEAT_SIGN_ON)
   {
     draw_wave(gfx, sx + 1, y, 13, 2, 1.4f);
     draw_wave(gfx, sx + 6, y, 13, 2, 1.4f);
@@ -1923,8 +1908,8 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
   int16_t later_w = L.temp.w; // of the badge lines after the first
 #ifdef USE_RADIO_SX1231
   const bool heat = heat_shown(stats);
-  const HeatSign sign = heat_sign(temp, stats);
-  if (sign != SIGN_NONE && !L.landscape && L.dw >= 600)
+  const HeatSign sign = heat ? stats.heat.sign : HEAT_SIGN_NONE;
+  if (sign != HEAT_SIGN_NONE && !L.landscape && L.dw >= 600)
   {
     // Midway between the temperature and the edge, so it moves a little with the
     // digits. One line of badges fits above it.
@@ -1948,7 +1933,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
     const bool wide = L.temp.w >= 120;
     const int16_t y = L.temp.y + L.temp.h - (wide ? 26 : 24);
     render_info_stacked(gfx, L.temp.x + 4, y, wide, battery_mv, low_battery, nowtm);
-    if (sign != SIGN_NONE)
+    if (sign != HEAT_SIGN_NONE)
       draw_heat_sign_small(gfx, L.temp.x + L.temp.w - (wide ? 10 : 4) - HEAT_SIGN_SMALL_W, y,
                            sign, stats.heat.percent);
   }
@@ -1957,7 +1942,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
     draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
     const int16_t x = render_info(gfx, L.info.x, L.info.y, L.info.w, battery_mv, low_battery, nowtm,
                                   8 + HEAT_SIGN_SMALL_W);
-    if (sign != SIGN_NONE)
+    if (sign != HEAT_SIGN_NONE)
       draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1,
                            sign, stats.heat.percent);
   }

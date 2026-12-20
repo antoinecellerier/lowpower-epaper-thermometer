@@ -163,6 +163,7 @@ static int check_badges(time_t now, const DisplayStats &stats)
       mock_fill_heat(now, &chart, &s.heat);
       s.heat.percent = 45;
       s.heat.no_heat = true;
+      s.heat.sign = HEAT_SIGN_FAULT;
       want.fillScreen(0xFFFF);
       render_dashboard(want, z.w, z.h, temp, 3842, false, now, &nowtm, s);
       int x0 = z.x;
@@ -217,10 +218,12 @@ static void digest_mixes(const char *size_name, int16_t w, int16_t h, time_t now
     if (one_in(2))
       random_badges(s, now);
     s.heat.no_heat = one_in(5);
-    s.heat.no_clock = at != now;
     s.heat.percent = one_in(5) ? 0 : rand() % 101;
     s.heat.target_c = 5 + rand() % 250 / 10.0f;
-    s.heat.activity = (HeatActivity)(rand() % 3);
+    const HeatSign signs[] = {HEAT_SIGN_NONE, HEAT_SIGN_WAITING, HEAT_SIGN_ON};
+    s.heat.sign = signs[rand() % 3];
+    if (!reading || at != now || s.heat.no_heat || s.heat.radio_fault || s.heat.duty_limited)
+      s.heat.sign = HEAT_SIGN_FAULT;
     struct tm t;
     localtime_r(&at, &t);
     canvas.fillScreen(0xFFFF);
@@ -497,14 +500,14 @@ int main(int argc, char **argv)
     heat_stats.power_efficient = true;
     mock_fill_heat(now, &heat_chart, &heat_stats.heat);
     heat_stats.heat.percent = 45;
-    heat_stats.heat.activity = HEAT_IS_ON;
+    heat_stats.heat.sign = HEAT_SIGN_ON;
     render_dashboard(canvas, cfg.w, cfg.h,
                       22.3f, 3842, false,
                       now, &nowtm, heat_stats);
     save_and_convert(cfg.name, "_heat", canvas);
 
     canvas.fillScreen(0xFFFF);
-    heat_stats.heat.activity = HEAT_IS_WAITING;
+    heat_stats.heat.sign = HEAT_SIGN_WAITING;
     render_dashboard(canvas, cfg.w, cfg.h,
                       22.3f, 3842, false,
                       now, &nowtm, heat_stats);
@@ -513,7 +516,7 @@ int main(int argc, char **argv)
     // No heat planned: no sign at all.
     canvas.fillScreen(0xFFFF);
     heat_stats.heat.percent = 0;
-    heat_stats.heat.activity = HEAT_IS_OFF;
+    heat_stats.heat.sign = HEAT_SIGN_NONE;
     render_dashboard(canvas, cfg.w, cfg.h,
                       22.3f, 3842, false,
                       now, &nowtm, heat_stats);
@@ -535,7 +538,7 @@ int main(int argc, char **argv)
     far_stats.heat.chart = &far_chart;
     far_stats.heat.target_c = 28.0f;
     far_stats.heat.percent = 100;
-    far_stats.heat.activity = HEAT_IS_ON;
+    far_stats.heat.sign = HEAT_SIGN_ON;
     render_dashboard(canvas, cfg.w, cfg.h,
                       22.3f, 3842, false,
                       now, &nowtm, far_stats);
@@ -544,6 +547,7 @@ int main(int argc, char **argv)
     // Scenario 12c: the sensor failed, so the heat is off and should not be.
     canvas.fillScreen(0xFFFF);
     heat_stats.sensor_ok = false;
+    heat_stats.heat.sign = HEAT_SIGN_FAULT; // until the last scenario
     render_dashboard(canvas, cfg.w, cfg.h,
                       TEMP_NO_PREVIOUS, 3842, false,
                       now, &nowtm, heat_stats);

@@ -15,6 +15,7 @@
 #include "HeatHistory.h"
 #include "HeatLog.h"
 #include "HeatLoop.h"
+#include "HeatPanel.h"
 #include "RtcHistory.h" // time_is_plausible()
 #include "esp_partition.h"
 #include "git_hash.h"
@@ -249,42 +250,32 @@ uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 
 #endif // USE_HEATER_CONTROL
 
-void heat_fill_display(HeatDisplay *out, time_t now)
+HeatDisplay heat_read_display(time_t now, bool reading_ok)
 {
-  *out = {};
-  const RadioResult r = (RadioResult)s_radio_result;
-  out->duty_limited = r == RadioResult::DutyLimit;
-  out->radio_fault = r != RadioResult::Ok && !out->duty_limited;
+  HeatDisplay d = heat_panel_radio((RadioResult)s_radio_result);
 #ifdef USE_HEATER_CONTROL
   // A screen may be drawn before the first step after a power-on.
   heat_state_check(s_control);
   heat_state_check(s_link);
-  out->enabled = true;
-  out->target_c = s_control.control.running ? s_control.control.target_c : HEAT_ECO_C;
-  if (s_control.control.stalled == PI_HOLDING_ECO)
-    out->target_c = fminf(HEAT_ECO_C, out->target_c);
-  out->percent = s_control.control.percent;
-  out->no_heat = s_control.control.stalled != PI_FOLLOWS;
-  out->bursts = s_link.link.bursts;
-  out->no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
-
   const int64_t clock_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
-  out->activity = out->percent == 0 ? HEAT_IS_OFF
-                  : clock_s < s_control.control.cycle_start_s + s_control.control.on_s ? HEAT_IS_ON
-                                                                                       : HEAT_IS_WAITING;
+  const bool clock_set = time_is_plausible(now);
+  heat_panel_control(d, s_control.control, heat_settings().schedule, clock_s, reading_ok, clock_set);
+  d.bursts = s_link.link.bursts;
+  d.no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
+
   static HeatChart chart;
-  out->chart = &chart;
-  if (!time_is_plausible(now))
+  d.chart = &chart;
+  if (!clock_set)
   {
-    out->no_clock = heat_schedule_has_hours(heat_settings().schedule);
     heat_history_clear(&chart);
-    return;
+    return d;
   }
   const int64_t start_us = esp_timer_get_time();
   PartitionFlash flash;
   heat_history_read(flash, s_log, clock_s, now, s_days, &chart);
   LOGI("Heat: read the charts from the log in %lld us", (long long)(esp_timer_get_time() - start_us));
 #endif
+  return d;
 }
 
 #endif // USE_RADIO_SX1231

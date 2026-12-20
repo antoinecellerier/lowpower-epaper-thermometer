@@ -15,6 +15,7 @@ int main()
       {"schedule", test_schedule},
       {"log", test_log},
       {"history", test_history},
+      {"panel", test_panel},
   };
   for (const auto &g : groups)
   {

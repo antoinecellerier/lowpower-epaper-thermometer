@@ -42,6 +42,7 @@ uint64_t heat_limit_sleep_us(uint64_t sleep_us);
 #endif
 
 #ifdef USE_RADIO_SX1231
-// For a redraw only: reads the charts back from the heating log.
-void heat_fill_display(HeatDisplay *out, time_t now);
+// For a redraw only: reads the charts back from the heating log. `reading_ok`: this
+// wake has a temperature to regulate on.
+HeatDisplay heat_read_display(time_t now, bool reading_ok);
 #endif

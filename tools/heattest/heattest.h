@@ -29,3 +29,4 @@ void test_loop();
 void test_schedule();
 void test_log();
 void test_history();
+void test_panel();

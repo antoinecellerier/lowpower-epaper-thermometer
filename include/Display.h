@@ -81,10 +81,13 @@ struct HeatChart {
   uint8_t day[HEAT_CHART_DAYS]; // hours of heat x 10 per calendar day, the last one is today
 };
 
-enum HeatActivity : uint8_t {
-  HEAT_IS_OFF = 0,  // no heat planned
-  HEAT_IS_WAITING,  // the off part of a cycle
-  HEAT_IS_ON,
+// The sign beside the temperature. None when no heat is wanted, so that one always
+// stands for heating at work, or that should be.
+enum HeatSign : uint8_t {
+  HEAT_SIGN_NONE = 0,
+  HEAT_SIGN_FAULT,   // the room is not heated as asked; the badges say why
+  HEAT_SIGN_ON,
+  HEAT_SIGN_WAITING, // the off part of a cycle
 };
 
 // Heater control, as the panel shows it. None of this is a reason to redraw: the
@@ -94,9 +97,8 @@ struct HeatDisplay {
   bool radio_fault;    // the last attempt to reach the radio failed
   bool duty_limited;   // the last burst was refused by the hourly airtime limit
   bool no_heat;        // full demand for too long, and the target not reached since
-  bool no_clock;       // held at eco because the hours need a clock
   bool no_log;         // the heating log did not take the last record
-  HeatActivity activity;
+  HeatSign sign;
   uint8_t percent;     // on-fraction of the running cycle
   float target_c;      // what is being held
   uint32_t bursts;     // sent since power-on

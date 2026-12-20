@@ -231,7 +231,7 @@ inline void mock_fill_heat(time_t now, HeatChart *chart, HeatDisplay *heat)
   heat->enabled = true;
   // The day ends without heat. The sign is worth showing all the same.
   heat->percent = 40;
-  heat->activity = HEAT_IS_WAITING;
+  heat->sign = HEAT_SIGN_WAITING;
   heat->target_c = MOCK_HEAT_ECO_C;
   heat->bursts = 5120;
   heat->chart = chart;

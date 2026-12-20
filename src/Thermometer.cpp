@@ -773,7 +773,8 @@ static int wake_cause_code()
          (s_wake_cause == ESP_SLEEP_WAKEUP_GPIO) ? 3 : 0;
 }
 
-DisplayStats make_display_stats(time_t now)
+// `reading_ok`: there is a temperature to show, whatever it took to get it.
+DisplayStats make_display_stats(time_t now, bool reading_ok)
 {
   // Compute circular buffer start index (oldest entry)
   uint16_t hourly_start = (historical_data.hourly_count < HOURLY_HISTORY_SIZE)
@@ -901,7 +902,7 @@ DisplayStats make_display_stats(time_t now)
   memcpy(s.crash_task, crash_log.task, sizeof(s.crash_task));
   memcpy(s.crash_elf_sha, crash_log.elf_sha, sizeof(s.crash_elf_sha));
 #ifdef USE_RADIO_SX1231
-  heat_fill_display(&s.heat, now);
+  s.heat = heat_read_display(now, reading_ok);
 #if defined(MOCK_DISPLAY_DATA) && defined(USE_HEATER_CONTROL)
   // Temperatures and charts that belong together. Only the drawing: the control and
   // its log run as usual.
@@ -2051,7 +2052,7 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       time_t now;
       struct tm nowtm;
       get_time(&now, &nowtm);
-      display_show_empty_battery(battery_mv, now, make_display_stats(now));
+      display_show_empty_battery(battery_mv, now, make_display_stats(now, false));
     }
 
     // This path bypasses start_deep_sleep(), so flush explicitly — it is the
@@ -2335,7 +2336,7 @@ static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
     PPK2_DISPLAY_HIGH();
     display_show_temperature(temp_trusted ? temp : TEMP_NO_PREVIOUS,
                              battery_mv, battery_mv < low_battery_mv,
-                             now, &nowtm, make_display_stats(now));
+                             now, &nowtm, make_display_stats(now, temp_trusted));
     PPK2_DISPLAY_LOW();
 
     if (temp_trusted)
