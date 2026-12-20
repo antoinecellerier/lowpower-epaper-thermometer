@@ -77,6 +77,10 @@ long-form notes for stages L, M, N and O are under the table.
 | Q heating log, schedule (2026-12-20) | c6_heat_debug | 1218304 | 77.0% | 44096 | — | — | `b691071`; app slot is 1536 KB here; +6640 B vs P with the limits on full demand in between; log state 40 B RTC |
 | Q | c6_heat_release | 1073280 | 67.8% | 43572 | — | — | same tree; +12224 B vs `c6_release` |
 | Q | c6_release | 1061056 | 50.3% | 43564 | — | — | flags off: unchanged vs P |
+| R heating on the panel (2026-12-20) | c6_heat_debug | 1232512 | 77.9% | 48448 | 119928 | 6636 | `313c94a`; **+14032 B, +4352 B DRAM, +40 B RTC** vs `140b9c1`; notes below |
+| R | c6_heat_release | 1085888 | 68.6% | 47924 | 109856 | 6636 | +12704 B, +4352 B DRAM, +40 B RTC vs `140b9c1` |
+| R | c6_release | 1061152 | 50.3% | 43564 | 109692 | 6472 | flags off: +96 B, 0 DRAM, 0 RTC |
+| R | esp32e_release | 968256 | 45.8% | 52696 | 91163 | 6580 | flags off: +80 B, 0 DRAM, 0 RTC |
 
 ### Notes per stage
 
@@ -110,6 +114,11 @@ long-form notes for stages L, M, N and O are under the table.
   and `dfrobot_firebeetle2_esp32e_release`, +48 B on `seeed_xiao_esp32c6_debug`,
   with DRAM, IRAM and RTC unchanged. Every object in `src/heat/` is then empty.
   Built at `1f4bb43`.
+- **R heating on the panel**: the drawing, and reading it back from the heating
+  log. The DRAM is the chart handed to the renderer, 1440 minutes of target and
+  heat. The RTC is the cache of 30 finished days. All four envs built at both
+  commits from the same checkout. The app slot of the heating envs is 1536 KB.
+  RTC here is without `.rtc_noinit`, 264 B in the heating envs.
 
 ### Flash% denominator by era
 

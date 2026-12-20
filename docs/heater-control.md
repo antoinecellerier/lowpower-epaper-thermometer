@@ -139,13 +139,28 @@ enforces these, so that no protocol can bypass them:
 
 ## On the panel
 
-On the 920x680 panel: target, on-fraction of the running cycle, and a bar. Every
-size: `txN` in the footer, bursts sent since power-on. A heating flip never
-causes a redraw; these update when something else redraws the panel. That
-includes the badges.
+The target and a strip of heat on the 24 h chart, the hours of heat per day under
+the 30-day chart, and a radiator sign with what the heater is doing. What each looks
+like is in [heater-display-design.md](heater-display-design.md). Every size has `txN`
+in the footer, bursts sent since power-on. Not yet checked on a board.
 
-The design to replace this is in
-[heater-display-design.md](heater-display-design.md), not implemented.
+Nothing about the heating causes a redraw. It all updates when something else
+redraws the panel, badges included.
+
+The charts are read back from the heating log at each redraw
+(`src/heat/HeatHistory.cpp`). Nothing else is kept for them but the finished days.
+
+- Heat is what the radio sent, not what the controller wanted. An order that failed
+  changes nothing, and an "on" counts for an hour at most, as in the receiver.
+- The target is the one the controller acts on: eco while it waits after `! NOHEAT`.
+- Where the log has a gap, so have the charts: no target, no heat. A day without any
+  record has no bar.
+- Records from before the clock was set are placed once it is, from the first offset
+  of that run. Until the clock is set both charts are empty of heating.
+- Days are calendar days in local time, of 23 or 25 hours when the clock changes.
+- A redraw reads the last day or so: at most 32 reads of flash in the simulated run of
+  two weeks. The 30 finished days are kept in RTC memory, and read again after a boot
+  and at the first redraw after midnight.
 
 | Badge | Meaning |
 |---|---|
@@ -183,6 +198,7 @@ table), the flash refused, or that pause. Heating goes on without it.
 ```bash
 python3 tools/history.py backup               # also saves <name>-heat.bin; resets the board
 python3 tools/heatlog.py show FILE            # restarts, settings, counts per day
+python3 tools/heatlog.py days FILE            # hours of heat per day, as on the panel
 python3 tools/heatlog.py csv FILE             # one row per record
 python3 tools/heatlog.py replay FILE band=2.0 # what other settings would have decided
 ```
@@ -207,7 +223,8 @@ the address and undefined-behaviour sanitizers.
 | `test_loop.cpp` | the three layers together for three days, rebuilt at every wake |
 | `test_schedule.cpp` | hours around midnight, no clock |
 | `test_log.cpp` | a flash that loses power mid-write; restart loops; writes a two-week run |
-| `check_log.py` | that run, read back by `heatlog.py` and replayed: no decision may differ |
+| `test_history.cpp` | that run's real heater, minute by minute and day by day; power losses, clock changes, failed orders, damage |
+| `check_log.py` | that run, read back by `heatlog.py` and replayed: no decision may differ, nor the heat of any day |
 
 `make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
 The simulated room says the loop is sound, not that its constants suit a real one.

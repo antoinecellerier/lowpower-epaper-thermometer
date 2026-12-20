@@ -31,6 +31,9 @@ visible without a device — add a variant when you add a badge state.
 - Envelope (min/max): arc-length dotted via `draw_spline_dotted()`, ~2px spacing.
 - Large displays render the hourly avg curve plus the min/max envelope; small
   displays derive daily min/max/avg from the hourly data at render time.
+- Heating (`docs/heater-display-design.md`): the temperature curve stays the heaviest
+  mark, the target is 1px dashed, the strip and the bars carry no figure. No heating,
+  no change: a frame without it must not differ by a pixel.
 
 ## Status line and badges
 
@@ -44,6 +47,8 @@ concentrate. The invariants:
 - **Lab-build badges outrank everything and can never be dropped.** `! DEBUG` /
   `! DUMMY` / `! MOCK` say the frame is not a production build; if the overflow
   marker can displace them, the ranking is wrong.
+- **No badge may reach the heater sign.** `make -C tools/sim check`, part of
+  `screenshots`, tries random mixes. The sign moves with the digits on the large panel.
 - Clamp accumulated `snprintf` return values before using them as `n - pos` —
   the subtraction is unsigned and underflows to ~`SIZE_MAX`.
 

@@ -7,6 +7,10 @@ two trend charts (24-hour Catmull-Rom sparkline and 30-day spline curves), batte
 and a compact debug footer. The layout adapts to all supported display sizes via proportional
 zone computation -- no hardcoded coordinates per display.
 
+With heater control the charts and the status area carry more, described in
+[heater-display-design.md](heater-display-design.md). A build without it draws what
+is below.
+
 ## Display Sizes
 
 | Panel | Resolution (after rotation) | Layout | Rotation |
@@ -203,6 +207,8 @@ Defined in `include/MockData.h` (shared between device and simulator):
 - **30-day hourly**: 720 HourlyEntry values generated from a gradual spring warming
   profile (+0.08 degrees C/day) with a cold snap (days 12-16), weekend warmth bump,
   realistic ~3 degree C daily ranges. Includes in-progress hour accumulator.
+- **Heating** (`mock_fill_heat`): a day of target and heat, and 31 days of hours. In the
+  firmware only for a rig that heats.
 - **DisplayStats**: Pre-filled with boot_count=847, refresh_count=203, 12-day uptime,
   ULP wake cause, 4200mV max battery.
 

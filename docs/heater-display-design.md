@@ -1,8 +1,8 @@
 # Heater control on the panel
 
-Status: design agreed 2026-12-20, not implemented. The firmware still draws what
-[heater-control.md](heater-control.md#on-the-panel) describes. Nothing here has
-been seen on a real panel.
+Status: implemented 2026-12-20, not yet checked on a board. Nothing here has been
+seen on a real panel. The sections marked "later" are not built. Where the data
+comes from: [heater-control.md](heater-control.md#on-the-panel).
 
 The target is the 920x680 panel. The smaller ones are used for prototypes and
 tests, and get a compact version. Layout without heating is in
@@ -26,14 +26,14 @@ Sizes are those of the mock-ups, in pixels.
 
 | Part | Drawn as |
 |---|---|
-| Temperature curve | 3 thick, 2 in the firmware today. The same all year |
+| Temperature curve | 3 thick, 2 in a build without heating. The same all year |
 | Target | 1 thick, dashes of 9 with gaps of 5, dotted risers at each change. Its value at the right end, in a margin of 62 |
 | Target off the scale | the scale stretches by up to 1.5 C. Past that the line runs along the top or bottom edge, with a small arrow by its value |
 | Gap between curve and target | not shaded, the strip already shows the heating |
 | Strip | 7 high, black while the heater is on, no figure |
 | Heat per day | bars 7 wide and up to 17 high, no figure. A full bar is the longest day shown, or 4 hours if that is more |
 | 30-day chart | same right margin as the 24 h chart, so that the two line up |
-| Sign | 100 wide, centred on x = 785, from y = 28 to 122. The temperature stays centred on the panel |
+| Sign | 100 wide, from y = 28 to 122, midway between the temperature and the right edge. The temperature stays centred on the panel, so the sign moves with the width of its digits: by up to 13 between 10 and 25 C |
 
 When the room is far too cold, the target runs along the edge:
 
@@ -79,13 +79,14 @@ wait, and returns when the target is tried again.
 ## Badges and the sign
 
 Badges never cover the sign. On this panel the first line of badges passes above
-it. While a sign shows, the next two lines are at most 716 wide and stop short
-of it. Many badges still cover part of the digits, as they do today.
+it. While a sign shows, the next two lines stop 19 short of it. Many badges
+still cover part of the digits, as they do today.
 
 ![Many badges, 920x680](mockups/heater-920x680-many-badges.png)
 
-Checked on the prototype, 2026-12-20: 2,000 random mixes of badges per panel
-size, with the exclamation mark showing. No pixel of the sign changed.
+Checked by `make -C tools/sim check`: 1,000 random mixes of badges at each of three
+temperatures per panel size, with the exclamation mark showing. No pixel of the
+sign may change.
 
 ## Redraws
 
@@ -156,9 +157,11 @@ Badges cannot reach the sign on these.
 ## Mock-ups
 
 Drawn by a prototype around `DisplayRenderer.cpp`, with the panel fonts and one
-bit per pixel. Curves and heat come from the model room. Badges other than
-`! NOHEAT` are drawn over a normal evening. On the small panels the curve is
-drawn with straight segments, not the firmware's spline.
+bit per pixel. The sign is at a fixed place in them, centred on x = 785. What
+the firmware draws comes from `make -C tools/sim screenshots`. Curves and heat
+come from the model room. Badges other than `! NOHEAT` are drawn over a normal
+evening. On the small panels the curve is drawn with straight segments, not the
+firmware's spline.
 
 All variants and earlier rounds are on a private page:
 <https://claude.ai/artifact/Ps8v1WPTBAmVKPD5DfGypy>.
@@ -168,5 +171,9 @@ All variants and earlier rounds are on a private page:
 - Legibility on the real panel, from where one normally stands: the 1-pixel
   target, the grey level, the small sun and the crossed-out radiator. Fallbacks:
   a 2-pixel target with shorter dashes, the thermometer without the sun.
-- Storage. The panel needs the share of heat and the target over 24 hours, and
-  the heat of each of 30 days. None of it is kept for drawing today.
+- The charts against the log on a board: the panel of a real build, with the
+  made-up address, beside `heatlog.py days` and `heatlog.py csv` on its backup.
+- The time of both reads of the log, on a board: that of a normal redraw and the
+  one that reads a month, after a boot and after midnight. The firmware logs it. A
+  normal one over 30 ms is to be cut down. Estimated, not measured: 10 ms and
+  150 ms.
