@@ -71,9 +71,15 @@ Each is an interface in `src/heat/` that knows nothing about the one below it.
 - Times are seconds of the RTC timer, which runs through deep sleep. Time syncs
   do not move it.
 
-To add one: implement the interface, give it an all-zero-is-clean state struct,
-add that to its block in `HeatLoop.h` and bump `HEAT_STATE_MAGIC`, choose it in `heat_step()`,
-and add its rows to `tools/heattest`.
+To add one: implement the interface with an all-zero-is-clean state struct, choose
+it in `heat_step()`, and add its rows to `tools/heattest`. Its state lives where the
+current one's does:
+
+- A controller's in `HeatControlState` (`HeatLoop.h`, `.rtc_noinit`), so that a
+  crash keeps the limits; bump `HEAT_STATE_MAGIC`.
+- A link's in ordinary RTC memory (`s_link` in `Heat.cpp`), so that a crash sends
+  the order again.
+- A radio keeps none but the airtime count, which `AirtimeGuard` holds.
 
 Past the loop, the rest knows the PI controller: the log records its state and
 settings (`HeatLog.h`), and the panel, the charts and the replay read them back
@@ -150,7 +156,7 @@ enforces these, so that no protocol can bypass them:
 The target and a strip of heat on the 24 h chart, the hours of heat per day under
 the 30-day chart, and a radiator sign with what the heater is doing. What each looks
 like is in [heater-display-design.md](heater-display-design.md). Every size has `txN`
-in the footer, bursts sent since power-on. Not yet checked on a board.
+in the footer, bursts sent since the last reset. Not yet checked on a board.
 
 Nothing about the heating causes a redraw. It all updates when something else
 redraws the panel, badges included.
@@ -166,9 +172,9 @@ The charts are read back from the heating log at each redraw
 - Records from before the clock was set are placed once it is, from the first offset
   of that run. Until the clock is set both charts are empty of heating.
 - Days are calendar days in local time, of 23 or 25 hours when the clock changes.
-- A redraw reads the last day or so: at most 32 reads of flash in the simulated run of
-  two weeks. The 30 finished days are kept in RTC memory, and read again after a boot
-  and at the first redraw after midnight.
+- A redraw reads the last day or so: 33 reads of flash at most in the simulated run
+  of two weeks (`make -C tools/heattest`, 2026-12-20). The 30 finished days are kept
+  in RTC memory, and read again after a boot and at the first redraw after midnight.
 
 | Badge | Meaning |
 |---|---|

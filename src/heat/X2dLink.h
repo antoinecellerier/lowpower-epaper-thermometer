@@ -24,7 +24,7 @@ struct X2dState {
   int64_t level_due_s;
   int64_t off_since_s;
   int64_t retry_at_s;
-  uint32_t bursts; // sent since power-on
+  uint32_t bursts; // sent since the last reset
   uint8_t sent;    // what the receiver holds: 0 unknown, 1 off, 2 on
   uint8_t level_known;
   uint8_t level_pending;
