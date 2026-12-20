@@ -73,13 +73,23 @@ time 60 minutes are guesses to tune on a heater.
 - A coprocessor that has taken no sample for five periods (at least a minute)
   counts as a failed read: its last value stays readable and would look live. The
   firmware reads the sensor directly and reloads the coprocessor.
-- This state outlives a panic, so a crash does not restart the 6 hours below.
+- This state outlives a panic, so a crash does not restart the limits below.
 - A sensor fault or a reading at `HEAT_MAX_C` turns the heat off at once, until
   the next cycle.
-- After 6 hours at full demand it holds `HEAT_ECO_C` for 6 hours, then tries the
-  target again, and so on. `! NOHEAT` shows from the first drop until the room
-  reaches the target or the target changes. The gaps in this rule are in
-  [Before a real heater](#before-a-real-heater).
+
+Limits on full demand, which is any cycle with 80 % on-time or more. They are
+fields of `PiConfig`, and the values are guesses to set on recorded curves.
+
+| Event | Effect |
+|---|---|
+| 6 hours at full demand | holds `HEAT_ECO_C` for 6 hours, then tries the target again |
+| The room gains 0.5 C | the 6 hours start again |
+| During the wait | 50 % on-time at most, as the reading itself is in doubt |
+| The room loses 0.5 C during the wait | the target again at once: the heat was arriving |
+| 24 hours at full demand in all | the next wait runs its whole 6 hours |
+
+Reaching the target, or a new target, clears all of them. `! NOHEAT` shows from
+the first wait until then.
 
 ### Protocol: `X2dLink`
 
@@ -122,7 +132,7 @@ includes the badges.
 |---|---|
 | `! NORF` | the last attempt to use the radio failed |
 | `! RFLIM` | the last burst was refused by the airtime limit |
-| `! NOHEAT` | 6 hours at full demand, and the target not reached since |
+| `! NOHEAT` | full demand ran into its limit, and the target not reached since |
 
 ## Host tests
 
@@ -133,7 +143,7 @@ the address and undefined-behaviour sanitizers.
 |---|---|
 | `test_airtime.cpp` | corrupted memory, clock restarts, the window's edges |
 | `test_x2d_frame.cpp` | `vectors.h`, exported from the reference encoder; a separate decoder |
-| `test_controller.cpp` | scripted readings; a simulated room for four days |
+| `test_controller.cpp` | scripted readings; a simulated room for four days; failing heaters and sensors for seven |
 | `test_link.cpp` | a radio that records what it is given |
 | `test_radio.cpp` | a model of the chip's registers, with faults |
 | `test_loop.cpp` | the three layers together for three days, rebuilt at every wake |
@@ -143,31 +153,34 @@ The simulated room says the loop is sound, not that its constants suit a real on
 
 ## Before a real heater
 
-The 6-hour limit has to be reworked before this leaves the USB breadboard and the
-made-up address. It asks how long full demand has lasted, when the question is
-whether heat arrives. Nothing below is built, and every threshold is a guess to
-set on recorded curves.
+The control loop has only run against the made-up address. Open:
 
-| Gap | Proposal |
-|---|---|
-| A room that warms slowly counts as a failure | restart the 6 hours at each 0.5 C gained toward the target |
-| A reading stuck below eco: eco itself asks for full heat, so the limit does nothing | limit the on-fraction during the wait at eco, not only the target |
-| A heater too small for the day: the drop to eco makes the room colder still | a room that cools once the demand drops was being heated: go back to the target at once |
-| A sensor that reads low but follows the room: progress never stops, so the first proposal alone would heat for longer | keep an absolute limit on full demand above the progress rule |
+- A first run on a real heater is watched, and its temperature curve recorded:
+  every constant above is a guess.
+- The record of what was ordered is the serial log only. The flash archive holds
+  no heating data, so a run without USB cannot be reviewed.
+- The BMP581 once gave chip ID 0x3b at the first read after a flash
+  (2026-12-20). The reading was discarded. Cause unknown.
+- A heater that can barely reach the target counts as failing, because its last
+  0.5 C takes over 6 hours. The room then drops toward eco and back.
 
-Simulated on 2026-12-19, in a room starting at 10 C with a 10-hour time constant
-and 5 C outside, target 19 C, eco 16 C:
+What the limits do, simulated (`make -C tools/heattest`, 2026-12-20): seven days
+from 10 C, 5 C outside, a 10-hour room, target 19 C, eco 16 C. Real room over the
+last two days:
 
-| Room temperature full heat would end at | As built | With the progress rule |
-|---|---|---|
-| 25 C | target after 16.3 h | 9.4 h |
-| 21 C | never, cycles between 15.7 and 18.2 C | 17.3 h |
-| 20 C | never, cycles between 15.6 and 17.8 C | 23.3 h |
-| 18 C | out of reach | out of reach |
+| Case | Room | Heat on | `! NOHEAT` |
+|---|---|---|---|
+| Full heat ends at 25 C | 19.0 C | 70 % | no |
+| Full heat ends at 20 C | 19.0 C | 93 % | no |
+| Full heat ends at 18 C | 14.3 to 17.4 C | 89 % | yes |
+| Heater deaf | 5.0 C | 76 % | yes |
+| Reading stuck at 12 C | 19.0 to 21.7 C | 76 % | yes |
+| Reading stuck at 17 C | 12.2 to 17.8 C | 50 % | yes |
+| Sensor reads 8 C low | 20.1 to 24.5 C | 92 % | yes |
 
-A reading stuck at 12 C keeps the heat on throughout a simulated 48
-hours. The longer-term detectors are in acova-sdr
-`docs/integration-control.md`, "Knowing whether the heaters follow".
+A wrong reading is limited, not detected: one sensor cannot tell that it is
+wrong. The longer-term detectors are in acova-sdr `docs/integration-control.md`,
+"Knowing whether the heaters follow".
 
 ## Not built
 
