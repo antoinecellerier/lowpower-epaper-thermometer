@@ -1985,7 +1985,7 @@ void handle_permanent_shutdown(uint32_t battery_mv)
 {
   uint16_t pin27 = buttonRead(SHUTDOWN_BUTTON_PIN);
   LOGI("Button read %d: %d", SHUTDOWN_BUTTON_PIN, pin27);
-#if defined(THERMOMETER_C6_BOARD)
+#if defined(THERMOMETER_C6_BOARD) || defined(HAS_USB_SERVICE_WINDOW)
   // The button shares GPIO9 with the BOOT strap, which a host asserts through
   // DTR when it opens the port — so a console attach can hold the "button" down
   // for as long as it likes, and a wake landing in that window reads a confirmed
