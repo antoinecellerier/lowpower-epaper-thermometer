@@ -3,6 +3,7 @@
 #include "HeatLink.h"
 #include "PiController.h"
 #include "X2dLink.h"
+#include <math.h>
 #include <string.h>
 
 // What survives between steps, in two blocks with one version. Bump the magic
@@ -53,6 +54,13 @@ inline void heat_state_check(HeatLinkState &s)
   s.size = sizeof(s);
 }
 
+// What the controller is given and what a log keeps, so that a recorded run can be
+// replayed to the same decisions.
+inline int16_t heat_centi(float temp_c)
+{
+  return (int16_t)lroundf(fminf(fmaxf(temp_c, -300), 300) * 100);
+}
+
 struct HeatStep {
   HeatRequest request;
   LinkReport link;
@@ -65,7 +73,8 @@ inline HeatStep heat_loop_step(int64_t now_s, const HeatReading &reading, const 
                                PacketRadio &radio)
 {
   HeatStep r;
-  r.request = controller.step(now_s, reading, targets);
+  const HeatReading seen = {reading.ok, reading.ok ? heat_centi(reading.temp_c) / 100.0f : 0};
+  r.request = controller.step(now_s, seen, targets);
   heat_state_seal(state); // before the radio: a crash there must not void it
   r.link = link.step(now_s, r.request, radio);
   r.next_s = r.link.next_s < r.request.next_s ? r.link.next_s : r.request.next_s;

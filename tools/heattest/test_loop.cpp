@@ -40,6 +40,25 @@ static void crashes()
   CHECK(stalled_at >= 1000 + 6 * 3600 && stalled_at <= 1000 + 6 * 3600 + 1800, "%lld", (long long)stalled_at);
 }
 
+static void rounding()
+{
+  CASE("the controller sees what a log can hold: hundredths of a degree");
+  HeatControlState a = {}, b = {};
+  HeatLinkState la = {}, lb = {};
+  RecordingRadio radio;
+  for (int64_t t = 0; t < 12 * 3600; t += 300)
+  {
+    const int centi = 1800 + (int)(t / 300 * 7 % 90);
+    heat_state_check(a);
+    heat_state_check(b);
+    PiController ca(a.control), cb(b.control);
+    X2dLink ka(la.link, X2dConfig()), kb(lb.link, X2dConfig());
+    heat_loop_step(t, {true, centi / 100.0f}, {19, 16, 25}, ca, a, ka, radio);
+    heat_loop_step(t, {true, centi / 100.0f + 0.004f}, {19, 16, 25}, cb, b, kb, radio);
+    CHECK(memcmp(&a.control, &b.control, sizeof(PiState)) == 0, "at %lld", (long long)t);
+  }
+}
+
 static void stop()
 {
   const HeatRequest on = {HeatDemand::On, false, 50, false, 0};
@@ -91,6 +110,7 @@ static void sampling()
 void test_loop()
 {
   crashes();
+  rounding();
   stop();
   sampling();
   CASE("three days: heat follows, radio quiet, few bursts");
