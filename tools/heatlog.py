@@ -164,14 +164,15 @@ def cmd_show(args):
             seen[r["kind"]] = detail
         if not steps or not span:
             continue
-        days = span / 86400
+        # A rate only from a day or more; otherwise the plain counts.
+        days = max(span / 86400, 1)
         heating = sum(min(b["clock_s"], a["clock_s"] + 3700) - a["clock_s"] for a, b in zip(steps, steps[1:]) if a["on"])
         sent = [r for r in steps if r["order_before"]]
         failed = collections.Counter(_name(RESULTS, r["result_before"]) for r in sent if r["result_before"])
         temps = [r["temp"] for r in steps if r["temp"] is not None]
         print(f"  heat ordered {100 * heating / span:.0f} % of the time; "
               + (f"{min(temps):.2f} to {max(temps):.2f} C" if temps else "no good reading"))
-        print(f"  per day: {len(steps) / days:.0f} decisions, {sum(r['redraw_before'] for r in steps) / days:.0f} redraws, "
+        print(f"  {'per day' if span >= 86400 else 'in all'}: {len(steps) / days:.0f} decisions, {sum(r['redraw_before'] for r in steps) / days:.0f} redraws, "
               f"{len(sent) / days:.0f} orders, {sum(r['awake_before_s'] for r in steps) / days:.0f} s awake")
         if failed:
             print("  orders not sent: " + ", ".join(f"{n} {k}" for k, n in failed.items()))
