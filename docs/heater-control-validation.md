@@ -144,4 +144,25 @@ USB, 10:31 to 13:32.
 This points to module 2 or its wires. The fault came within about an hour of
 testing with module 2, but at irregular times, so it is not proof.
 
-Open: module 2 again after its wires are redone; the same with deep sleep.
+Open: module 2 again after its wires are redone.
+
+## Deep sleep with radio module 1, XIAO rig, 2026-12-20
+
+Orders go out from deep sleep and no SCK fault appeared in 3.75 hours. Build
+`20fbc66-dirty` with `-DHEAT_TARGET_C=21.9f -DDISABLE_USB_WINDOW` and the same SCK
+watch, USB power without a battery, 13:33 to 17:18.
+
+| Measured | Value | Source |
+|---|---|---|
+| Orders decoded, both copies good | **22 of 22** | `sdr-1234-sleep.txt` |
+| On-times in consecutive cycles, 15:33 to 16:32 | 8.1, 9.8, 11.6, 13.4 min | same |
+| Bus checks after 15:33, faults | 36, 0 | `sleep-readout.log` |
+| Power losses | 1, at 15:33:27 | `usb-events-sleep.txt` |
+
+- A fault keeps the board awake for at least 30 s. It was never on USB for more
+  than 8 s, so there was none before 15:33 either, where the count was lost.
+- The host's USB hub disconnected at 15:33:27 and came back 4 s later. The board
+  lost power with it and started cold, then sent "on" again.
+
+Open: sleep current with the radio fitted; a battery or capacitor that carries the
+board over such a gap.
