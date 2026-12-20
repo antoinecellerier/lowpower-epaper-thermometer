@@ -35,7 +35,7 @@ def check_days(image, path):
     os.environ["TZ"] = "CET-1"
     time.tzset()
     log = heatlog.load(image)
-    mine = heatlog.heat_per_day(log)
+    mine = heatlog.heat_per_day(log.records)
     today = max(mine)
     rows = [(today - dt.timedelta(days=int(ago)), int(tenths) / 10) for ago, tenths in csv.reader(open(path))]
     check(len(rows) >= 6, f"{len(rows)} days")
@@ -47,7 +47,7 @@ def check_days(image, path):
 
 
 def check_hours(image, hours):
-    got = sum(heatlog.heat_per_day(heatlog.load(image)).values())
+    got = sum(heatlog.heat_per_day(heatlog.load(image).records).values())
     check(abs(got - float(hours)) < 0.01, f"{image}: {got:.2f} hours of heat, not {hours}")
 
 

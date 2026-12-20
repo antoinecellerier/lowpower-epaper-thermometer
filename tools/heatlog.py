@@ -190,11 +190,12 @@ def cmd_show(args):
             continue
         # A rate only from a day or more; otherwise the plain counts.
         days = max(span / 86400, 1)
-        heating = sum(min(b["clock_s"], a["clock_s"] + ORDER_HOLDS_S) - a["clock_s"] for a, b in zip(steps, steps[1:]) if a["on"])
+        heated = sum(heat_per_day(rows).values()) * 3600
         sent = [r for r in steps if r["order_before"]]
         failed = collections.Counter(_name(RESULTS, r["result_before"]) for r in sent if r["result_before"])
         temps = [r["temp"] for r in steps if r["temp"] is not None]
-        print(f"  heat ordered {100 * heating / span:.0f} % of the time; "
+        heat = f"heat sent {100 * heated / span:.0f} % of the time" if rows[-1]["time"] else "no clock for the heat"
+        print(f"  {heat}; "
               + (f"{min(temps):.2f} to {max(temps):.2f} C" if temps else "no good reading"))
         print(f"  {'per day' if span >= 86400 else 'in all'}: {len(steps) / days:.0f} decisions, {sum(r['redraw_before'] for r in steps) / days:.0f} redraws, "
               f"{len(sent) / days:.0f} orders, {sum(r['awake_before_s'] for r in steps) / days:.0f} s awake")
@@ -202,11 +203,11 @@ def cmd_show(args):
             print("  orders not sent: " + ", ".join(f"{n} {k}" for k, n in failed.items()))
 
 
-def heat_per_day(log, until=None, last_order=("none", 0)):
+def heat_per_day(records, until=None, last_order=("none", 0)):
     """{date: hours} of heat by local day, from the orders the radio did send. `until`
     and `last_order`: unix time of the reading and what was sent after the last record,
     which no record holds. Days without any record are left out."""
-    steps = [r for r in log.records if r["kind"] in ("decision", "restart", "resumed", "shutdown")]
+    steps = [r for r in records if r["kind"] in ("decision", "restart", "resumed", "shutdown")]
     hours, on, told = {}, False, 0
     for i, r in enumerate(steps):
         a, b = steps[i - 1] if i else None, steps[i + 1] if i + 1 < len(steps) else None
@@ -242,7 +243,7 @@ def heat_per_day(log, until=None, last_order=("none", 0)):
 
 
 def cmd_days(args):
-    for day, h in sorted(heat_per_day(load(args.file)).items()):
+    for day, h in sorted(heat_per_day(load(args.file).records).items()):
         print(f"{day}  {h:5.2f} h")
 
 
