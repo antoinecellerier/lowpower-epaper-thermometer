@@ -14,7 +14,9 @@ struct HeatTargets {
   float target_c;
   float eco_c; // fallback when the room stops following
   float max_c; // no demand at or above this, whatever the target
-  float top_c = 0; // the highest target of a schedule, if there is one
+  // The highest target of a schedule: only reaching it clears the limits on full
+  // demand. 0 without a schedule, where reaching target_c does.
+  float top_c = 0;
 };
 
 enum class HeatDemand : uint8_t { Off = 0, On = 1 };
