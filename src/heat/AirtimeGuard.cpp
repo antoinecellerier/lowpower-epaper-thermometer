@@ -2,15 +2,15 @@
 #ifdef USE_RADIO_SX1231
 
 #include "AirtimeGuard.h"
-#include "Checksum.h"
+#include "Crc32.h"
 #include <stddef.h>
 #include <string.h>
 
-static const uint32_t AIRTIME_MAGIC = 0xA1870001;
+static const uint32_t AIRTIME_MAGIC = 0xA1870002;
 
 static uint32_t checksum(const AirtimeLog &log)
 {
-  return heat_checksum(&log, offsetof(AirtimeLog, check));
+  return crc32_of(&log, offsetof(AirtimeLog, check));
 }
 
 void AirtimeGuard::seal() { _log.check = checksum(_log); }

@@ -1,5 +1,5 @@
 #pragma once
-#include "Checksum.h"
+#include "Crc32.h"
 #include "HeatLog.h"
 #include "HeatLink.h"
 #include "HeatSchedule.h"
@@ -12,7 +12,7 @@
 // when it changes meaning; a wrong one starts clean, with the demand off. Kept
 // apart from RTC_STATE_VERSION so a heating change never resets the thermometer's
 // own state.
-#define HEAT_STATE_MAGIC 0x48450009
+#define HEAT_STATE_MAGIC 0x4845000A
 
 // Must live in .rtc_noinit: a panic, watchdog or brownout reset must not restart
 // the limit on full demand. (The link's state is ordinary RTC memory, which such a
@@ -26,14 +26,14 @@ struct HeatControlState {
 
 inline void heat_state_seal(HeatControlState &s)
 {
-  s.check = heat_checksum(&s, offsetof(HeatControlState, check));
+  s.check = crc32_of(&s, offsetof(HeatControlState, check));
 }
 
 // False when it had to start clean.
 inline bool heat_state_check(HeatControlState &s)
 {
   if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(s) &&
-      s.check == heat_checksum(&s, offsetof(HeatControlState, check)))
+      s.check == crc32_of(&s, offsetof(HeatControlState, check)))
     return true;
   memset(&s, 0, sizeof(s));
   s.magic = HEAT_STATE_MAGIC;
