@@ -319,6 +319,29 @@ static void progress()
   }
 }
 
+static void nearly_full()
+{
+  {
+    CASE("a cycle just under full does not restart the six hours");
+    Rig r;
+    for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
+    {
+      const HeatRequest q = r.at(t, t == 1000 + 3 * 3600 ? 17.9f : 17.45f);
+      if (t == 1000 + 3 * 3600)
+        CHECK(q.percent >= 80 && q.percent < 100, "%d", q.percent);
+    }
+    CHECK(r.state.stalled == PI_HOLDING_ECO);
+  }
+  {
+    CASE("three quarters is not full");
+    Rig r;
+    r.at(1000, 17);
+    CHECK(r.state.full);
+    CHECK(r.at(1900, 18.1f).percent == 75);
+    CHECK(!r.state.full);
+  }
+}
+
 static void persistence()
 {
   CASE("state copied mid-cycle gives the same decisions");
@@ -428,6 +451,7 @@ void test_controller()
   events();
   safety();
   progress();
+  nearly_full();
   persistence();
   closed_loop();
 }

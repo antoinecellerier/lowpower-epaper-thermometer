@@ -73,7 +73,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   _s.on_s = (uint16_t)on_s;
   _s.percent = (uint8_t)(on_s * 100 / _c.cycle_s);
 
-  if (on_s < _c.cycle_s)
+  if (on_s * 100 < _c.full_percent * _c.cycle_s)
     _s.full = 0;
   else if (!_s.full)
   {

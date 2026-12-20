@@ -11,6 +11,7 @@ struct PiConfig {
   uint16_t min_off_s = 99;
   float band_c = 1.5f;
   uint16_t integral_s = 3600;
+  uint8_t full_percent = 80;      // counts as full demand from here up
   uint32_t max_full_s = 6 * 3600; // without gaining progress_c
   float progress_c = 0.5f;
   uint32_t retry_s = 6 * 3600; // at eco after that, before trying the target again
