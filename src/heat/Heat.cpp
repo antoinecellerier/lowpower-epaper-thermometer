@@ -12,8 +12,10 @@
 #include "esp_rom_sys.h"
 #include "esp_rtc_time.h"
 #ifdef USE_HEATER_CONTROL
+#include "HeatHistory.h"
 #include "HeatLog.h"
 #include "HeatLoop.h"
+#include "RtcHistory.h" // time_is_plausible()
 #include "esp_partition.h"
 #include "git_hash.h"
 #endif
@@ -109,6 +111,7 @@ RTC_DATA_ATTR static HeatLinkState s_link;
 RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 RTC_DATA_ATTR static HeatLogState s_log;
+RTC_DATA_ATTR static HeatDayCache s_days;
 
 class PartitionFlash : public LogFlash
 {
@@ -246,7 +249,7 @@ uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 
 #endif // USE_HEATER_CONTROL
 
-void heat_fill_display(HeatDisplay *out)
+void heat_fill_display(HeatDisplay *out, time_t now)
 {
   *out = {};
   const RadioResult r = (RadioResult)s_radio_result;
@@ -264,6 +267,22 @@ void heat_fill_display(HeatDisplay *out)
   out->no_heat = s_control.control.stalled != PI_FOLLOWS;
   out->bursts = s_link.link.bursts;
   out->no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
+
+  const int64_t clock_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  out->activity = out->percent == 0 ? HEAT_IS_OFF
+                  : clock_s < s_control.control.cycle_start_s + s_control.control.on_s ? HEAT_IS_ON
+                                                                                       : HEAT_IS_WAITING;
+  static HeatChart chart;
+  out->chart = &chart;
+  if (!time_is_plausible(now))
+  {
+    heat_history_clear(&chart);
+    return;
+  }
+  const int64_t start_us = esp_timer_get_time();
+  PartitionFlash flash;
+  heat_history_read(flash, s_log, clock_s, now, s_days, &chart);
+  LOGI("Heat: read the charts from the log in %lld us", (long long)(esp_timer_get_time() - start_us));
 #endif
 }
 

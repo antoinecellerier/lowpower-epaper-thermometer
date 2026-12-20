@@ -211,6 +211,24 @@ static void orders()
     CHECK(unknown(c) == 1440 - 60, "%d", unknown(c));
   }
   {
+    CASE("an order that is not repeated runs out, whatever is still wanted");
+    Board b(NOON);
+    for (int64_t t = 0; t < 3 * 3600; t += 900)
+      b.step(t, true, t ? HeatOrder::None : HeatOrder::On);
+    const HeatChart &c = b.read(3 * 3600);
+    CHECK(count(c, 0, 1440) == 60 && unknown(c) == 1440 - 180, "%d, %d", count(c, 0, 1440), unknown(c));
+  }
+  {
+    CASE("decisions missing after a restart loop are a gap");
+    Board b(NOON);
+    b.step(0, true, HeatOrder::On);
+    b.step(900, true);
+    HeatLog(b.flash, b.log).event(2700, HeatEvent::Resumed);
+    b.step(2700, false, HeatOrder::Off);
+    const HeatChart &c = b.read(3600);
+    CHECK(count(c, 0, 1440) == 15 && unknown(c) == 1440 - 30, "%d, %d", count(c, 0, 1440), unknown(c));
+  }
+  {
     CASE("orders that repeat keep the heater on, and a wait at eco shows eco");
     Board b(NOON);
     for (int64_t t = 0; t < 6 * 3600; t += 900)
