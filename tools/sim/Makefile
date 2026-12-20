@@ -20,7 +20,7 @@ FONT_SCRIPT := $(PROJECT_ROOT)/scripts/generate_font.py
 FONT_STAMP := $(PROJECT_ROOT)/include/generated/.stamp
 FONT_CONFIG := $(PROJECT_ROOT)/include/generated/font_config.h
 
-.PHONY: all check clean render screenshots
+.PHONY: all check clean digest render screenshots
 
 all: $(TARGET)
 
@@ -32,7 +32,7 @@ $(FONT_STAMP): $(FONT_SCRIPT) $(FONT_CONFIG)
 
 # Both extensions: include/ carries .h and .hpp, and a glob that misses one lets
 # `make screenshots` render PNGs from a binary built against the older header.
-$(TARGET): $(FONT_STAMP) sim_main.cpp $(PROJECT_ROOT)/src/DisplayRenderer.cpp \
+$(TARGET) $(TARGET)_digest: $(FONT_STAMP) sim_main.cpp $(PROJECT_ROOT)/src/DisplayRenderer.cpp \
            $(wildcard $(PROJECT_ROOT)/include/*.h) $(wildcard $(PROJECT_ROOT)/include/*.hpp) \
            $(wildcard $(PROJECT_ROOT)/include/sensors/*.hpp) \
            $(wildcard $(PROJECT_ROOT)/include/generated/*.h) \
@@ -51,5 +51,14 @@ screenshots: $(TARGET) check
 check: $(TARGET)
 	./$(TARGET) --check
 
+# To prove that a change leaves every image as it was:
+#   make -s digest > before.txt; ...; make -s digest | diff before.txt -
+# The version text is fixed, as it is on the panel. Runs under the sanitizers.
+digest: $(TARGET)_digest
+	./$(TARGET)_digest --digest
+
+$(TARGET)_digest: GIT_HASH := 0000000
+$(TARGET)_digest: CXXFLAGS += -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
+
 clean:
-	rm -f $(TARGET) $(FONT_STAMP)
+	rm -f $(TARGET) $(TARGET)_digest $(FONT_STAMP)

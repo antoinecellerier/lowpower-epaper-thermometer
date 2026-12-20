@@ -1,5 +1,6 @@
 *.png
 render_display
+render_display_digest
 
 # sim_main.cpp writes a PPM and deletes it in an && chain with `convert`, so a
 # missing or failing ImageMagick strands one per rendered size and state.

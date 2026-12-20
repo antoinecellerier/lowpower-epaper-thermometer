@@ -6,6 +6,7 @@
 //   ./tools/sim/render_display 920x680          # specific size
 //   ./tools/sim/render_display 296x128 200x200  # multiple
 //   ./tools/sim/render_display --check          # no badge over the heater sign
+//   ./tools/sim/render_display --digest         # a hash of each image, at a fixed time
 
 #include "Adafruit_GFX.h"
 #include "DisplayRenderer.h"
@@ -13,6 +14,7 @@
 #include "HistoryStore.h"   // HistoryStoreFault, for the "! NOARCH" scenario
 #include "MockData.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 
@@ -56,9 +58,23 @@ static void save_ppm(const char *path, GFXcanvas16 &canvas)
   fclose(f);
 }
 
+static bool digest = false;
+
+// FNV-1a over the pixels.
+static void print_digest(const char *size_name, const char *suffix, GFXcanvas16 &canvas)
+{
+  uint64_t hash = 14695981039346656037u;
+  for (int i = 0; i < canvas.width() * canvas.height(); i++)
+    hash = (hash ^ canvas.getBuffer()[i]) * 1099511628211u;
+  printf("%s%s %016llx\n", size_name, suffix, (unsigned long long)hash);
+}
+
 static void save_and_convert(const char *size_name, const char *suffix,
                               GFXcanvas16 &canvas)
 {
+  if (digest)
+    return print_digest(size_name, suffix, canvas);
+
   char ppm[256], png[256], cmd[1024];
   snprintf(ppm, sizeof(ppm), "tools/mock_%s%s.ppm", size_name, suffix);
   snprintf(png, sizeof(png), "tools/mock_%s%s.png", size_name, suffix);
@@ -184,9 +200,49 @@ static int check_badges(time_t now, const DisplayStats &stats)
   return failed;
 }
 
+// Combinations the named scenarios leave out: any badges, battery, reading and clock,
+// with and without heating.
+static void digest_mixes(const char *size_name, int16_t w, int16_t h, time_t now, const DisplayStats &stats)
+{
+  auto one_in = [](int n) { return rand() % n == 0; };
+  static HeatChart chart;
+  GFXcanvas16 canvas(w, h);
+  for (int n = 0; n < 300; n++)
+  {
+    DisplayStats s = stats;
+    const bool reading = !one_in(5);
+    const time_t at = one_in(5) ? 1000 : now; // the clock was never set
+    if (!one_in(4))
+      mock_fill_heat(now, &chart, &s.heat);
+    if (one_in(2))
+      random_badges(s, now);
+    s.heat.no_heat = one_in(5);
+    s.heat.no_clock = at != now;
+    s.heat.percent = one_in(5) ? 0 : rand() % 101;
+    s.heat.target_c = 5 + rand() % 250 / 10.0f;
+    s.heat.activity = (HeatActivity)(rand() % 3);
+    struct tm t;
+    localtime_r(&at, &t);
+    canvas.fillScreen(0xFFFF);
+    render_dashboard(canvas, w, h, reading ? -20 + rand() % 600 / 10.0f : TEMP_NO_PREVIOUS,
+                      2900 + rand() % 1300, one_in(3), at, &t, s);
+    char suffix[16];
+    snprintf(suffix, sizeof(suffix), "_mix%d", n);
+    print_digest(size_name, suffix, canvas);
+  }
+}
+
 int main(int argc, char **argv)
 {
   time_t now = time(NULL);
+  if (argc > 1 && strcmp(argv[1], "--digest") == 0)
+  {
+    digest = true;
+    now = 1797792720; // 2026-12-20 18:52 UTC
+    setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
+    tzset();
+    argc = 1;
+  }
   bool filter = (argc > 1);
 
   // Shared mock data buffers
@@ -219,6 +275,9 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], cfg.name) == 0) { found = true; break; }
       if (!found) continue;
     }
+
+    if (digest)
+      digest_mixes(cfg.name, cfg.w, cfg.h, now, stats);
 
     GFXcanvas16 canvas(cfg.w, cfg.h);
     canvas.fillScreen(0xFFFF); // white
