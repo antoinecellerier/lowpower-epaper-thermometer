@@ -27,7 +27,7 @@ all: $(TARGET)
 # Generate fonts when the script changes, stamp is missing, or PIO
 # overwrote font_config.h (single-display mode clobbers --all output)
 $(FONT_STAMP): $(FONT_SCRIPT) $(FONT_CONFIG)
-	python3 $(FONT_SCRIPT) --all
+	python3 $(FONT_SCRIPT) --all >&2
 	touch $@
 
 # Both extensions: include/ carries .h and .hpp, and a glob that misses one lets
@@ -57,8 +57,7 @@ check: $(TARGET)
 digest: $(TARGET)_digest
 	./$(TARGET)_digest --digest
 
-$(TARGET)_digest: GIT_HASH := 0000000
-$(TARGET)_digest: CXXFLAGS += -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
+$(TARGET)_digest: CXXFLAGS += -UGIT_HASH -DGIT_HASH='"0000000"' -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all
 
 clean:
 	rm -f $(TARGET) $(TARGET)_digest $(FONT_STAMP)
