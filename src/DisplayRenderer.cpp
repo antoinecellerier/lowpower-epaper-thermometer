@@ -302,19 +302,21 @@ static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
 
 // --- Heater control on the two charts (docs/heater-display-design.md) ---
 
-static bool heat_shown(const DisplayStats &stats)
+// What to draw of the heating, or null. Always null in a build without the radio,
+// where the compiler then drops everything behind it.
+static inline const HeatDisplay *heat_of(const DisplayStats &stats)
 {
 #ifdef USE_RADIO_SX1231
-  return stats.heat.enabled && stats.heat.chart;
+  return stats.heat.enabled ? &stats.heat : nullptr;
 #else
-  return false;
+  (void)stats;
+  return nullptr;
 #endif
 }
 
 // Right margin of both charts, which keeps them aligned. Holds the target's value.
 static int16_t heat_margin(bool large) { return large ? 62 : 18; }
 
-#ifdef USE_RADIO_SX1231
 // How far from the temperatures a target may be and still stretch the scale.
 #define HEAT_STRETCH_C 1.5f
 
@@ -461,8 +463,6 @@ static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t cha
                    bottom - h, bar_w, h, EPD_BLACK);
   }
 }
-#endif // USE_RADIO_SX1231
-
 void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
                        const DisplayStats &stats, time_t now)
 {
@@ -477,7 +477,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t label_w = large ? 40 : (medium ? 20 : 16);
   int16_t pad_top = large ? 12 : 4;
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
-  const bool heat = heat_shown(stats);
+  const HeatDisplay *heat = heat_of(stats);
   int16_t pad_right = heat ? heat_margin(large) : (large ? 8 : 3);
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
@@ -532,10 +532,9 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
     if (t > t_max) t_max = t;
   }
 
-#ifdef USE_RADIO_SX1231
   bool target_above = false, target_below = false;
   if (heat)
-    heat_stretch(stats.heat, t_min, t_max, target_above, target_below);
+    heat_stretch(*heat, t_min, t_max, target_above, target_below);
   const int16_t heat_top = chart_y + (large ? 3 : 0);
   const int16_t heat_bot = chart_y + chart_h - 1 - (large ? 3 : 0);
   const int16_t rail = large ? 14 : 5; // beyond the scale, for a target far off it
@@ -546,7 +545,6 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   }
   if (target_below)
     chart_h -= rail;
-#endif
   pad_y_range(t_min, t_max);
   float t_range = t_max - t_min;
   float time_range = (float)(now - window_start);
@@ -555,15 +553,13 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   draw_y_grid(gfx, zone.x, label_w, chart_x, chart_y, chart_w, chart_h,
               large, t_min, t_range);
 
-#ifdef USE_RADIO_SX1231
   if (heat)
   {
     const HeatPlot plot = {{chart_x, chart_y, chart_w, chart_h}, heat_top, heat_bot, axis_y,
                            t_min, t_range, large};
-    draw_heat_target(gfx, plot, stats.heat);
-    draw_heat_strip(gfx, plot, *stats.heat.chart);
+    draw_heat_target(gfx, plot, *heat);
+    draw_heat_strip(gfx, plot, *heat->chart);
   }
-#endif
 
   // Collect data points within the 24h window
   int16_t px_arr[TEMP_HISTORY_SIZE];
@@ -919,11 +915,9 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   float total_seconds = (float)(total_pts - 1) * 3600;
   draw_monthly_xlabels(gfx, chart_x, chart_y, chart_w, chart_h,
                         true, oldest_time, total_seconds);
-#ifdef USE_RADIO_SX1231
-  if (heat_shown(stats))
-    draw_heat_days(gfx, *stats.heat.chart, chart_x, chart_w, zone.y + zone.h - 5,
+  if (const HeatDisplay *heat = heat_of(stats))
+    draw_heat_days(gfx, *heat->chart, chart_x, chart_w, zone.y + zone.h - 5,
                    oldest_time, total_seconds, now);
-#endif
 
   free(py_avg); free(py_min); free(py_max);
 }
@@ -1073,7 +1067,7 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
   int16_t pad_top = large ? 8 : 3;
   int16_t pad_bot = large ? 22 : (zone.h > 30 ? 10 : 2);
   int16_t pad_right = large ? 6 : 3;
-  if (heat_shown(stats))
+  if (heat_of(stats))
   {
     pad_right = heat_margin(large);
     if (large)
@@ -1282,10 +1276,8 @@ static void build_footer_text(char *out, size_t n, time_t now,
                 uptime_str, wake_str, stats.max_battery_mv / 1000.0f);
   if (stats.bad_pin27_count > 0)
     footer_append(out, n, &pos, " b27:%d", (int)stats.bad_pin27_count);
-#ifdef USE_RADIO_SX1231
-  if (stats.heat.enabled)
-    footer_append(out, n, &pos, " tx%u", (unsigned)stats.heat.bursts);
-#endif
+  if (const HeatDisplay *heat = heat_of(stats))
+    footer_append(out, n, &pos, " tx%u", (unsigned)heat->bursts);
   footer_append(out, n, &pos, " %s", GIT_HASH);
   if (boot_date[0])
     footer_append(out, n, &pos, " %s", boot_date);
@@ -1751,7 +1743,6 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
   gfx.setTextWrap(true);
 }
 
-#ifdef USE_RADIO_SX1231
 // --- Heater control: the sign (docs/heater-display-design.md) ---
 
 // The inside of a radiator: a gauge of the on-time behind fins. Grey while waiting, red
@@ -1893,7 +1884,6 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
   gfx.print(text);
   gfx.setTextWrap(true);
 }
-#endif
 
 // --- Full dashboard render ---
 
@@ -1906,27 +1896,22 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
 
   const int16_t temp_end = render_temperature(gfx, L, temp, stats);
   int16_t later_w = L.temp.w; // of the badge lines after the first
-#ifdef USE_RADIO_SX1231
-  const bool heat = heat_shown(stats);
-  const HeatSign sign = heat ? stats.heat.sign : HEAT_SIGN_NONE;
+  const HeatDisplay *heat = heat_of(stats);
+  const HeatSign sign = heat ? heat->sign : HEAT_SIGN_NONE;
   if (sign != HEAT_SIGN_NONE && !L.landscape && L.dw >= 600)
   {
     // Midway between the temperature and the edge, so it moves a little with the
     // digits. One line of badges fits above it.
     const int16_t x = (temp_end + L.dw - HEAT_SIGN_W) / 2;
-    draw_heat_sign_large(gfx, x, L.temp.y + 28, sign, stats.heat.percent);
+    draw_heat_sign_large(gfx, x, L.temp.y + 28, sign, heat->percent);
     later_w = x - 19;
   }
-#else
-  (void)temp_end;
-#endif
 
   render_status_indicators(gfx, L, stats, now, later_w);
   render_sparkline(gfx, L.spark, stats, now);
   render_monthly_chart(gfx, L.month, stats, now);
 
   // Info bar: embedded in temp zone bottom (landscape) or separate zone (portrait)
-#ifdef USE_RADIO_SX1231
   if (L.landscape && heat)
   {
     // One block under the number, out of reach of the badges.
@@ -1935,7 +1920,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
     render_info_stacked(gfx, L.temp.x + 4, y, wide, battery_mv, low_battery, nowtm);
     if (sign != HEAT_SIGN_NONE)
       draw_heat_sign_small(gfx, L.temp.x + L.temp.w - (wide ? 10 : 4) - HEAT_SIGN_SMALL_W, y,
-                           sign, stats.heat.percent);
+                           sign, heat->percent);
   }
   else if (heat && L.dw < 600)
   {
@@ -1944,11 +1929,9 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
                                   8 + HEAT_SIGN_SMALL_W);
     if (sign != HEAT_SIGN_NONE)
       draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1,
-                           sign, stats.heat.percent);
+                           sign, heat->percent);
   }
-  else
-#endif
-  if (L.landscape)
+  else if (L.landscape)
   {
     render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22,
                 L.temp.w, battery_mv, low_battery, nowtm);

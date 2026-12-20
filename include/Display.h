@@ -68,7 +68,6 @@ enum CrashStage : uint8_t {
 #define TEMP_INIT_MIN_X10  ((int16_t) 9990)   //  999.0 C
 #define TEMP_INIT_MAX_X10  ((int16_t)-9990)   // -999.0 C
 
-#ifdef USE_RADIO_SX1231
 #define HEAT_CHART_MINUTES 1440
 #define HEAT_CHART_DAYS 31
 #define HEAT_NO_TARGET ((int16_t)0x8000)
@@ -104,7 +103,6 @@ struct HeatDisplay {
   uint32_t bursts;     // sent since power-on
   const HeatChart *chart; // set whenever enabled is
 };
-#endif
 
 // Data needed by the display — passed by value/pointer to avoid
 // coupling the display module to Thermometer's RTC globals.
