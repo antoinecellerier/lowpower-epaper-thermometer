@@ -32,17 +32,6 @@ bool heat_log_good(const void *slot)
   return crc == slot_crc((const uint8_t *)slot);
 }
 
-const uint8_t *HeatLogBlocks::slot(uint32_t off)
-{
-  static_assert(sizeof(_buf) % HEAT_LOG_SLOT == 0 && HEAT_LOG_SECTOR % sizeof(_buf) == 0, "whole slots");
-  if (off / sizeof(_buf) != _block)
-  {
-    _block = off / sizeof(_buf);
-    _ok = _flash.read(_block * sizeof(_buf), _buf, sizeof(_buf));
-  }
-  return _ok ? _buf + off % sizeof(_buf) : nullptr;
-}
-
 bool HeatLog::sector(uint32_t index, HeatLogSector *out)
 {
   return _flash.read(index * HEAT_LOG_SECTOR, out, sizeof(*out)) && heat_log_good(out) &&
@@ -81,7 +70,7 @@ HeatLog::Place HeatLog::find()
   if (format != HEAT_LOG_FORMAT)
     return end;
   const Place full = end;
-  HeatLogBlocks blocks(_flash);
+  HeatLogBlocks<256> blocks(_flash);
   for (const uint32_t start = end.cursor - HEAT_LOG_SECTOR; end.cursor > start; end.cursor -= HEAT_LOG_SLOT)
   {
     const uint8_t *slot = blocks.slot(end.cursor - HEAT_LOG_SLOT);
@@ -131,23 +120,25 @@ HeatLogResult HeatLog::append(uint8_t *record)
   return ok ? HeatLogResult::Ok : HeatLogResult::Io;
 }
 
+// Out of line, so that its buffer is off the stack before the record is written.
+__attribute__((noinline)) static int restarts_before(LogFlash &flash, uint32_t end, uint32_t size)
+{
+  HeatLogBlocks<256> blocks(flash);
+  int restarts = 0;
+  for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
+  {
+    const uint8_t *rec = blocks.slot((end + size - back * HEAT_LOG_SLOT) % size);
+    restarts += rec && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
+  }
+  return restarts;
+}
+
 // Judged from the records themselves: a counter in RTC memory would restart with
 // the board.
 void HeatLog::restart(int64_t now_s, const uint8_t data[8])
 {
   const uint32_t size = _flash.size() / HEAT_LOG_SECTOR * HEAT_LOG_SECTOR;
-  int restarts = 0;
-  if (size >= 2 * HEAT_LOG_SECTOR)
-  {
-    const uint32_t end = find().cursor + size;
-    HeatLogBlocks blocks(_flash);
-    for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
-    {
-      const uint8_t *rec = blocks.slot((end - back * HEAT_LOG_SLOT) % size);
-      restarts += rec && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
-    }
-  }
-  if (restarts >= HEAT_LOG_LOOP_RESTARTS)
+  if (size >= 2 * HEAT_LOG_SECTOR && restarts_before(_flash, find().cursor, size) >= HEAT_LOG_LOOP_RESTARTS)
     _s.paused_until_s = (uint32_t)now_s + HEAT_LOG_PAUSE_S;
   event(now_s, HeatEvent::Restart, data, 8);
 }

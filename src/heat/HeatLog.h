@@ -118,20 +118,31 @@ struct HeatLogState {
 // Whether the checksum of a slot is right. Everything read back is untrusted.
 bool heat_log_good(const void *slot);
 
-// Slots read back a block at a time: the calls cost more than the bytes.
-class HeatLogBlocks
+// Slots read back a block at a time: the calls cost more than the bytes. The
+// buffer is on the main task's stack, so each reader picks its size.
+template <size_t N> class HeatLogBlocks
 {
+  static_assert(N % HEAT_LOG_SLOT == 0 && HEAT_LOG_SECTOR % N == 0, "whole slots");
+
 public:
   explicit HeatLogBlocks(LogFlash &flash) : _flash(flash) {}
   // The slot at `off` in the area, or null if the flash refused. Valid until the
   // next call.
-  const uint8_t *slot(uint32_t off);
+  const uint8_t *slot(uint32_t off)
+  {
+    if (off / N != _block)
+    {
+      _block = off / N;
+      _ok = _flash.read(_block * N, _buf, N);
+    }
+    return _ok ? _buf + off % N : nullptr;
+  }
 
 private:
   LogFlash &_flash;
   uint32_t _block = UINT32_MAX;
   bool _ok = false;
-  uint8_t _buf[512];
+  uint8_t _buf[N];
 };
 
 class HeatLog
@@ -176,7 +187,7 @@ public:
   void go_to(uint32_t place) { _at = place; }
 
 private:
-  HeatLogBlocks _blocks;
+  HeatLogBlocks<512> _blocks; // a redraw reads a day or so
   uint32_t _first = 0, _sectors = 0, _at = 0, _end = 0;
 };
 
