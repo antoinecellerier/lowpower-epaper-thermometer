@@ -267,11 +267,16 @@ def cmd_csv(args):
         w.writerow(head + [""] * 13 + [" ".join(f"{k}={v}" for k, v in _fields(r).items())])
 
 
+# The targets a replay may change besides the controller's settings.
+TARGETS = ("comfort", "eco", "max")
+
+
 def replay(log, override, program):
     """(decisions, different, first different record, logged and replayed cycle on-time)."""
-    unknown = set(override) - set(PI_SETTINGS) - {"eco", "max"}
+    unknown = set(override) - set(PI_SETTINGS) - set(TARGETS)
     if unknown:
-        raise SystemExit(f"no such setting: {', '.join(sorted(unknown))}; there are {', '.join(PI_SETTINGS)}, eco, max")
+        raise SystemExit(f"no such setting: {', '.join(sorted(unknown))}; there are "
+                         + ", ".join(PI_SETTINGS + TARGETS))
     lines, steps, cfg, target, known = [], [], {}, None, False
     for r in log.records:
         k = r["kind"]
@@ -291,8 +296,10 @@ def replay(log, override, program):
             target = r["target"]
         elif k == "decision" and known and target is not None and all(n in cfg for n in PI_SETTINGS + ("eco",)):
             use = {**cfg, **override}
+            # The schedule's own target at the time, with another value if one is given.
+            asked = use["comfort"] if target == cfg["comfort"] else use["eco"] if target == cfg["eco"] else target
             temp = "nan" if r["temp"] is None else f"{r['temp']:.2f}"
-            lines.append(f"step {r['clock_s']} {temp} {target:.2f} {use['eco']:.2f} {use['max']:.2f} "
+            lines.append(f"step {r['clock_s']} {temp} {asked:.2f} {use['eco']:.2f} {use['max']:.2f} "
                          f"{max(use['comfort'], use['eco']):.2f}")
             steps.append(r)
     out = subprocess.run([program], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
@@ -334,7 +341,7 @@ def main(argv=None):
         s.add_argument("file")
         s.set_defaults(func=func)
         if name == "replay":
-            s.add_argument("setting", nargs="*", help="name=value, " + ", ".join(PI_SETTINGS) + ", eco, max")
+            s.add_argument("setting", nargs="*", help="name=value, " + ", ".join(PI_SETTINGS + TARGETS))
     args = p.parse_args(argv)
     return args.func(args)
 

@@ -112,6 +112,8 @@ def main(image, truth, program):
     n, different, first, _, _ = heatlog.replay(log, {}, program)
     check(n == logged and different == 0, f"replay: {different} of {n} decisions differ, first {first}")
     check(heatlog.replay(log, {"band_c": 3.0}, program)[1] > 100, "another setting changes nothing")
+    for target in ("comfort", "eco"):
+        check(heatlog.replay(log, {target: 12.0}, program)[1] > 100, f"another {target} target changes nothing")
 
     # Both firmwares must find the archive, and no app may reach the heating log.
     plain, heat = table("partitions.csv"), table("partitions-heat.csv")
