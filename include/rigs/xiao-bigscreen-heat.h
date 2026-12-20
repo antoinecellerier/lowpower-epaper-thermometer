@@ -20,6 +20,15 @@
 
 #define USE_HEATER_CONTROL
 
+// Per room, with its address in local-secrets.h under the same flag:
+// PLATFORMIO_BUILD_SRC_FLAGS="-DUSE_HEATER_CONTROL_ROOM_B"
+#ifdef USE_HEATER_CONTROL_ROOM_B
+#define HEAT_COMFORT_C 17.5f
+#define HEAT_ECO_C 14.0f
+#define HEAT_COMFORT_START (11 * 60)
+#define HEAT_COMFORT_END (22 * 60)
+#endif
+
 #if !defined(IS_ULP_COCPU)
 #if !defined(ARDUINO_XIAO_ESP32C6)
 #error "rig 'xiao-bigscreen-heat' needs a seeed_xiao_esp32c6_* env (IDF_TARGET=esp32c6)"

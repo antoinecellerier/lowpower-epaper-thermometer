@@ -32,10 +32,18 @@ Compile-time, read in one place (`heat_settings()` in `src/heat/Heat.cpp`):
 
 | Macro | Default | |
 |---|---|---|
-| `HEAT_TARGET_C` | 19.0 | held temperature |
-| `HEAT_ECO_C` | 16.0 | held instead once the room stops following |
+| `HEAT_COMFORT_C` | 19.0 | held during comfort hours |
+| `HEAT_ECO_C` | 16.0 | held the rest of the day, and once the room stops following |
+| `HEAT_COMFORT_START`, `HEAT_COMFORT_END` | 0, 0 | comfort hours, in minutes after local midnight; equal means all day |
 | `HEAT_MAX_C` | 25.0 | no demand at or above this reading |
 | `HEAT_X2D_HOUSE`, `HEAT_X2D_SRC` | `0x1234`, `0x00` | the made-up address; a real one goes in `include/local-secrets.h` only |
+
+The target is eco until the clock is set. Heating starts at the start of the
+comfort hours, so the room reaches the target some time after.
+
+A room is a build flag: `USE_HEATER_CONTROL_ROOM_B` selects its hours and
+temperatures in the rig header (17.5 C from 11:00 to 22:00, else 14 C) and its
+address in `local-secrets.h`.
 
 A build with mock or dummy temperatures and a real address is a compile error.
 
@@ -191,7 +199,8 @@ wrong. The longer-term detectors are in acova-sdr `docs/integration-control.md`,
 - A short wake that only sends. Every edge is a full wake, about 200 more a day
   in the simulated room, so this is for USB power only. Those wakes also advance
   `boot_count`, which paces the first time sync and the repaint of a sensor fault.
-- Settings in NVS, a console, entry on the device, a weekly programme.
+- Settings in NVS, a console, entry on the device, a weekly programme, starting
+  early to be warm at a set time.
 - Holding the output while on USB, where the sensor reads high. The XIAO cannot
   sense USB power.
 - Sending "off" before a low-battery shutdown.

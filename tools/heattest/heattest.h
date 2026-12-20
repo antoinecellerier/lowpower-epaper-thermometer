@@ -26,3 +26,4 @@ void test_controller();
 void test_link();
 void test_radio();
 void test_loop();
+void test_schedule();

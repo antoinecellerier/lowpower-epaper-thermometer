@@ -4,6 +4,7 @@
 
 #include "Display.h"
 #include "HeatConfig.h"
+#include "HeatSchedule.h"
 
 #ifdef USE_RADIO_SX1231
 // Puts the radio to sleep. Call on every boot that is not a deep-sleep wake,
@@ -15,7 +16,8 @@ void heat_radio_boot_guard();
 #ifdef USE_HEATER_CONTROL
 // One control step, sending at most one burst. Must not run during a panel
 // refresh: the radio may share the panel's bus.
-void heat_step(bool reading_ok, float temp_c);
+// `second_of_day`: local time, or HEAT_NO_CLOCK.
+void heat_step(bool reading_ok, float temp_c, int32_t second_of_day);
 // Sends a last "off" unless the receiver has it. For a device going off for good:
 // otherwise the heater runs on until its own timeout.
 void heat_shutdown();

@@ -107,7 +107,7 @@ RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 
 struct HeatSettings {
-  HeatTargets targets;
+  HeatSchedule schedule;
   X2dConfig link;
   PiConfig control;
 };
@@ -115,16 +115,19 @@ struct HeatSettings {
 static HeatSettings heat_settings()
 {
   HeatSettings s;
-  s.targets = {HEAT_TARGET_C, HEAT_ECO_C, HEAT_MAX_C};
+  s.schedule = {HEAT_COMFORT_C, HEAT_ECO_C, HEAT_COMFORT_START, HEAT_COMFORT_END};
   s.link.address = {HEAT_X2D_HOUSE, HEAT_X2D_SRC};
   return s;
 }
 
-void heat_step(bool reading_ok, float temp_c)
+void heat_step(bool reading_ok, float temp_c, int32_t second_of_day)
 {
   heat_state_check(s_control);
   heat_state_check(s_link);
   const HeatSettings settings = heat_settings();
+  const HeatSchedule &schedule = settings.schedule;
+  const HeatTargets targets = {heat_schedule_target(schedule, second_of_day), schedule.eco_c, HEAT_MAX_C,
+                               fmaxf(schedule.comfort_c, schedule.eco_c)};
   SpiRadioBus bus;
   AirtimeGuard airtime(s_airtime_log);
   Sx1231 radio(bus, airtime);
@@ -133,16 +136,17 @@ void heat_step(bool reading_ok, float temp_c)
 
   const int64_t now_s = bus.clock_s();
   const int64_t start_us = bus.now_us();
-  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, settings.targets, controller,
+  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, targets, controller,
                                        s_control, link, radio);
-  s_next_s = step.next_s;
+  const int64_t change_s = now_s + heat_schedule_wait_s(schedule, second_of_day);
+  s_next_s = step.next_s < change_s ? step.next_s : change_s;
   if (step.link.tried)
     s_radio_result = (uint8_t)step.link.result;
 
   LOGI("Heat: t=%lld %.2fC target %.1f %s %u%% integral %.3f%s next in %lld s", (long long)now_s,
-       temp_c, settings.targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
+       temp_c, targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
        step.request.percent, s_control.control.integral, step.request.no_heat ? " NOHEAT" : "",
-       (long long)(step.next_s - now_s));
+       (long long)(s_next_s - now_s));
   if (step.link.tried)
     LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", step.link.frame,
          radio_result_name(step.link.result), (unsigned)s_link.link.bursts,
@@ -197,7 +201,9 @@ void heat_fill_display(HeatDisplay *out)
   heat_state_check(s_control);
   heat_state_check(s_link);
   out->enabled = true;
-  out->target_c = s_control.control.stalled == PI_HOLDING_ECO ? fminf(HEAT_ECO_C, HEAT_TARGET_C) : HEAT_TARGET_C;
+  out->target_c = s_control.control.running ? s_control.control.target_c : HEAT_ECO_C;
+  if (s_control.control.stalled == PI_HOLDING_ECO)
+    out->target_c = fminf(HEAT_ECO_C, out->target_c);
   out->percent = s_control.control.percent;
   out->no_heat = s_control.control.stalled != PI_FOLLOWS;
   out->bursts = s_link.link.bursts;

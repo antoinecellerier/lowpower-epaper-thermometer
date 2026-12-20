@@ -21,8 +21,17 @@
 
 // Settings are compile-time for now; heat_settings() is the only reader, so
 // moving them to NVS touches nothing else.
-#ifndef HEAT_TARGET_C
-#define HEAT_TARGET_C 19.0f
+// The target is HEAT_COMFORT_C from HEAT_COMFORT_START to HEAT_COMFORT_END, in
+// minutes after local midnight, and HEAT_ECO_C the rest of the day. The same
+// start and end, as here, mean comfort all day.
+#ifndef HEAT_COMFORT_C
+#define HEAT_COMFORT_C 19.0f
+#endif
+#ifndef HEAT_COMFORT_START
+#define HEAT_COMFORT_START 0
+#endif
+#ifndef HEAT_COMFORT_END
+#define HEAT_COMFORT_END 0
 #endif
 #ifndef HEAT_ECO_C
 #define HEAT_ECO_C 16.0f
@@ -43,6 +52,10 @@
 #endif
 #ifndef HEAT_X2D_SRC
 #define HEAT_X2D_SRC 0x00
+#endif
+
+#if HEAT_COMFORT_START < 0 || HEAT_COMFORT_START >= 1440 || HEAT_COMFORT_END < 0 || HEAT_COMFORT_END >= 1440
+#error "HEAT_COMFORT_START and HEAT_COMFORT_END are minutes after midnight, 0 to 1439"
 #endif
 
 // A fabricated temperature must never drive a real heater.

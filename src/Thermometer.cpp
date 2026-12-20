@@ -2191,7 +2191,8 @@ static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
   // Before the render: the radio shares the panel's bus, and the frame then shows
   // the cycle that is running rather than the previous one.
   crash_log.stage = STAGE_RADIO;
-  heat_step(temp_trusted, temp);
+  heat_step(temp_trusted, temp,
+            time_is_plausible(now) ? nowtm.tm_hour * 3600 + nowtm.tm_min * 60 + nowtm.tm_sec : HEAT_NO_CLOCK);
 #endif
 
   LOGI("now: %ld. next clear time: %ld. first boot time: %ld. prev_temp: %.1f",
