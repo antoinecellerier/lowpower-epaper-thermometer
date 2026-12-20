@@ -13,6 +13,7 @@ int main()
       {"airtime", test_airtime}, {"x2d frame", test_x2d_frame}, {"controller", test_controller},
       {"link", test_link},       {"radio", test_radio},         {"loop", test_loop},
       {"schedule", test_schedule},
+      {"log", test_log},
   };
   for (const auto &g : groups)
   {

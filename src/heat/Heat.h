@@ -14,16 +14,29 @@ void heat_radio_boot_guard();
 #endif
 
 #ifdef USE_HEATER_CONTROL
+struct HeatInputs {
+  bool reading_ok;
+  float temp_c;
+  int32_t second_of_day; // local time, or HEAT_NO_CLOCK
+  int64_t wall_ms;       // 0: the clock is not set
+  uint8_t wake_cause;    // 0 reset, 1 coprocessor, 2 timer, 3 other
+  uint32_t refreshes;    // of the screen, ever
+};
+
 // One control step, sending at most one burst. Must not run during a panel
 // refresh: the radio may share the panel's bus.
-// `second_of_day`: local time, or HEAT_NO_CLOCK.
-void heat_step(bool reading_ok, float temp_c, int32_t second_of_day);
+void heat_step(const HeatInputs &in);
 // Sends a last "off" unless the receiver has it. For a device going off for good:
 // otherwise the heater runs on until its own timeout.
 void heat_shutdown();
 // Whether the coprocessor has stopped sampling, so that its last reading must not
 // be used. `samples`: its good ones since the last call.
 bool heat_sampling_stopped(uint32_t samples);
+// For the log: a boot that is not a deep-sleep wake, as early as possible; the
+// end of a wake; a chip that gave an identity no known sensor has.
+void heat_log_restart(uint8_t reset_reason, uint8_t crash_stage, uint32_t crash_address);
+void heat_wake_done();
+void heat_log_sensor_id(uint8_t id);
 // Shortens a sleep so that the next cycle edge or burst is not missed.
 uint64_t heat_limit_sleep_us(uint64_t sleep_us);
 #endif

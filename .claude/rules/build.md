@@ -20,6 +20,8 @@ behind each — and the traps that don't change what you type — is in
 - `partitions.csv` is referenced from **BOTH** `board_build.partitions`
   (PlatformIO ignores the sdkconfig partition selection) and
   `CONFIG_PARTITION_TABLE_CUSTOM_FILENAME` (idf.py). Change one, change the other.
+- `partitions-heat.csv` is the same table plus the heating log, for the heating envs.
+  A change to one goes in both; `make -C tools/heattest` compares them.
 - **`history` is at offset 0x10000 and must stay there.** It sits before
   `factory` so a resize grows it upward and leaves written archive content in
   place; moving its start orphans years of data.

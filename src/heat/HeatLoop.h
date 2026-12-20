@@ -1,5 +1,6 @@
 #pragma once
 #include "Checksum.h"
+#include "HeatLog.h"
 #include "HeatLink.h"
 #include "PiController.h"
 #include "X2dLink.h"
@@ -34,15 +35,17 @@ inline void heat_state_seal(HeatControlState &s)
   s.check = heat_checksum(&s, offsetof(HeatControlState, check));
 }
 
-inline void heat_state_check(HeatControlState &s)
+// False when it had to start clean.
+inline bool heat_state_check(HeatControlState &s)
 {
   if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(s) &&
       s.check == heat_checksum(&s, offsetof(HeatControlState, check)))
-    return;
+    return true;
   memset(&s, 0, sizeof(s));
   s.magic = HEAT_STATE_MAGIC;
   s.size = sizeof(s);
   heat_state_seal(s);
+  return false;
 }
 
 inline void heat_state_check(HeatLinkState &s)
@@ -70,13 +73,22 @@ struct HeatStep {
 // One pass over the three seams. `state` is what the controller runs on.
 inline HeatStep heat_loop_step(int64_t now_s, const HeatReading &reading, const HeatTargets &targets,
                                HeatController &controller, HeatControlState &state, HeatLink &link,
-                               PacketRadio &radio)
+                               PacketRadio &radio, HeatRecorder *recorder = nullptr)
 {
   HeatStep r;
-  const HeatReading seen = {reading.ok, reading.ok ? heat_centi(reading.temp_c) / 100.0f : 0};
+  const int16_t centi = reading.ok ? heat_centi(reading.temp_c) : 0;
+  const HeatReading seen = {reading.ok, centi / 100.0f};
+  const PiState before = state.control;
   r.request = controller.step(now_s, seen, targets);
-  heat_state_seal(state); // before the radio: a crash there must not void it
+  // Both before the radio: a crash there must neither void the state nor hide
+  // what led to it.
+  heat_state_seal(state);
+  if (recorder)
+    recorder->decided(now_s, reading.ok, centi, targets.target_c, r.request, state.control,
+                      memcmp(&before, &state.control, sizeof(before)) != 0);
   r.link = link.step(now_s, r.request, radio);
+  if (recorder)
+    recorder->sent(r.link);
   r.next_s = r.link.next_s < r.request.next_s ? r.link.next_s : r.request.next_s;
   return r;
 }

@@ -765,6 +765,14 @@ static void fill_mock_data(time_t now)
 }
 #endif
 
+// The wake cause as a portable number, for the display and the heating log.
+static int wake_cause_code()
+{
+  return (s_wake_cause == ESP_SLEEP_WAKEUP_ULP) ? 1 :
+         (s_wake_cause == ESP_SLEEP_WAKEUP_TIMER) ? 2 :
+         (s_wake_cause == ESP_SLEEP_WAKEUP_GPIO) ? 3 : 0;
+}
+
 DisplayStats make_display_stats()
 {
   // Compute circular buffer start index (oldest entry)
@@ -772,10 +780,7 @@ DisplayStats make_display_stats()
     ? 0
     : historical_data.hourly_idx;
 
-  // Map ESP-IDF wake cause to a portable int for display
-  int wake = (s_wake_cause == ESP_SLEEP_WAKEUP_ULP) ? 1 :
-             (s_wake_cause == ESP_SLEEP_WAKEUP_TIMER) ? 2 :
-             (s_wake_cause == ESP_SLEEP_WAKEUP_GPIO) ? 3 : 0;
+  const int wake = wake_cause_code();
 
   // Compute in-progress hour entry from accumulator
   bool has_current = (historical_data.current_hour_sample_count > 0);
@@ -916,6 +921,9 @@ void setup_serial()
 void start_deep_sleep()
 {
   history_store_persist_now();
+#ifdef USE_HEATER_CONTROL
+  heat_wake_done();
+#endif
 
 #ifdef HAS_USB_SERVICE_WINDOW
   // After the archive is safe, so losing power inside the window costs nothing
@@ -2191,8 +2199,19 @@ static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
   // Before the render: the radio shares the panel's bus, and the frame then shows
   // the cycle that is running rather than the previous one.
   crash_log.stage = STAGE_RADIO;
-  heat_step(temp_trusted, temp,
-            time_is_plausible(now) ? nowtm.tm_hour * 3600 + nowtm.tm_min * 60 + nowtm.tm_sec : HEAT_NO_CLOCK);
+  {
+    struct timeval tv;
+    gettimeofday(&tv, nullptr);
+    const bool clock_set = time_is_plausible(now);
+    HeatInputs in;
+    in.reading_ok = temp_trusted;
+    in.temp_c = temp;
+    in.second_of_day = clock_set ? nowtm.tm_hour * 3600 + nowtm.tm_min * 60 + nowtm.tm_sec : HEAT_NO_CLOCK;
+    in.wall_ms = clock_set ? tv.tv_sec * 1000LL + tv.tv_usec / 1000 : 0;
+    in.wake_cause = wake_cause_code();
+    in.refreshes = display_refresh_count;
+    heat_step(in);
+  }
 #endif
 
   LOGI("now: %ld. next clear time: %ld. first boot time: %ld. prev_temp: %.1f",
@@ -2418,6 +2437,9 @@ static void usb_window_cycle()
   // where the second call re-dirties and writes a whole second snapshot. Those
   // are the measurement builds; doubling their cost corrupts the instrument.
   history_store_persist_now();
+#ifdef USE_HEATER_CONTROL
+  heat_wake_done();
+#endif
 }
 
 static void usb_service_window(void)
@@ -2932,6 +2954,10 @@ void setup()
     heat_radio_boot_guard();
 #endif
   crash_forensics_on_boot();
+#ifdef USE_HEATER_CONTROL
+  if (s_wake_cause == ESP_SLEEP_WAKEUP_UNDEFINED)
+    heat_log_restart((uint8_t)esp_reset_reason(), crash_log.last_stage, crash_log.pc);
+#endif
 
 #if defined(HAS_ULP_SUPPORT) && defined(SOC_ULP_FSM_SUPPORTED)
   ulp_check_data_overlap();  // abort immediately if ULP data overlaps RTC variables

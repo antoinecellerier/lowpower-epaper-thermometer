@@ -16,10 +16,14 @@ HDRS := $(wildcard *.h stubs/*.h stubs/*/*.h $(ROOT)/src/heat/*.h)
 ACOVA ?= $(HOME)/stuff/acova-sdr
 
 .PHONY: all vectors clean
-all: build/heattest
+all: build/heattest build/replay
 	./build/heattest
+	python3 check_log.py build/run.bin build/run.csv build/replay
 
 build/heattest: $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+build/replay: replay/replay.cpp build/heat_PiController.o
 	$(CXX) $(CXXFLAGS) -o $@ $^
 
 build/heat_%.o: $(ROOT)/src/heat/%.cpp $(HDRS) Makefile | build

@@ -78,6 +78,11 @@ same file.
 in place; moving its start orphans years of data. Changing the table relocates the
 app, so that one upload must not be interrupted.
 
+The heating environments use `partitions-heat.csv` instead: the same table with
+512 KB taken from the end of the app slot for the heating log. `history` is where it
+was, so the archive survives a change from one to the other. `idf.py` has no such
+choice and builds a heating rig without the log (`! NOLOG`).
+
 ## Local artifacts
 
 Everything the tools pull off a device lives under a single gitignored `local/`:

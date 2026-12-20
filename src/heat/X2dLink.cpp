@@ -61,19 +61,19 @@ LinkReport X2dLink::step(int64_t now_s, const HeatRequest &request, PacketRadio 
   const bool want_on = request.demand == HeatDemand::On;
   const uint8_t want = want_on ? SENT_ON : SENT_OFF;
 
-  LinkReport r = {false, "", RadioResult::Ok, 0};
+  LinkReport r = {false, HeatOrder::None, RadioResult::Ok, 0};
   bool level = false;
   if (_s.sent != want)
-    r.frame = want_on ? "on" : "off";
+    r.order = want_on ? HeatOrder::On : HeatOrder::Off;
   else if (want_on && _s.level_pending && now_s >= _s.level_due_s)
   {
-    r.frame = "level";
+    r.order = HeatOrder::Level;
     level = true;
   }
   else if (!want_on && request.idle && _s.confirm_pending && now_s >= _s.off_since_s + _c.confirm_s)
-    r.frame = "off again";
+    r.order = HeatOrder::OffAgain;
   else if (now_s >= _s.last_burst_s + _c.keepalive_s && keepalive_allowed(now_s, want_on))
-    r.frame = want_on ? "on keep-alive" : "off keep-alive";
+    r.order = want_on ? HeatOrder::OnKeepAlive : HeatOrder::OffKeepAlive;
   else
   {
     _s.failures = 0; // what failed is no longer wanted

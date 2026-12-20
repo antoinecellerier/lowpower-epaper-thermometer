@@ -1,7 +1,6 @@
 # Heater control
 
-Optional thermostat for X2D heater receivers, over an SX1231 radio. Built and
-tested on the host; nothing here has run on hardware yet. Bench results go to
+Optional thermostat for X2D heater receivers, over an SX1231 radio. Bench results are in
 [heater-control-validation.md](heater-control-validation.md).
 
 The protocol facts, the evidence behind each timing rule and the plans for later
@@ -21,10 +20,15 @@ The first flag stands alone because the radio powers up in standby, drawing
 1.25 mA (datasheet). Any firmware for a board that carries one has to put it to
 sleep. Without either flag, `src/heat/` compiles to nothing.
 
-Only rig so far: `xiao-bigscreen-heat`, env `seeed_xiao_esp32c6_heat_debug`,
-wired as in [wiring.md](wiring.md#rfm69cw-radio-on-the-xiao-rig). That env assumes
-a USB cable (`ASSUME_USB_POWER`) and stays awake; `-DDISABLE_USB_WINDOW` makes it
-deep-sleep again.
+Only rig so far: `xiao-bigscreen-heat`, wired as in
+[wiring.md](wiring.md#rfm69cw-radio-on-the-xiao-rig).
+
+| Env | For |
+|---|---|
+| `seeed_xiao_esp32c6_heat_debug` | the bench: assumes a USB cable (`ASSUME_USB_POWER`), stays awake, samples every 5 s. `-DDISABLE_USB_WINDOW` makes it deep-sleep |
+| `seeed_xiao_esp32c6_heat_release` | a battery: deep sleep, a sample a minute, no serial output |
+
+Both use `partitions-heat.csv`, which has an area for the heating log.
 
 ## Settings
 
@@ -142,6 +146,45 @@ includes the badges.
 | `! NORF` | the last attempt to use the radio failed |
 | `! RFLIM` | the last burst was refused by the airtime limit |
 | `! NOHEAT` | full demand ran into its limit, and the target not reached since |
+| `! NOLOG` | the heating log did not take the last record |
+
+## The heating log
+
+What a run on battery leaves behind, to review the control and the battery use
+afterwards: every decision, in 512 KB of flash of its own (`src/heat/HeatLog.h`).
+The temperature archive knows nothing of it.
+
+- One 16-byte record per controller step, written before the radio is used. What the
+  radio then did goes in the next one, with how long the last wake took and whether
+  the screen was redrawn.
+- A step within a minute of the last record that changed nothing is left out. On USB
+  there is one every 5 s.
+- Events: restarts and their cause, changes of target, an unknown sensor identity,
+  shutdown by the button. All settings and the firmware version once a day.
+- Times are the controller's clock. Its offset to the wall clock is recorded at the
+  start, once a day and whenever it moves by more than a second.
+- The controller is given the reading rounded to the 0.01 C the log holds, so a
+  recorded run replays to the same decisions.
+- A ring, the oldest 4 KB overwritten first: 32,640 records, over 100 days at the 250
+  or so a day of a simulated run.
+- After 8 restarts within 128 records nothing is written until the board has run for
+  an hour. A board on a flat pack restarts over and over, and would write over the run
+  that ended that way.
+
+`! NOLOG` means there is no such area (a build flashed with the other partition
+table), the flash refused, or that pause. Heating goes on without it.
+
+```bash
+python3 tools/history.py backup               # also saves <name>-heat.bin; resets the board
+python3 tools/heatlog.py show FILE            # restarts, settings, counts per day
+python3 tools/heatlog.py csv FILE             # one row per record
+python3 tools/heatlog.py replay FILE band=2.0 # what other settings would have decided
+```
+
+A replay is fed the recorded temperatures, which other settings would have changed:
+it shows how they react, not how warm the room would have been.
+
+The time and charge of a write are not measured.
 
 ## Host tests
 
@@ -156,18 +199,21 @@ the address and undefined-behaviour sanitizers.
 | `test_link.cpp` | a radio that records what it is given |
 | `test_radio.cpp` | a model of the chip's registers, with faults |
 | `test_loop.cpp` | the three layers together for three days, rebuilt at every wake |
+| `test_schedule.cpp` | hours around midnight, no clock |
+| `test_log.cpp` | a flash that loses power mid-write; restart loops; writes a two-week run |
+| `check_log.py` | that run, read back by `heatlog.py` and replayed: no decision may differ |
 
 `make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
 The simulated room says the loop is sound, not that its constants suit a real one.
 
 ## Before a real heater
 
-The control loop has only run against the made-up address. Open:
+The control loop has only run against the made-up address; a real heater has had
+four single orders. Open:
 
 - A first run on a real heater is watched, and its temperature curve recorded:
   every constant above is a guess.
-- The record of what was ordered is the serial log only. The flash archive holds
-  no heating data, so a run without USB cannot be reviewed.
+- The heating log has not run on hardware.
 - The BMP581 once gave chip ID 0x3b at the first read after a flash
   (2026-12-20). The reading was discarded. Cause unknown.
 - A heater that can barely reach the target counts as failing, because its last
@@ -197,7 +243,7 @@ wrong. The longer-term detectors are in acova-sdr `docs/integration-control.md`,
   sections end at word 1864, past `ULP_DATA_BASE` at 1800 (debug build,
   2026-12-19).
 - A short wake that only sends. Every edge is a full wake, about 200 more a day
-  in the simulated room, so this is for USB power only. Those wakes also advance
+  in the simulated room. Those wakes also advance
   `boot_count`, which paces the first time sync and the repaint of a sensor fault.
 - Settings in NVS, a console, entry on the device, a weekly programme, starting
   early to be warm at a set time.

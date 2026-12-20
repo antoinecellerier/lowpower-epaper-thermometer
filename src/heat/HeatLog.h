@@ -1,0 +1,168 @@
+#pragma once
+#include "HeatController.h"
+#include "HeatLink.h"
+#include "HeatSchedule.h"
+#include "PiController.h"
+
+// What the heating did, kept in its own flash area so that a run on battery can be
+// reviewed and replayed afterwards. Decoded by tools/heatlog.py, which must change
+// with anything here. Portable: the flash is behind LogFlash.
+//
+// A ring, the oldest sector overwritten first.
+
+#define HEAT_LOG_SECTOR 4096
+#define HEAT_LOG_SLOT 16
+#define HEAT_LOG_FORMAT 1
+// A board on a flat pack restarts over and over, and must not write over the run
+// that ended that way: this many restarts in the last so many records, and nothing
+// is written until the board has run for the pause.
+#define HEAT_LOG_LOOP_RESTARTS 8
+#define HEAT_LOG_LOOP_RECORDS 128
+#define HEAT_LOG_PAUSE_S 3600
+
+class LogFlash
+{
+public:
+  virtual uint32_t size() = 0; // 0: there is no such area
+  virtual bool read(uint32_t off, void *dst, size_t n) = 0;
+  virtual bool write(uint32_t off, const void *src, size_t n) = 0;
+  virtual bool erase_sector(uint32_t off) = 0;
+};
+
+enum class HeatLogResult : uint8_t { Ok = 0, NoArea, Io, Paused };
+
+// --- on flash: 16-byte slots, little-endian, a CRC in the last two bytes -------
+
+enum : uint8_t { HEAT_REC_SECTOR = 1, HEAT_REC_DECISION = 2, HEAT_REC_EVENT = 3 }; // never 0xFF
+
+// Slot 0 of every sector. The highest sequence number is the one being written.
+struct __attribute__((packed)) HeatLogSector {
+  uint8_t type;
+  uint8_t format;
+  uint32_t magic;
+  uint32_t seq;
+  uint32_t reserved;
+  uint16_t crc;
+};
+
+enum : uint8_t {
+  HEAT_F_ON = 0x01,
+  HEAT_F_CYCLE = 0x02,   // a new cycle starts here
+  HEAT_F_READING = 0x04, // the reading was good
+  HEAT_F_LIMIT_SHIFT = 3, // two bits, PI_FOLLOWS and so on
+  HEAT_F_REDRAW = 0x20,  // the screen was redrawn since the last record
+  HEAT_F_WAKE_SHIFT = 6, // two bits: 0 reset, 1 coprocessor, 2 timer, 3 other
+};
+
+// One controller step, written before the radio is used.
+struct __attribute__((packed)) HeatLogDecision {
+  uint8_t type;
+  uint8_t flags;
+  uint32_t clock_s; // the controller's clock, as in every record
+  int16_t centi;
+  uint16_t on_s;
+  uint16_t integral; // of 65535
+  uint8_t awake;     // the previous wake, in tenths of a second, 255 and over
+  uint8_t order;     // sent since the last record: HeatOrder << 4 | RadioResult
+  uint16_t crc;
+};
+
+enum class HeatEvent : uint8_t {
+  Restart = 1,  // u8 reset reason, u8 crash stage, u8 controller state kept, u8, u32 crash address
+  Build = 2,    // 8 characters of the git hash, '+' last if modified
+  Targets = 3,  // i16 comfort, eco, max (centi), u16 sample period
+  Hours = 4,    // u16 comfort start, end (minutes), cycle_s, u8 min_on_s, min_off_s
+  Control = 5,  // u16 band (centi), integral_s, u8 full_percent, eco_percent, progress, cooled (centi)
+  Limits = 6,   // u16 max_full, max_total, retry (minutes), u8 a real address, u8
+  Clock = 7,    // i64 wall clock minus controller clock, ms
+  Target = 8,   // i16 the target from here on (centi)
+  Sensor = 9,   // u8 the identity an unknown chip gave
+  Shutdown = 10,
+  Resumed = 11, // after a pause: the decisions made during it are missing
+};
+
+struct __attribute__((packed)) HeatLogEvent {
+  uint8_t type;
+  uint8_t kind;
+  uint32_t clock_s;
+  uint8_t data[8];
+  uint16_t crc;
+};
+
+// --- writing -----------------------------------------------------------------
+
+// Survives deep sleep only. All-zero is a valid clean state; the position is then
+// found again on flash.
+struct HeatLogState {
+  int64_t offset_ms;
+  uint32_t cursor;         // next slot, 0 unknown
+  uint32_t paused_until_s;
+  uint32_t settings_due_s; // when to repeat the settings
+  uint32_t logged_s;
+  uint32_t refreshes;
+  int16_t target;
+  int16_t centi;
+  uint8_t flags;
+  uint8_t awake;
+  uint8_t order;
+  uint8_t sensor_id; // an unknown one, not logged yet
+  uint8_t result;    // HeatLogResult of the last write
+};
+
+class HeatLog
+{
+public:
+  HeatLog(LogFlash &flash, HeatLogState &state) : _flash(flash), _s(state) {}
+
+  void restart(int64_t now_s, const uint8_t data[8]); // the data of HeatEvent::Restart
+  void event(int64_t now_s, HeatEvent kind, const void *data = nullptr, size_t n = 0);
+  void decision(HeatLogDecision &record);
+
+private:
+  struct Place {
+    uint32_t cursor; // the next slot
+    uint32_t seq;    // of the newest sector, 0 if none
+  };
+  bool sector(uint32_t index, HeatLogSector *out);
+  Place find();
+  HeatLogResult append(uint8_t *record);
+
+  LogFlash &_flash;
+  HeatLogState &_s;
+};
+
+struct HeatLogSettings {
+  HeatSchedule schedule;
+  float max_c;
+  PiConfig control;
+  uint16_t sample_s;
+  bool real_address;
+  const char *build;
+};
+
+// What this wake knows besides the controller's inputs.
+struct HeatLogWake {
+  int64_t wall_ms; // 0: the clock is not set
+  uint8_t cause;
+  uint32_t refreshes; // of the screen, ever
+};
+
+class HeatRecorder
+{
+public:
+  HeatRecorder(LogFlash &flash, HeatLogState &state, const HeatLogSettings &settings, const HeatLogWake &wake)
+      : _log(flash, state), _s(state), _c(settings), _w(wake) {}
+
+  // `changed`: the controller's state is not what it was before the step.
+  void decided(int64_t now_s, bool reading_ok, int16_t centi, float target_c, const HeatRequest &request,
+               const PiState &control, bool changed);
+  void sent(const LinkReport &report);
+
+private:
+  void settings(int64_t now_s);
+
+  HeatLog _log;
+  HeatLogState &_s;
+  const HeatLogSettings &_c;
+  const HeatLogWake _w;
+};

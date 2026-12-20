@@ -336,6 +336,7 @@ int main(int argc, char **argv)
     heat_stats.power_efficient = false;
     heat_stats.heat.radio_fault = true;
     heat_stats.heat.no_heat = true;
+    heat_stats.heat.no_log = true;
     heat_stats.heat.percent = 100;
     heat_stats.heat.target_c = 16.0f;
     render_dashboard(canvas, cfg.w, cfg.h,

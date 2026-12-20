@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Decode the heating log, and replay it through the real controller.
+
+`history.py backup` saves the log next to the archive, as <name>-heat.bin. The
+format is src/heat/HeatLog.h, which must change with this file.
+
+    heatlog.py show FILE                 # what happened, per run between power losses
+    heatlog.py csv FILE > out.csv        # one row per decision or event
+    heatlog.py replay FILE               # the same decisions again?
+    heatlog.py replay FILE band=2.0      # what another setting would have decided
+
+A replay with other settings is fed the recorded temperatures, which those settings
+would have changed. It shows how they react, not how warm the room would have been.
+It starts where the controller did, with a power-on: decisions whose beginning is
+missing, overwritten or lost to a restart loop, are left out and counted.
+"""
+import argparse
+import collections
+import csv
+import datetime as dt
+import os
+import struct
+import subprocess
+import sys
+
+import history
+
+SECTOR, SLOT = 4096, 16
+MAGIC, FORMAT = 0x474C5448, 1
+T_SECTOR, T_DECISION, T_EVENT = 1, 2, 3
+HEAD = struct.Struct("<BBIIIH")
+DECISION = struct.Struct("<BBIhHHBBH")
+EVENT = struct.Struct("<BBI8sH")
+
+ORDERS = ("none", "on", "off", "level", "off again", "on keep-alive", "off keep-alive")
+RESULTS = ("ok", "no radio", "bad request", "bad config", "airtime", "not loaded", "not sent", "stuck")
+LIMITS = ("", "holding eco", "retrying", "?")
+WAKES = ("reset", "temperature", "timer", "other")
+EVENTS = {1: "restart", 2: "build", 3: "targets", 4: "hours", 5: "control", 6: "limits",
+          7: "clock", 8: "target", 9: "sensor", 10: "shutdown", 11: "resumed"}
+# esp_reset_reason_t
+RESETS = {1: "power-on", 3: "software", 4: "panic", 5: "interrupt watchdog", 6: "task watchdog",
+          7: "watchdog", 9: "brownout", 11: "usb", 12: "jtag"}
+
+
+def _name(table, i):
+    if isinstance(table, dict):
+        return table.get(i, f"#{i}")
+    return table[i] if i < len(table) else f"#{i}"
+
+
+def _event_fields(kind, d):
+    """The settings keep the controller's own units, for the replay."""
+    if kind == "restart":
+        return dict(reason=_name(RESETS, d[0]), stage=d[1], state_kept=d[2],
+                    pc=f"0x{struct.unpack_from('<I', d, 4)[0]:08x}")
+    if kind == "build":
+        return dict(git_hash=history.cstr(d))
+    if kind == "targets":
+        c, e, m, period = struct.unpack("<hhhH", d)
+        return dict(comfort=c / 100, eco=e / 100, max=m / 100, sample_s=period)
+    if kind == "hours":
+        return dict(zip(("start_min", "end_min", "cycle_s", "min_on_s", "min_off_s"), struct.unpack("<HHHBB", d)))
+    if kind == "control":
+        b, i, f, e, p, c = struct.unpack("<HHBBBB", d)
+        return dict(band=b / 100, integral_s=i, full_percent=f, eco_percent=e, progress=p / 100, cooled=c / 100)
+    if kind == "limits":
+        f, t, r, real, _ = struct.unpack("<HHHBB", d)
+        return dict(max_full_min=f, max_total_min=t, retry_min=r, real_address=real)
+    if kind == "clock":
+        return dict(offset_ms=struct.unpack("<q", d)[0])
+    if kind == "target":
+        return dict(target=struct.unpack_from("<h", d)[0] / 100)
+    if kind == "sensor":
+        return dict(chip_id=f"0x{d[0]:02x}")
+    return {}
+
+
+class HeatLog:
+    """Records in the order they were written, each a dict with `run`, `clock_s`,
+    `kind` and `time` (unix seconds, None before the clock was first set)."""
+
+    def __init__(self, blob):
+        self.records, self.bad, self.other_formats = [], 0, 0
+        sectors = []
+        for s in range(0, len(blob) - SECTOR + 1, SECTOR):
+            t, fmt, magic, seq, _, crc = HEAD.unpack_from(blob, s)
+            if t != T_SECTOR or magic != MAGIC or crc != history.crc16(blob[s:s + SLOT - 2]):
+                continue
+            if fmt != FORMAT:
+                self.other_formats += 1
+                continue
+            sectors.append((seq, s))
+        for _, s in sorted(sectors):
+            for off in range(s + SLOT, s + SECTOR, SLOT):
+                self._record(blob[off:off + SLOT])
+        self._runs()
+        self._times()
+
+    def _record(self, raw):
+        if raw == b"\xff" * SLOT:
+            return
+        if struct.unpack_from("<H", raw, SLOT - 2)[0] != history.crc16(raw[:SLOT - 2]):
+            self.bad += 1
+            return
+        if raw[0] == T_DECISION:
+            _, f, clock, centi, on_s, integral, awake, order, _ = DECISION.unpack(raw)
+            self.records.append(dict(
+                kind="decision", clock_s=clock, temp=centi / 100 if f & 4 else None, on=f & 1, cycle=f >> 1 & 1,
+                limit=f >> 3 & 3, redraw_before=f >> 5 & 1, wake=f >> 6 & 3, on_s=on_s, integral=integral / 65535,
+                awake_before_s=awake / 10, order_before=order >> 4, result_before=order & 15))
+        elif raw[0] == T_EVENT:
+            _, k, clock, data, _ = EVENT.unpack(raw)
+            kind = _name(EVENTS, k)
+            self.records.append(dict(kind=kind, clock_s=clock, **_event_fields(kind, data)))
+
+    def _runs(self):
+        """The clock restarts with each power loss, and with nothing else."""
+        run, last = 0, None
+        for r in self.records:
+            if last is not None and (r["clock_s"] < last or r.get("reason") == "power-on"):
+                run += 1
+            r["run"], last = run, r["clock_s"]
+
+    def _times(self):
+        """From the last clock offset, or for records before any, the first one."""
+        for run in {r["run"] for r in self.records}:
+            rows = [r for r in self.records if r["run"] == run]
+            offset = next((r["offset_ms"] for r in rows if r["kind"] == "clock"), None)
+            for r in rows:
+                offset = r["offset_ms"] if r["kind"] == "clock" else offset
+                r["time"] = None if offset is None else r["clock_s"] + offset / 1000
+
+
+def load(path):
+    with open(path, "rb") as f:
+        return HeatLog(f.read())
+
+
+def _iso(t):
+    return "" if t is None else dt.datetime.fromtimestamp(t).isoformat(" ", "seconds")
+
+
+# --- commands ----------------------------------------------------------------
+
+def cmd_show(args):
+    log = load(args.file)
+    note = [f"{len(log.records)} records"]
+    note += [f"{log.bad} damaged"] if log.bad else []
+    note += [f"{log.other_formats} sectors of another format"] if log.other_formats else []
+    print(", ".join(note))
+    for run in sorted({r["run"] for r in log.records}):
+        rows = [r for r in log.records if r["run"] == run]
+        steps = [r for r in rows if r["kind"] == "decision"]
+        span = rows[-1]["clock_s"] - rows[0]["clock_s"]
+        print(f"\nrun {run}: {_iso(rows[0]['time']) or '(no clock)'} .. {_iso(rows[-1]['time'])}, {span / 86400:.1f} days")
+        seen = {}
+        for r in rows:
+            if r["kind"] in ("decision", "clock", "target"):
+                continue
+            detail = " ".join(f"{k}={v}" for k, v in r.items() if k not in ("kind", "clock_s", "run", "time"))
+            if r["kind"] in ("restart", "sensor", "shutdown", "resumed") or seen.get(r["kind"]) != detail:
+                print(f"  {_iso(r['time']) or '+%ds' % r['clock_s']:19}  {r['kind']}: {detail}")
+            seen[r["kind"]] = detail
+        if not steps or not span:
+            continue
+        days = span / 86400
+        heating = sum(min(b["clock_s"], a["clock_s"] + 3700) - a["clock_s"] for a, b in zip(steps, steps[1:]) if a["on"])
+        sent = [r for r in steps if r["order_before"]]
+        failed = collections.Counter(_name(RESULTS, r["result_before"]) for r in sent if r["result_before"])
+        temps = [r["temp"] for r in steps if r["temp"] is not None]
+        print(f"  heat ordered {100 * heating / span:.0f} % of the time; "
+              + (f"{min(temps):.2f} to {max(temps):.2f} C" if temps else "no good reading"))
+        print(f"  per day: {len(steps) / days:.0f} decisions, {sum(r['redraw_before'] for r in steps) / days:.0f} redraws, "
+              f"{len(sent) / days:.0f} orders, {sum(r['awake_before_s'] for r in steps) / days:.0f} s awake")
+        if failed:
+            print("  orders not sent: " + ", ".join(f"{n} {k}" for k, n in failed.items()))
+
+
+CSV = ["run", "clock_s", "time", "kind", "temp_c", "target_c", "on", "cycle_start", "on_s", "integral", "limit",
+       "wake", "order_before", "result_before", "redraw_before", "awake_before_s", "detail"]
+
+
+def cmd_csv(args):
+    w = csv.writer(sys.stdout)
+    w.writerow(CSV)
+    target = ""
+    for r in load(args.file).records:
+        head = [r["run"], r["clock_s"], _iso(r["time"]), r["kind"]]
+        if r["kind"] == "decision":
+            w.writerow(head + ["" if r["temp"] is None else f"{r['temp']:.2f}", target, r["on"], r["cycle"], r["on_s"],
+                               f"{r['integral']:.4f}", LIMITS[r["limit"]], WAKES[r["wake"]],
+                               _name(ORDERS, r["order_before"]), _name(RESULTS, r["result_before"]),
+                               r["redraw_before"], r["awake_before_s"], ""])
+            continue
+        target = r.get("target", target)
+        w.writerow(head + [""] * 12 + [" ".join(f"{k}={v}" for k, v in r.items()
+                                                if k not in ("kind", "clock_s", "run", "time"))])
+
+
+CONFIG = ("cycle_s", "min_on_s", "min_off_s", "band", "integral_s", "full_percent", "eco_percent", "progress",
+          "cooled", "max_full_min", "max_total_min", "retry_min")
+
+
+def replay(log, override, program):
+    """(decisions, different, first different record, logged and replayed cycle on-time)."""
+    unknown = set(override) - set(CONFIG) - {"eco", "max"}
+    if unknown:
+        raise SystemExit(f"no such setting: {', '.join(sorted(unknown))}; there are {', '.join(CONFIG)}, eco, max")
+    lines, steps, cfg, target, known = [], [], {}, None, False
+    for r in log.records:
+        k = r["kind"]
+        if k == "restart" and not r["state_kept"]:
+            lines.append("reset")
+            known = True
+        elif k == "resumed":
+            known = False
+        elif k in ("targets", "hours", "control", "limits"):
+            cfg.update({n: v for n, v in r.items() if n not in ("kind", "clock_s", "run", "time")})
+            if all(n in cfg for n in CONFIG):
+                use = {**cfg, **override}
+                lines.append("config " + " ".join(str(use[n]) for n in CONFIG))
+        elif k == "target":
+            target = r["target"]
+        elif k == "decision" and known and target is not None and all(n in cfg for n in CONFIG):
+            use = {**cfg, **override}
+            temp = "nan" if r["temp"] is None else f"{r['temp']:.2f}"
+            lines.append(f"step {r['clock_s']} {temp} {target:.2f} {use['eco']:.2f} {use['max']:.2f} "
+                         f"{max(use['comfort'], use['eco']):.2f}")
+            steps.append(r)
+    out = subprocess.run([program], input="\n".join(lines) + "\n", capture_output=True, text=True, check=True).stdout
+    got = [line.split() for line in out.splitlines()]
+    if len(got) != len(steps):
+        raise SystemExit(f"replay gave {len(got)} decisions for {len(steps)}")
+    different, first, logged, replayed = 0, None, 0, 0
+    for r, (on, cycle, on_s, limit, integral) in zip(steps, got):
+        same = ((int(on), int(cycle), int(on_s), int(limit)) == (r["on"], r["cycle"], r["on_s"], r["limit"])
+                and abs(float(integral) - r["integral"]) < 2e-5)
+        if not same:
+            different += 1
+            first = first or r
+        logged += r["on_s"] if r["cycle"] else 0
+        replayed += int(on_s) if int(cycle) else 0
+    return len(steps), different, first, logged, replayed
+
+
+def cmd_replay(args):
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heattest")
+    subprocess.run(["make", "-s", "-C", here, "build/replay"], check=True)
+    override = {k: float(v) if "." in v else int(v) for k, v in (a.split("=", 1) for a in args.setting)}
+    log = load(args.file)
+    n, different, first, logged, replayed = replay(log, override, os.path.join(here, "build", "replay"))
+    print(f"{n} decisions, {different} different"
+          + (f", the first at {_iso(first['time']) or first['clock_s']}" if first else ""))
+    left_out = sum(r["kind"] == "decision" for r in log.records) - n
+    if left_out:
+        print(f"{left_out} decisions left out: the log does not hold the start of that run")
+    print(f"heat decided: {logged / 3600:.1f} h logged, {replayed / 3600:.1f} h replayed")
+    return 1 if different and not override else 0
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for name, func in (("show", cmd_show), ("csv", cmd_csv), ("replay", cmd_replay)):
+        s = sub.add_parser(name)
+        s.add_argument("file")
+        s.set_defaults(func=func)
+        if name == "replay":
+            s.add_argument("setting", nargs="*", help="name=value, " + ", ".join(CONFIG) + ", eco, max")
+    args = p.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

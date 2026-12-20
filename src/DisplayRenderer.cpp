@@ -1107,10 +1107,10 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 // bounds-checks ntok: overrunning tok[] is a stack overwrite, not a dropped
 // badge. The worst case is 11 — lab flags, USB window, NOARCH, crash,
 // WIFI-or-NTP, NOSYNC, SENSOR, DRIFT, its ppm summary, LP, and the git hash the
-// footer could not fit — plus, with a radio, NORF-or-RFLIM and NOHEAT. Either
+// footer could not fit — plus, with a radio, NORF-or-RFLIM, NOHEAT and NOLOG. Either
 // way this carries one spare slot. Count again before adding a badge.
 #ifdef USE_RADIO_SX1231
-#define IND_MAX_TOKENS 14
+#define IND_MAX_TOKENS 15
 #else
 #define IND_MAX_TOKENS 12
 #endif
@@ -1173,7 +1173,7 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
       && !debug_build && !lp_errors_significant && stats.crash_count == 0
       && !stats.usb_window && stats.experiment_arm == 0
 #ifdef USE_RADIO_SX1231
-      && !stats.heat.radio_fault && !stats.heat.duty_limited && !stats.heat.no_heat
+      && !stats.heat.radio_fault && !stats.heat.duty_limited && !stats.heat.no_heat && !stats.heat.no_log
 #endif
      )
     return;
@@ -1268,6 +1268,8 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
     snprintf(tok[ntok++], IND_TOKEN_LEN, "! RFLIM");
   if (stats.heat.no_heat)
     snprintf(tok[ntok++], IND_TOKEN_LEN, "! NOHEAT");
+  if (stats.heat.no_log)
+    snprintf(tok[ntok++], IND_TOKEN_LEN, "! NOLOG");
 #endif
 
   if (stats.crash_count > 0)

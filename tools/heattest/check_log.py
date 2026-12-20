@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Assert that tools/heatlog.py reads what the firmware's writer wrote, and that the
+controller decides the same again from it. Usage: check_log.py IMAGE TRUTH REPLAY"""
+import csv
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import heatlog  # noqa: E402
+import history  # noqa: E402
+
+START = 1797764400  # wall0 in test_log.cpp
+
+
+def check(ok, what):
+    if not ok:
+        raise SystemExit("FAIL check_log.py: " + what)
+
+
+def table(name):
+    with open(os.path.join(HERE, "..", "..", name)) as f:
+        rows = [[c.strip() for c in line.split(",")] for line in f if line.strip() and not line.startswith("#")]
+    return {r[0]: r[1:] for r in rows}
+
+
+def main(image, truth, program):
+    log = heatlog.load(image)
+    restarts = {(r["run"], r["clock_s"]) for r in log.records if r["kind"] == "restart"}
+    steps = {(r["run"], r["clock_s"]): r for r in log.records if r["kind"] == "decision"}
+    check(not log.bad, "damaged")
+    run, last, logged, logged_at, pending = 0, -1, 0, 0, ("none", 0)
+    for t, wall, ok, centi, on, on_s, limit, integral, order, result in csv.reader(open(truth)):
+        t = int(t)
+        run += t < last
+        last = t
+        if (run, t) in restarts:  # what was sent just before is forgotten
+            pending = ("none", 0)
+        r = steps.get((run, t))
+        if r is None:  # nothing new within a minute: left out, its order goes to the next
+            check(0 <= t - logged_at < 60 and pending == ("none", 0), f"no record at {t}")
+            pending = (order, int(result))
+            continue
+        logged_at = t
+        logged += 1
+        want = (int(on), int(on_s), int(limit), int(centi) if ok == "1" else None)
+        got = (r["on"], r["on_s"], r["limit"], None if r["temp"] is None else round(r["temp"] * 100))
+        check(got == want, f"at {t}: {got}, not {want}")
+        check(abs(r["integral"] - float(integral)) < 1e-5, f"integral at {t}")
+        sent = (heatlog.ORDERS[r["order_before"]], r["result_before"])
+        check(sent == pending, f"order before {t}: {sent}, not {pending}")
+        pending = (order, int(result))
+        if wall != "-1":
+            check(abs(r["time"] - START - int(wall)) <= 1.5, f"dated {r['time'] - START - int(wall)} s off at {t}")
+    check(logged == len(steps) and logged > 2000, f"{logged} of {len(steps)} decisions matched")
+
+    kinds = [r["kind"] for r in log.records]
+    check(kinds.count("restart") == 3 and log.records[-1]["run"] == 1, "two power-ons and a panic")
+    check([r["reason"] for r in log.records if r["kind"] == "restart"] == ["power-on", "panic", "power-on"], "reasons")
+    check([r["state_kept"] for r in log.records if r["kind"] == "restart"] == [0, 1, 0], "state kept")
+    check({r["chip_id"] for r in log.records if r["kind"] == "sensor"} == {"0x3b"}, "chip identity")
+    check({r["git_hash"] for r in log.records if r["kind"] == "build"} == {"0123456+"}, "build")
+    check(kinds.count("targets") >= 14, "settings every day")
+
+    n, different, first, _, _ = heatlog.replay(log, {}, program)
+    check(n == logged and different == 0, f"replay: {different} of {n} decisions differ, first {first}")
+    check(heatlog.replay(log, {"band": 3.0}, program)[1] > 100, "another setting changes nothing")
+
+    # Both firmwares must find the archive, and no app may reach the heating log.
+    plain, heat = table("partitions.csv"), table("partitions-heat.csv")
+    for name in ("nvs", "phy_init", "history", "coredump"):
+        check(plain[name] == heat[name], f"{name} moved between the partition tables")
+    check(plain["factory"][2] == heat["factory"][2], "factory moved between the partition tables")
+    check(history.history_partition()[0] == 0x10000, "history moved")
+    print(f"log        {logged} decisions read back, {len(log.records) - logged} events; replay: 0 different")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

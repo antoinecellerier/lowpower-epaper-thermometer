@@ -12,7 +12,10 @@
 #include "esp_rom_sys.h"
 #include "esp_rtc_time.h"
 #ifdef USE_HEATER_CONTROL
+#include "HeatLog.h"
 #include "HeatLoop.h"
+#include "esp_partition.h"
+#include "git_hash.h"
 #endif
 
 RTC_NOINIT_ATTR static AirtimeLog s_airtime_log;
@@ -105,6 +108,30 @@ RTC_NOINIT_ATTR static HeatControlState s_control;
 RTC_DATA_ATTR static HeatLinkState s_link;
 RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
+RTC_DATA_ATTR static HeatLogState s_log;
+
+class PartitionFlash : public LogFlash
+{
+public:
+  PartitionFlash()
+      : _part(esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "heatlog")) {}
+  uint32_t size() override { return _part ? _part->size : 0; }
+  bool read(uint32_t off, void *dst, size_t n) override
+  {
+    return _part && esp_partition_read(_part, off, dst, n) == ESP_OK;
+  }
+  bool write(uint32_t off, const void *src, size_t n) override
+  {
+    return _part && esp_partition_write(_part, off, src, n) == ESP_OK;
+  }
+  bool erase_sector(uint32_t off) override
+  {
+    return _part && esp_partition_erase_range(_part, off, HEAT_LOG_SECTOR) == ESP_OK;
+  }
+
+private:
+  const esp_partition_t *_part;
+};
 
 struct HeatSettings {
   HeatSchedule schedule;
@@ -120,13 +147,13 @@ static HeatSettings heat_settings()
   return s;
 }
 
-void heat_step(bool reading_ok, float temp_c, int32_t second_of_day)
+void heat_step(const HeatInputs &in)
 {
   heat_state_check(s_control);
   heat_state_check(s_link);
   const HeatSettings settings = heat_settings();
   const HeatSchedule &schedule = settings.schedule;
-  const HeatTargets targets = {heat_schedule_target(schedule, second_of_day), schedule.eco_c, HEAT_MAX_C,
+  const HeatTargets targets = {heat_schedule_target(schedule, in.second_of_day), schedule.eco_c, HEAT_MAX_C,
                                fmaxf(schedule.comfort_c, schedule.eco_c)};
   SpiRadioBus bus;
   AirtimeGuard airtime(s_airtime_log);
@@ -136,27 +163,56 @@ void heat_step(bool reading_ok, float temp_c, int32_t second_of_day)
 
   const int64_t now_s = bus.clock_s();
   const int64_t start_us = bus.now_us();
-  const HeatStep step = heat_loop_step(now_s, {reading_ok, temp_c}, targets, controller,
-                                       s_control, link, radio);
-  const int64_t change_s = now_s + heat_schedule_wait_s(schedule, second_of_day);
+  PartitionFlash flash;
+  const HeatLogSettings logged = {schedule, HEAT_MAX_C, settings.control, SLEEP_INTERVAL_S,
+                                  HEAT_X2D_HOUSE != HEAT_X2D_TEST_HOUSE, GIT_HASH};
+  HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
+  const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
+                                       radio, &recorder);
+  const int64_t change_s = now_s + heat_schedule_wait_s(schedule, in.second_of_day);
   s_next_s = step.next_s < change_s ? step.next_s : change_s;
   if (step.link.tried)
     s_radio_result = (uint8_t)step.link.result;
 
   LOGI("Heat: t=%lld %.2fC target %.1f %s %u%% integral %.3f%s next in %lld s", (long long)now_s,
-       temp_c, targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
+       in.temp_c, targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
        step.request.percent, s_control.control.integral, step.request.no_heat ? " NOHEAT" : "",
        (long long)(s_next_s - now_s));
   if (step.link.tried)
-    LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", step.link.frame,
+    LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", heat_order_name(step.link.order),
          radio_result_name(step.link.result), (unsigned)s_link.link.bursts,
          (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
   if (step.link.tried && step.link.result != RadioResult::Ok)
     LOGI("Heat: radio version reads %02x", radio.version());
+  if (s_log.result)
+    LOGI("Heat: the log did not take the last record: %u", s_log.result);
 }
+
+void heat_log_restart(uint8_t reset_reason, uint8_t crash_stage, uint32_t crash_address)
+{
+  uint8_t data[8] = {reset_reason, crash_stage, heat_state_check(s_control)};
+  memcpy(data + 4, &crash_address, sizeof(crash_address));
+  PartitionFlash flash;
+  HeatLog(flash, s_log).restart((int64_t)(esp_rtc_get_time_us() / 1000000ULL), data);
+}
+
+void heat_wake_done()
+{
+  static int64_t started_us = 0; // a board parked on USB has many wakes in one boot
+  const int64_t now_us = esp_timer_get_time();
+  const int64_t tenths = (now_us - started_us + 50000) / 100000;
+  s_log.awake = tenths > 255 ? 255 : (uint8_t)tenths;
+  started_us = now_us;
+}
+
+void heat_log_sensor_id(uint8_t id) { s_log.sensor_id = id; }
 
 void heat_shutdown()
 {
+  {
+    PartitionFlash flash;
+    HeatLog(flash, s_log).event((int64_t)(esp_rtc_get_time_us() / 1000000ULL), HeatEvent::Shutdown);
+  }
   heat_state_check(s_link);
   SpiRadioBus bus;
   AirtimeGuard airtime(s_airtime_log);
@@ -207,6 +263,7 @@ void heat_fill_display(HeatDisplay *out)
   out->percent = s_control.control.percent;
   out->no_heat = s_control.control.stalled != PI_FOLLOWS;
   out->bursts = s_link.link.bursts;
+  out->no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
 #endif
 }
 

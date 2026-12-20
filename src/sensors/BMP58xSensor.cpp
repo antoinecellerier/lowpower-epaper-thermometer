@@ -1,5 +1,8 @@
 #include "sensors/BMP58xSensor.hpp"
 #include "app_common.h"
+#ifdef USE_HEATER_CONTROL
+#include "heat/Heat.h"
+#endif
 
 #include <math.h>
 
@@ -130,6 +133,9 @@ void BMP58xSensor::Initialize()
         {
             LOGI("WARNING: unexpected BMP58x chip ID 0x%02x — not trusting readings",
                  chip_id);
+#ifdef USE_HEATER_CONTROL
+            heat_log_sensor_id(chip_id);
+#endif
         }
     }
     else

@@ -1,0 +1,14 @@
+# partitions.csv with an area for the heating log (docs/heater-control.md), taken
+# from the end of the app slot. Used by the heating environments in platformio.ini.
+#
+# `history` and `coredump` must stay exactly as in partitions.csv: the archive then
+# survives going from one firmware to the other and back. So does the heating log,
+# as no app reaches that far.
+#
+# Name,   Type, SubType,  Offset,   Size
+nvs,      data, nvs,      0x9000,   0x6000
+phy_init, data, phy,      0xf000,   0x1000
+history,  data, 0x40,     0x10000,  0x1E0000
+factory,  app,  factory,  0x1F0000, 0x180000
+heatlog,  data, 0x41,     0x370000, 0x80000
+coredump, data, coredump, 0x3F0000, 0x10000
