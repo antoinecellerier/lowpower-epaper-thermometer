@@ -95,6 +95,28 @@ inline int64_t heat_wait_s(int64_t next_s, int64_t now_s)
   return wait < 1 ? 1 : wait;
 }
 
+struct HeatWake {
+  HeatTargets targets;
+  HeatStep step;
+  int64_t next_s; // heat_next_s()
+};
+
+// A wake's step as the device runs it, all but the hardware: the targets of the
+// hour, the step, and when the next one is due.
+inline HeatWake heat_wake(int64_t now_s, const HeatReading &reading, int32_t second_of_day,
+                          const HeatSettings &settings, HeatControlState &control, X2dState &link_state,
+                          PacketRadio &radio, HeatRecorder *recorder)
+{
+  heat_state_check(control);
+  HeatWake w;
+  w.targets = heat_targets(settings.schedule, settings.max_c, second_of_day);
+  PiController controller(control.control, settings.control);
+  X2dLink link(link_state, settings.link);
+  w.step = heat_loop_step(now_s, reading, w.targets, controller, control, link, radio, recorder);
+  w.next_s = heat_next_s(w.step, now_s, settings.schedule, second_of_day);
+  return w;
+}
+
 // For a device about to go off for good: leaves the receiver at "off". Tries again
 // without waiting, as nothing will run later.
 inline LinkReport heat_loop_stop(int64_t now_s, HeatLink &link, PacketRadio &radio)

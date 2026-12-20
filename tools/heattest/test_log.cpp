@@ -259,21 +259,18 @@ static void write_run(const char *image, const char *truth, int sectors)
         offset += 2.5;
       const int64_t wall_ms = (wall0 + w) * 1000 + (int64_t)(offset * 1000);
       const int32_t second = synced ? (int32_t)((wall_ms / 1000 + 3600) % 86400) : HEAT_NO_CLOCK;
-      const HeatTargets targets = heat_targets(schedule, 25, second);
       if (fault && w % 600 == 0)
         log.sensor_id = 0x3b;
-      heat_state_check(state);
-      PiController controller(state.control, settings.heat.control);
-      X2dLink link(link_state, X2dConfig());
       radio.now_s = t;
       if (rng() % 40 == 0)
         radio.refuse.push_back(RadioResult::NotSent);
       HeatRecorder rec(f, log, settings, {synced ? wall_ms : 0, cause, refreshes});
-      const HeatStep s = heat_loop_step(t, {!fault, (float)read}, targets, controller, state, link, radio, &rec);
+      const HeatWake wake = heat_wake(t, {!fault, (float)read}, second, settings.heat, state, link_state, radio, &rec);
+      const HeatStep &s = wake.step;
       CHECK(log.result == 0, "%u at %lld", log.result, (long long)w);
       if (s.link.tried && s.link.result == RadioResult::Ok)
         relay = s.request.demand == HeatDemand::On;
-      held = state.control.stalled == PI_HOLDING_ECO ? 14 : targets.target_c;
+      held = state.control.stalled == PI_HOLDING_ECO ? 14 : wake.targets.target_c;
       if (synced && rng() % 4 == 0)
         real.check(f, log, t, wall_ms / 1000);
       fprintf(out, "%lld,%d,%d,%d,%d,%d,%d,%.6f,%s,%d\n", (long long)t, synced ? (int)(wall_ms / 1000 - wall0) : -1,
@@ -288,7 +285,7 @@ static void write_run(const char *image, const char *truth, int sectors)
       log.awake = refreshes % 3 ? 4 : 25;
       // As the firmware, but for the wakes the thermometer makes for itself: an
       // hour apart at most here.
-      next = t + std::min<int64_t>(heat_wait_s(heat_next_s(s, t, schedule, second), t), 3601);
+      next = t + std::min<int64_t>(heat_wait_s(wake.next_s, t), 3601);
     }
     real.add(wall0 + w + (int64_t)offset, relay, held);
     room.run(10, relay);

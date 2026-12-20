@@ -164,27 +164,22 @@ static HeatSettings heat_settings()
 void heat_step(const HeatInputs &in)
 {
   s_reading_ok = in.reading_ok;
-  heat_state_check(s_control);
   const HeatSettings settings = heat_settings();
-  const HeatSchedule &schedule = settings.schedule;
-  const HeatTargets targets = heat_targets(schedule, settings.max_c, in.second_of_day);
   RadioStack stack;
-  PiController controller(s_control.control, settings.control);
-  X2dLink link(s_link, settings.link);
-
   const int64_t now_s = heat_clock_s();
   const int64_t start_us = esp_timer_get_time();
   PartitionFlash flash;
   const HeatLogSettings logged = {settings, SLEEP_INTERVAL_S, GIT_HASH};
   HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
-  const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
-                                       stack.radio, &recorder);
-  s_next_s = heat_next_s(step, now_s, schedule, in.second_of_day);
+  const HeatWake wake = heat_wake(now_s, {in.reading_ok, in.temp_c}, in.second_of_day, settings, s_control, s_link,
+                                  stack.radio, &recorder);
+  const HeatStep &step = wake.step;
+  s_next_s = wake.next_s;
   if (step.link.tried)
     s_radio_result = (uint8_t)step.link.result;
 
   LOGI("Heat: t=%lld %.2fC target %.1f %s %u%% integral %.3f%s next in %lld s", (long long)now_s,
-       in.temp_c, targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
+       in.temp_c, wake.targets.target_c, step.request.demand == HeatDemand::On ? "ON" : "off",
        step.request.percent, s_control.control.integral, step.request.no_heat ? " NOHEAT" : "",
        (long long)(s_next_s - now_s));
   if (step.link.tried)
