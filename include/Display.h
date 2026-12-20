@@ -69,18 +69,37 @@ enum CrashStage : uint8_t {
 #define TEMP_INIT_MAX_X10  ((int16_t)-9990)   // -999.0 C
 
 #ifdef USE_RADIO_SX1231
-// Heater control, as the panel shows it. Only slow quantities: the relay's own
-// on/off state is absent on purpose, because showing it would tempt a redraw at
-// every flip.
+#define HEAT_CHART_MINUTES 1440
+#define HEAT_CHART_DAYS 31
+#define HEAT_NO_TARGET ((int16_t)0x8000)
+#define HEAT_NO_DAY 0xFF
+
+// What the heating did, for the two charts. Oldest first.
+struct HeatChart {
+  int16_t target_x10[HEAT_CHART_MINUTES]; // the last one is the current minute
+  uint8_t on[HEAT_CHART_MINUTES];
+  uint8_t day[HEAT_CHART_DAYS]; // hours of heat x 10 per calendar day, the last one is today
+};
+
+enum HeatActivity : uint8_t {
+  HEAT_IS_OFF = 0,  // no heat planned
+  HEAT_IS_WAITING,  // the off part of a cycle
+  HEAT_IS_ON,
+};
+
+// Heater control, as the panel shows it. None of this is a reason to redraw: the
+// panel shows the moment of the last redraw.
 struct HeatDisplay {
   bool enabled;        // heater control is built in, not just a radio fitted
   bool radio_fault;    // the last attempt to reach the radio failed
   bool duty_limited;   // the last burst was refused by the hourly airtime limit
   bool no_heat;        // full demand for too long, and the target not reached since
   bool no_log;         // the heating log did not take the last record
+  HeatActivity activity;
   uint8_t percent;     // on-fraction of the running cycle
   float target_c;      // what is being held
   uint32_t bursts;     // sent since power-on
+  const HeatChart *chart; // set whenever enabled is
 };
 #endif
 

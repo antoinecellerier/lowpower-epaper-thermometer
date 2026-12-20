@@ -5,6 +5,7 @@
 //   ./tools/sim/render_display                  # all sizes
 //   ./tools/sim/render_display 920x680          # specific size
 //   ./tools/sim/render_display 296x128 200x200  # multiple
+//   ./tools/sim/render_display --check          # no badge over the heater sign
 
 #include "Adafruit_GFX.h"
 #include "DisplayRenderer.h"
@@ -72,6 +73,111 @@ static void save_and_convert(const char *size_name, const char *suffix,
   printf("  %s\n", png);
 }
 
+// Any mix of badges the firmware can raise, the heating fault itself unchanged.
+static void random_badges(DisplayStats &s, time_t now)
+{
+  auto one_in = [](int n) { return rand() % n == 0; };
+  s.power_efficient = one_in(2);
+  s.experiment_arm = one_in(4) ? 2 : 0;
+  s.dummy_sensor = one_in(3);
+  s.mock_data = one_in(3);
+  s.ppk2_instrumented = one_in(3);
+  s.resync_overridden = one_in(3);
+  s.refresh_overridden = one_in(3);
+  s.lut_overridden = one_in(3);
+  s.usb_window = one_in(3);
+  s.archive_fault = one_in(2) ? 1 + rand() % 3 : 0;
+  s.archive_flash_format = 7;
+  s.wifi_ok = !one_in(3);
+  s.ntp_synced = !one_in(3);
+  s.sensor_ok = !one_in(3);
+  s.heat.radio_fault = one_in(3);
+  s.heat.duty_limited = one_in(3);
+  s.heat.no_log = one_in(2);
+  if (one_in(2))
+  {
+    s.resync_fail_count = 1 + rand() % 30;
+    s.last_sync_time = now - rand() % 60 * 86400;
+  }
+  static const int16_t ppm[] = {-5268, -5102, -5390, -5241};
+  static const uint16_t win[] = {21 * 1440, 1440, 1440, 1440};
+  if (one_in(2))
+  {
+    s.clock_drift_ms = (one_in(2) ? 1 : -1) * (60000 + rand() % 9000000);
+    s.drift_window_s = rand() % 30 * 86400;
+    s.drift_ppm_hist = ppm;
+    s.drift_win_min = win;
+    s.drift_ppm_count = rand() % 5;
+  }
+  if (one_in(2))
+  {
+    s.lp_error_count = s.lp_wake_count / 2;
+    s.last_lp_op = 2;
+    s.last_lp_error = 0x107;
+  }
+  if (one_in(2))
+  {
+    s.crash_count = 1 + rand() % 20;
+    s.crash_boot_count = rand() % 9999;
+    s.crash_stage = rand() % 11;
+    s.crash_time = (uint32_t)(now - rand() % 90 * 86400);
+    s.crash_pc = 0x42008a3c;
+    snprintf(s.crash_reason, sizeof(s.crash_reason), "BROWNOU");
+    snprintf(s.crash_task, sizeof(s.crash_task), "ipc0");
+    snprintf(s.crash_elf_sha, sizeof(s.crash_elf_sha), "ab12cd34");
+  }
+}
+
+// No badge may reach the heater sign, whatever is wrong at once.
+static int check_badges(time_t now, const DisplayStats &stats)
+{
+  static const struct { int16_t w, h, x, y, sw, sh; } signs[] = {
+    {920, 680, 735, 28, 100, 94}, {200, 200, 100, 170, 39, 15},
+    {296, 128, 85, 92, 39, 15}, {212, 104, 53, 70, 39, 15},
+  };
+  static HeatChart chart;
+  struct tm nowtm;
+  localtime_r(&now, &nowtm);
+  int failed = 0;
+  for (const auto &z : signs)
+  {
+    GFXcanvas16 want(z.w, z.h), got(z.w, z.h);
+    DisplayStats s = stats;
+    mock_fill_heat(now, &chart, &s.heat);
+    s.heat.percent = 45;
+    s.heat.no_heat = true;
+    want.fillScreen(0xFFFF);
+    render_dashboard(want, z.w, z.h, 22.3f, 3842, false, now, &nowtm, s);
+    // The box must hold the whole sign and nothing else, or this checks nothing.
+    int ink = 0, around = 0;
+    for (int y = z.y - 1; y <= z.y + z.sh; y++)
+      for (int x = z.x - 1; x <= z.x + z.sw; x++)
+      {
+        const bool inside = x >= z.x && x < z.x + z.sw && y >= z.y && y < z.y + z.sh;
+        (inside ? ink : around) += want.getPixel(x, y) == 0;
+      }
+
+    int covered = 0;
+    for (int n = 0; n < 2000; n++)
+    {
+      DisplayStats mix = s;
+      random_badges(mix, now);
+      got.fillScreen(0xFFFF);
+      render_dashboard(got, z.w, z.h, n % 2 ? 22.3f : -18.8f, 3842, false, now, &nowtm, mix);
+      bool same = true;
+      for (int y = z.y; y < z.y + z.sh; y++)
+        for (int x = z.x; x < z.x + z.sw; x++)
+          same = same && got.getPixel(x, y) == want.getPixel(x, y);
+      covered += !same;
+    }
+    const bool ok = covered == 0 && around == 0 && ink > 100;
+    printf("%s %dx%d: badges reach the heater sign in %d of 2000 mixes (ink %d, around it %d)\n",
+           ok ? "ok  " : "FAIL", z.w, z.h, covered, ink, around);
+    failed += !ok;
+  }
+  return failed;
+}
+
 int main(int argc, char **argv)
 {
   time_t now = time(NULL);
@@ -81,6 +187,9 @@ int main(int argc, char **argv)
   TempReading mock_history[TEMP_HISTORY_SIZE];
   static HourlyEntry mock_hourly[HOURLY_HISTORY_SIZE]; // static: 4320 bytes, avoid stack overflow
   DisplayStats stats = mock_make_stats(now, mock_history, mock_hourly);
+
+  if (argc > 1 && strcmp(argv[1], "--check") == 0)
+    return check_badges(now, stats) ? 1 : 0;
 
   // Noisy variant: exercises smart eviction (TempHistory.h) with more
   // delta-triggered readings than the buffer holds
@@ -313,46 +422,93 @@ int main(int argc, char **argv)
                       now, &nowtm, usb_stats);
     save_and_convert(cfg.name, "_usb", canvas);
 
-    // Scenario 12: heater control, working. Only the large panel has the block;
-    // the others show the burst count in the footer and otherwise nothing new.
+    // Scenario 12: heater control (docs/heater-display-design.md). The sign is
+    // set by hand, as what the mock day gives depends on the hour.
     canvas.fillScreen(0xFFFF);
+    static HeatChart heat_chart;
     DisplayStats heat_stats = stats;
     heat_stats.dummy_sensor = false;
     heat_stats.mock_data = false;
     heat_stats.power_efficient = true;
-    heat_stats.heat.enabled = true;
-    heat_stats.heat.target_c = 19.0f;
-    heat_stats.heat.percent = 35;
-    heat_stats.heat.bursts = 5120;
+    mock_fill_heat(now, &heat_chart, &heat_stats.heat);
+    heat_stats.heat.percent = 45;
+    heat_stats.heat.activity = HEAT_IS_ON;
     render_dashboard(canvas, cfg.w, cfg.h,
-                      18.7f, 3842, false,
+                      22.3f, 3842, false,
                       now, &nowtm, heat_stats);
     save_and_convert(cfg.name, "_heat", canvas);
 
-    // Scenario 12b: the radio stopped answering and the room gave up on its
-    // target, on a debug build: the widest these badges get, in two thirds of
-    // the usual width on the large panel. "-18.8" is the widest reading.
+    canvas.fillScreen(0xFFFF);
+    heat_stats.heat.activity = HEAT_IS_WAITING;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      22.3f, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_heatwait", canvas);
+
+    // No heat planned: no sign at all.
+    canvas.fillScreen(0xFFFF);
+    heat_stats.heat.percent = 0;
+    heat_stats.heat.activity = HEAT_IS_OFF;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      22.3f, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_heatoff", canvas);
+
+    // Scenario 12b: targets far above and far below the room, which run along
+    // the edges, and a log that only goes back 8 hours.
+    canvas.fillScreen(0xFFFF);
+    static HeatChart far_chart;
+    far_chart = heat_chart;
+    for (int i = 0; i < HEAT_CHART_MINUTES; i++)
+    {
+      const bool known = i >= HEAT_CHART_MINUTES - 8 * 60;
+      far_chart.target_x10[i] = !known ? HEAT_NO_TARGET : i < HEAT_CHART_MINUTES - 2 * 60 ? 140 : 280;
+      far_chart.on[i] = known && far_chart.on[i];
+    }
+    memset(far_chart.day, HEAT_NO_DAY, HEAT_CHART_DAYS - 1);
+    DisplayStats far_stats = heat_stats;
+    far_stats.heat.chart = &far_chart;
+    far_stats.heat.target_c = 28.0f;
+    far_stats.heat.percent = 100;
+    far_stats.heat.activity = HEAT_IS_ON;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      22.3f, 3842, false,
+                      now, &nowtm, far_stats);
+    save_and_convert(cfg.name, "_heatfar", canvas);
+
+    // Scenario 12c: the sensor failed, so the heat is off and should not be.
+    canvas.fillScreen(0xFFFF);
+    heat_stats.sensor_ok = false;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      TEMP_NO_PREVIOUS, 3842, false,
+                      now, &nowtm, heat_stats);
+    save_and_convert(cfg.name, "_heatnosensor", canvas);
+    heat_stats.sensor_ok = true;
+
+    // Scenario 12d: the radio stopped answering and the room gave up on its
+    // target, on a debug build: the widest these badges get, and they must stop
+    // short of the sign. "-18.8" is the widest reading.
     canvas.fillScreen(0xFFFF);
     heat_stats.power_efficient = false;
     heat_stats.heat.radio_fault = true;
     heat_stats.heat.no_heat = true;
     heat_stats.heat.no_log = true;
     heat_stats.heat.percent = 100;
-    heat_stats.heat.target_c = 16.0f;
     render_dashboard(canvas, cfg.w, cfg.h,
                       -18.8f, 3842, false,
                       now, &nowtm, heat_stats);
     save_and_convert(cfg.name, "_norf", canvas);
 
-    // Scenario 12c: the hourly airtime is used up.
+    // Scenario 12e: the hourly airtime is used up.
     canvas.fillScreen(0xFFFF);
     heat_stats.power_efficient = true;
     heat_stats.heat.radio_fault = false;
     heat_stats.heat.no_heat = false;
+    heat_stats.heat.no_log = false;
     heat_stats.heat.duty_limited = true;
     heat_stats.heat.percent = 0;
     render_dashboard(canvas, cfg.w, cfg.h,
-                      18.7f, 3842, false,
+                      22.3f, 3842, false,
                       now, &nowtm, heat_stats);
     save_and_convert(cfg.name, "_rflim", canvas);
   }

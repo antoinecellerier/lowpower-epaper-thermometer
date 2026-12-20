@@ -20,7 +20,7 @@ FONT_SCRIPT := $(PROJECT_ROOT)/scripts/generate_font.py
 FONT_STAMP := $(PROJECT_ROOT)/include/generated/.stamp
 FONT_CONFIG := $(PROJECT_ROOT)/include/generated/font_config.h
 
-.PHONY: all clean render screenshots
+.PHONY: all check clean render screenshots
 
 all: $(TARGET)
 
@@ -45,8 +45,11 @@ $(TARGET): $(FONT_STAMP) sim_main.cpp $(PROJECT_ROOT)/src/DisplayRenderer.cpp \
 render: $(TARGET)
 	cd $(PROJECT_ROOT) && tools/sim/$(TARGET) $(SIZES)
 
-screenshots: $(TARGET)
+screenshots: $(TARGET) check
 	cd $(PROJECT_ROOT) && tools/sim/$(TARGET)
+
+check: $(TARGET)
+	./$(TARGET) --check
 
 clean:
 	rm -f $(TARGET) $(FONT_STAMP)

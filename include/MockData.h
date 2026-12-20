@@ -192,6 +192,52 @@ inline void mock_fill_hourly(time_t now, HourlyEntry *history,
   *out_latest_time = latest;
 }
 
+#ifdef USE_RADIO_SX1231
+#define MOCK_HEAT_COMFORT_C 22.0f
+#define MOCK_HEAT_ECO_C 19.5f
+
+inline bool mock_heat_comfort(int minute) { return minute >= 6 * 60 + 30 && minute < 22 * 60; }
+
+// On-fraction of a heating cycle, in percent, at a minute of the mock day.
+inline int mock_heat_percent(int minute)
+{
+  if (minute < 4 * 60 || minute >= 22 * 60) return 0;    // cooling down to eco
+  if (minute < 6 * 60 + 30) return 25;                   // holding it
+  if (minute < 9 * 60) return 100;                       // warming up
+  return minute >= 13 * 60 && minute < 16 * 60 ? 20 : 45; // holding comfort, some sun
+}
+
+// A day of heater control and a month of daily totals. Like the curve of
+// mock_fill_sparkline() it belongs to, the day starts at the left edge.
+inline void mock_fill_heat(time_t now, HeatChart *chart, HeatDisplay *heat)
+{
+  const int cycle = 15, last = HEAT_CHART_MINUTES - 1;
+  struct tm t;
+  localtime_r(&now, &t);
+  const int midnight = last - (t.tm_hour * 60 + t.tm_min);
+  int today = 0;
+  for (int i = 0; i <= last; i++)
+  {
+    chart->target_x10[i] = (mock_heat_comfort(i) ? MOCK_HEAT_COMFORT_C : MOCK_HEAT_ECO_C) * 10;
+    chart->on[i] = i % cycle * 100 < mock_heat_percent(i) * cycle;
+    today += i >= midnight && chart->on[i];
+  }
+  for (int i = 0; i < HEAT_CHART_DAYS - 1; i++)
+    chart->day[i] = 60 + i * 37 % 50;
+  chart->day[10] = 0; // a warm day
+  chart->day[HEAT_CHART_DAYS - 1] = today / 6;
+
+  *heat = {};
+  heat->enabled = true;
+  // The day ends without heat. The sign is worth showing all the same.
+  heat->percent = 40;
+  heat->activity = HEAT_IS_WAITING;
+  heat->target_c = MOCK_HEAT_ECO_C;
+  heat->bursts = 5120;
+  heat->chart = chart;
+}
+#endif
+
 // Populate a DisplayStats struct with a complete set of mock data.
 // Used by the simulator; device code calls the fill functions directly.
 inline DisplayStats mock_make_stats(time_t now,

@@ -7,6 +7,7 @@
 #include "DisplayRenderer.h"
 #include "HistoryStore.h"   // HistoryStoreFault, for the "! NOARCH" badge
 #include "app_common.h"
+#include "RtcHistory.h"   // time_is_plausible()
 #include "Sensor.hpp"   // TEMP_NO_PREVIOUS, the "no reading" sentinel
 #include "displays.h"  // DISPLAY_HAS_RED (panel tri-color capability)
 
@@ -298,6 +299,169 @@ static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
   }
 }
 
+// --- Heater control on the two charts (docs/heater-display-design.md) ---
+
+static bool heat_shown(const DisplayStats &stats)
+{
+#ifdef USE_RADIO_SX1231
+  return stats.heat.enabled && stats.heat.chart;
+#else
+  return false;
+#endif
+}
+
+// Right margin of both charts, which keeps them aligned. Holds the target's value.
+static int16_t heat_margin(bool large) { return large ? 62 : 18; }
+
+#ifdef USE_RADIO_SX1231
+// How far from the temperatures a target may be and still stretch the scale.
+#define HEAT_STRETCH_C 1.5f
+
+struct HeatPlot {
+  Rect chart;        // the temperature curve's area
+  int16_t top, bot;  // where a target off the scale runs
+  int16_t axis_y;    // the strip ends just above it
+  float t_min, t_range;
+  bool large;
+
+  int16_t y(float t) const
+  {
+    if (t > t_min + t_range) return top;
+    if (t < t_min) return bot;
+    return chart.y + chart.h - 1 - (int16_t)((t - t_min) / t_range * (chart.h - 1));
+  }
+  int minute(int16_t col) const { return (col * 2 + 1) * HEAT_CHART_MINUTES / (chart.w * 2); }
+};
+
+// Widens the range to take in the targets near it. Says on which sides others
+// are left out.
+static void heat_stretch(const HeatDisplay &heat, float &t_min, float &t_max,
+                          bool &above, bool &below)
+{
+  const float data_min = t_min, data_max = t_max;
+  for (int i = 0; i <= HEAT_CHART_MINUTES; i++)
+  {
+    if (i < HEAT_CHART_MINUTES && heat.chart->target_x10[i] == HEAT_NO_TARGET)
+      continue;
+    const float t = i < HEAT_CHART_MINUTES ? heat.chart->target_x10[i] / 10.0f : heat.target_c;
+    if (t > data_max + HEAT_STRETCH_C)
+      above = true;
+    else if (t < data_min - HEAT_STRETCH_C)
+      below = true;
+    else
+    {
+      t_min = min(t_min, t);
+      t_max = max(t_max, t);
+    }
+  }
+}
+
+// Dashed, with a dotted riser at each change, and its value in the margin.
+static void draw_heat_target(Adafruit_GFX &gfx, const HeatPlot &p, const HeatDisplay &heat)
+{
+  const int16_t dash = p.large ? 9 : 4, period = p.large ? 14 : 6, riser = p.large ? 4 : 3;
+  int16_t prev = -1;
+  for (int16_t i = 0; i < p.chart.w; i++)
+  {
+    const int16_t target = heat.chart->target_x10[p.minute(i)];
+    if (target == HEAT_NO_TARGET)
+    {
+      prev = -1;
+      continue;
+    }
+    const int16_t x = p.chart.x + i, y = p.y(target / 10.0f);
+    if (prev >= 0)
+      for (int16_t v = min(prev, y); v < max(prev, y) - 1; v += riser)
+        gfx.drawPixel(x, v, EPD_BLACK);
+    prev = y;
+    if (i % period < dash)
+      gfx.drawPixel(x, y, EPD_BLACK);
+  }
+
+  char text[12];
+  const int tenths = (int)lroundf(heat.target_c * 10);
+  snprintf(text, sizeof(text), tenths % 10 ? "%.1f" : "%.0f", heat.target_c);
+  gfx.setFont(p.large ? &FreeSans12pt7b : &TomThumb);
+  gfx.setTextSize(1);
+  gfx.setTextColor(EPD_BLACK);
+  gfx.setTextWrap(false);
+  const int16_t x = p.chart.x + p.chart.w + (p.large ? 12 : 4);
+  const int16_t y = p.y(heat.target_c);
+  const bool up = heat.target_c > p.t_min + p.t_range, down = heat.target_c < p.t_min;
+  const int16_t base = p.large ? constrain(y + 8, p.top + 18, p.axis_y - 24)
+                               : constrain(y + 3, p.top + 4, p.bot);
+  gfx.setCursor(x, base);
+  gfx.print(text);
+  gfx.setTextWrap(true);
+
+  // Off the scale: an arrow, under the value when above and over it when below.
+  const int16_t rows = p.large ? 7 : 3, ax = x + (p.large ? 22 : 4);
+  const int16_t ay = up ? base + (p.large ? 6 : 3) : base - (p.large ? 24 : 11);
+  if (up || down)
+    for (int16_t i = 0; i < rows; i++)
+    {
+      const int16_t half = up ? i : rows - 1 - i;
+      gfx.drawFastHLine(ax - half, ay + i, 2 * half + 1, EPD_BLACK);
+    }
+}
+
+// When the heater was on. On a small panel a column is several minutes, too
+// coarse for single cycles: ticks then stand closer the more it heated.
+static void draw_heat_strip(Adafruit_GFX &gfx, const HeatPlot &p, const HeatChart &heat)
+{
+  const int16_t h = p.large ? 7 : 4;
+  const int around = 22; // minutes each way: evens out a cycle
+  float owed = 0.5f;
+  for (int16_t i = 0; i < p.chart.w; i++)
+  {
+    const int m = p.minute(i);
+    bool tick = heat.on[m];
+    if (!p.large)
+    {
+      int on = 0, n = 0;
+      for (int k = max(0, m - around); k <= min(HEAT_CHART_MINUTES - 1, m + around); k++, n++)
+        on += heat.on[k];
+      owed = on ? owed + (float)on / n : 0.5f;
+      tick = owed >= 1;
+      owed -= tick;
+    }
+    if (tick)
+      gfx.drawFastVLine(p.chart.x + i, p.axis_y - h, h, EPD_BLACK);
+  }
+}
+
+// Hours of heat per calendar day, at the foot of the 30-day chart.
+static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t chart_x, int16_t chart_w,
+                            int16_t bottom, time_t oldest, float seconds, time_t now)
+{
+  const int full_h = 17, bar_w = 7;
+  int top = 40; // 4 hours: a full bar, unless a day had more
+  for (int i = 0; i < HEAT_CHART_DAYS; i++)
+    if (heat.day[i] != HEAT_NO_DAY)
+      top = max(top, (int)heat.day[i]);
+
+  struct tm today;
+  localtime_r(&now, &today);
+  for (int i = 0; i < HEAT_CHART_DAYS; i++)
+  {
+    if (heat.day[i] == HEAT_NO_DAY)
+      continue;
+    struct tm from = {}, to = {};
+    from.tm_year = to.tm_year = today.tm_year;
+    from.tm_mon = to.tm_mon = today.tm_mon;
+    from.tm_mday = today.tm_mday - (HEAT_CHART_DAYS - 1 - i);
+    to.tm_mday = from.tm_mday + 1;
+    from.tm_isdst = to.tm_isdst = -1;
+    const float a = max(0.0f, (float)(mktime(&from) - oldest));
+    const float b = min(seconds, (float)(mktime(&to) - oldest));
+    const int16_t h = (heat.day[i] * full_h + top / 2) / top;
+    if (b > a && h > 0)
+      gfx.fillRect(chart_x + (int16_t)((a + b) / 2 / seconds * chart_w) - bar_w / 2,
+                   bottom - h, bar_w, h, EPD_BLACK);
+  }
+}
+#endif // USE_RADIO_SX1231
+
 void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
                        const DisplayStats &stats, time_t now)
 {
@@ -312,11 +476,16 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t label_w = large ? 40 : (medium ? 20 : 16);
   int16_t pad_top = large ? 12 : 4;
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
-  int16_t pad_right = large ? 8 : 3;
+  const bool heat = heat_shown(stats);
+  int16_t pad_right = heat ? heat_margin(large) : (large ? 8 : 3);
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
   int16_t chart_w = zone.w - label_w - pad_right;
   int16_t chart_h = zone.h - pad_top - pad_bot;
+  const int16_t axis_y = chart_y + chart_h;
+  const bool hour_labels = chart_h > 30;
+  if (heat)
+    chart_h -= large ? 16 : 7; // the strip
 
   if (chart_w < 10 || chart_h < 10) return;
 
@@ -362,6 +531,21 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
     if (t > t_max) t_max = t;
   }
 
+#ifdef USE_RADIO_SX1231
+  bool target_above = false, target_below = false;
+  if (heat)
+    heat_stretch(stats.heat, t_min, t_max, target_above, target_below);
+  const int16_t heat_top = chart_y + (large ? 3 : 0);
+  const int16_t heat_bot = chart_y + chart_h - 1 - (large ? 3 : 0);
+  const int16_t rail = large ? 14 : 5; // beyond the scale, for a target far off it
+  if (target_above)
+  {
+    chart_y += rail;
+    chart_h -= rail;
+  }
+  if (target_below)
+    chart_h -= rail;
+#endif
   pad_y_range(t_min, t_max);
   float t_range = t_max - t_min;
   float time_range = (float)(now - window_start);
@@ -369,6 +553,16 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   // Dotted gridlines + Y-axis labels — adaptive step based on chart height
   draw_y_grid(gfx, zone.x, label_w, chart_x, chart_y, chart_w, chart_h,
               large, t_min, t_range);
+
+#ifdef USE_RADIO_SX1231
+  if (heat)
+  {
+    const HeatPlot plot = {{chart_x, chart_y, chart_w, chart_h}, heat_top, heat_bot, axis_y,
+                           t_min, t_range, large};
+    draw_heat_target(gfx, plot, stats.heat);
+    draw_heat_strip(gfx, plot, *stats.heat.chart);
+  }
+#endif
 
   // Collect data points within the 24h window
   int16_t px_arr[TEMP_HISTORY_SIZE];
@@ -430,6 +624,12 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
       gfx.drawLine(prev_sx, prev_sy, cur_sx, cur_sy, EPD_BLACK);
       if (large) // thicker line on large displays
         gfx.drawLine(prev_sx, prev_sy + 1, cur_sx, cur_sy + 1, EPD_BLACK);
+      if (large && heat) // and more so beside a target, the same on steep stretches
+      {
+        gfx.drawLine(prev_sx, prev_sy - 1, cur_sx, cur_sy - 1, EPD_BLACK);
+        gfx.drawLine(prev_sx - 1, prev_sy, cur_sx - 1, cur_sy, EPD_BLACK);
+        gfx.drawLine(prev_sx + 1, prev_sy, cur_sx + 1, cur_sy, EPD_BLACK);
+      }
 
       prev_sx = cur_sx;
       prev_sy = cur_sy;
@@ -438,10 +638,10 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
 
   // Current reading: filled dot at the rightmost point
   if (num_pts > 0)
-    gfx.fillCircle(px_arr[num_pts-1], py_arr[num_pts-1], large ? 4 : 2, EPD_BLACK);
+    gfx.fillCircle(px_arr[num_pts-1], py_arr[num_pts-1], large ? (heat ? 6 : 4) : 2, EPD_BLACK);
 
   // X-axis labels at round wall-clock hours: 0h, 6h, 12h, 18h
-  if (chart_h > 30)
+  if (hour_labels)
   {
     gfx.setFont(large ? &FreeSans9pt7b : &TomThumb);
     gfx.setTextSize(1);
@@ -460,7 +660,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
       int16_t mark_x = chart_x + (int16_t)((float)(mark_time - window_start) / time_range * chart_w);
       if (mark_x >= chart_x + 5 && mark_x <= chart_x + chart_w - 10)
       {
-        gfx.drawLine(mark_x, chart_y + chart_h - 2, mark_x, chart_y + chart_h + 1, EPD_BLACK);
+        gfx.drawLine(mark_x, axis_y - (heat ? 0 : 2), mark_x, axis_y + 1, EPD_BLACK);
 
         struct tm mark_tm;
         localtime_r(&mark_time, &mark_tm);
@@ -468,7 +668,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
         snprintf(hlabel, sizeof(hlabel), "%dh", mark_tm.tm_hour);
         int16_t hlx, hly; uint16_t hlw, hlh;
         gfx.getTextBounds(hlabel, 0, 0, &hlx, &hly, &hlw, &hlh);
-        gfx.setCursor(mark_x - hlw / 2 - hlx, chart_y + chart_h + 3 + hlh);
+        gfx.setCursor(mark_x - hlw / 2 - hlx, axis_y + 3 + hlh);
         gfx.print(hlabel);
       }
       mark_time += 6 * 3600;
@@ -718,6 +918,11 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   float total_seconds = (float)(total_pts - 1) * 3600;
   draw_monthly_xlabels(gfx, chart_x, chart_y, chart_w, chart_h,
                         true, oldest_time, total_seconds);
+#ifdef USE_RADIO_SX1231
+  if (heat_shown(stats))
+    draw_heat_days(gfx, *stats.heat.chart, chart_x, chart_w, zone.y + zone.h - 5,
+                   oldest_time, total_seconds, now);
+#endif
 
   free(py_avg); free(py_min); free(py_max);
 }
@@ -867,6 +1072,12 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
   int16_t pad_top = large ? 8 : 3;
   int16_t pad_bot = large ? 22 : (zone.h > 30 ? 10 : 2);
   int16_t pad_right = large ? 6 : 3;
+  if (heat_shown(stats))
+  {
+    pad_right = heat_margin(large);
+    if (large)
+      pad_bot += 24; // the heat per day
+  }
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
   int16_t chart_w = zone.w - label_w - pad_right;
@@ -885,9 +1096,9 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
                           label_w, large, stats);
 }
 
-void render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
-                  uint32_t battery_mv, bool low_battery,
-                  const struct tm *nowtm)
+int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
+                     uint32_t battery_mv, bool low_battery,
+                     const struct tm *nowtm, int16_t reserve)
 {
   // Three tiers: compact (landscape embed), normal (200x200), large (920x680)
   bool compact = (w < 160);
@@ -944,7 +1155,7 @@ void render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
 
   int16_t bat_text_end = bat_x + bat_w + (large ? 12 : 6) + (int16_t)tbw;
   int16_t min_gap = large ? 20 : 10;
-  int16_t avail_w = (x + w - 6) - bat_text_end - min_gap;
+  int16_t avail_w = (x + w - 6) - bat_text_end - reserve - min_gap;
 
   // Skip date if clock is pre-NTP (year looks bogus)
   bool year_ok = (nowtm->tm_year + 1900) >= 2024;
@@ -970,6 +1181,7 @@ void render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
 
   gfx.setCursor(x + w - tbw - 6 - tbx, text_baseline);
   gfx.print(time_str);
+  return bat_text_end;
 }
 
 // Compact span: "45m" under an hour, "7h" under a day, "21d" beyond.
@@ -1155,8 +1367,10 @@ static int16_t indicator_line_h(Adafruit_GFX &gfx, const Layout &L)
   return (int16_t)bh + (large ? 6 : 3);
 }
 
+// `later_w`: width of the lines after the first.
 static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
-                                       const DisplayStats &stats, time_t now)
+                                       const DisplayStats &stats, time_t now,
+                                       int16_t later_w)
 {
   // Only render when there's an issue — no clutter when things are normal
   bool significant_drift = abs(stats.clock_drift_ms) >= 60000;  // >= 1 minute
@@ -1461,6 +1675,8 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
   while (t < ntok && lines_drawn < max_lines)
   {
     bool last_line = (lines_drawn == max_lines - 1);
+    if (lines_drawn > 0)
+      max_w = min(max_w, later_w);
     int len = 0;
     int16_t line_w = 0;
     line[0] = '\0';
@@ -1535,40 +1751,160 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
 }
 
 #ifdef USE_RADIO_SX1231
-// Heater control, beside the temperature: what is being held, and how hard the
-// heater works for it, as a figure and a bar. Large panels only.
-static void render_heat(Adafruit_GFX &gfx, const Rect &z, const HeatDisplay &heat)
+// --- Heater control: the sign (docs/heater-display-design.md) ---
+
+// What to show, most important first. Nothing when no heat is wanted, so that a
+// sign always stands for heating at work, or that should be.
+enum HeatSign : uint8_t { SIGN_NONE, SIGN_FAULT, SIGN_ON, SIGN_WAITING };
+
+static HeatSign heat_sign(float temp, const DisplayStats &stats, time_t now)
 {
-  const int16_t pad = 20;
-  const int16_t x = z.x + pad, w = z.w - 2 * pad;
-  const int16_t row = z.h / 3;
-  char text[24];
+  const HeatDisplay &heat = stats.heat;
+  if (!heat_shown(stats))
+    return SIGN_NONE;
+  // The room is not being heated as asked. Without a clock the target stays at
+  // eco; without a reading the heat stops.
+  if (heat.radio_fault || heat.duty_limited || heat.no_heat || temp == TEMP_NO_PREVIOUS ||
+      !time_is_plausible(now))
+    return SIGN_FAULT;
+  return heat.activity == HEAT_IS_ON ? SIGN_ON : heat.activity == HEAT_IS_WAITING ? SIGN_WAITING : SIGN_NONE;
+}
 
-  for (int16_t y = z.y + pad; y < z.y + z.h - pad; y += 4)
-    gfx.drawPixel(z.x, y, EPD_BLACK);
+// The inside of a radiator: a gauge of the on-time, black or grey, behind fins.
+static void draw_radiator_gauge(Adafruit_GFX &gfx, const Rect &in, int16_t fill, bool grey)
+{
+  const int16_t level = in.y + in.h - fill;
+  for (int16_t y = level; y < in.y + in.h; y++)
+    for (int16_t x = in.x; x < in.x + in.w; x++)
+      if (!grey || (x + y) % 2 == 0)
+        gfx.drawPixel(x, y, EPD_BLACK);
+}
 
+static int16_t radiator_fill(uint8_t percent, int16_t h, int16_t least)
+{
+  return percent ? max((int)least, (min((int)percent, 100) * h + 50) / 100) : 0;
+}
+
+// A fin is white where it crosses a black level.
+static void draw_radiator_fin(Adafruit_GFX &gfx, int16_t x, int16_t w, const Rect &in, int16_t fill, bool grey)
+{
+  gfx.fillRect(x, in.y, w, in.h - fill, EPD_BLACK);
+  gfx.fillRect(x, in.y + in.h - fill, w, fill, grey ? EPD_BLACK : EPD_WHITE);
+}
+
+static void draw_wave(Adafruit_GFX &gfx, float x, int16_t y, int16_t h, int16_t w, float swing)
+{
+  for (int16_t i = 0; i < h; i++)
+    gfx.drawFastHLine((int16_t)lroundf(x + sinf(i * 2 * (float)M_PI / h) * swing), y + i, w, EPD_BLACK);
+}
+
+// For the 920x680 panel: the symbol above the radiator.
+#define HEAT_SIGN_W 100
+#define HEAT_SIGN_H 94
+
+static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
+{
+  const int16_t w = HEAT_SIGN_W, body_y = y + 39, body_h = 50, fins = 5;
+  const bool grey = sign == SIGN_WAITING;
+  for (int16_t i = 0; i < 3; i++)
+    gfx.drawRoundRect(x + i, body_y + i, w - 2 * i, body_h - 2 * i, 6, EPD_BLACK);
+  const Rect in = {(int16_t)(x + 5), (int16_t)(body_y + 5), w - 10, body_h - 10};
+  const int16_t fill = radiator_fill(percent, in.h, 4);
+  draw_radiator_gauge(gfx, in, fill, grey);
+  for (int16_t i = 1; i <= fins; i++)
+    draw_radiator_fin(gfx, x + i * w / (fins + 1) - 1, 3, in, fill, grey);
+  gfx.fillRect(x + 15, body_y + body_h, 6, 5, EPD_BLACK);
+  gfx.fillRect(x + w - 21, body_y + body_h, 6, 5, EPD_BLACK);
+
+  const int16_t cx = x + w / 2;
+  if (sign == SIGN_FAULT)
+  {
+    gfx.fillRect(cx - 3, y + 1, 7, 20, EPD_BLACK);
+    gfx.fillRect(cx - 3, y + 26, 7, 7, EPD_BLACK);
+  }
+  else if (sign == SIGN_ON)
+  {
+    for (int16_t i = 1; i <= 3; i++)
+      draw_wave(gfx, x + w * i / 4 - 1, y + 2, 30, 3, 5);
+  }
+  else
+  {
+    static const struct { int16_t x, y, size; } zs[] = {{-16, 19, 11}, {1, 4, 18}};
+    for (const auto &z : zs)
+    {
+      const int16_t zx = cx + z.x, zy = y + z.y;
+      gfx.fillRect(zx, zy, z.size, 3, EPD_BLACK);
+      gfx.fillRect(zx, zy + z.size, z.size, 3, EPD_BLACK);
+      for (int16_t i = -1; i <= 1; i++)
+        gfx.drawLine(zx + z.size - 3 + i, zy + 2, zx + 2 + i, zy + z.size, EPD_BLACK);
+    }
+  }
+}
+
+// For every smaller panel: the symbol beside the radiator.
+#define HEAT_SIGN_SMALL_W 39
+#define HEAT_SIGN_SMALL_H 15
+
+static void draw_heat_sign_small(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
+{
+  const bool grey = sign == SIGN_WAITING;
+  gfx.drawRoundRect(x, y, 25, 13, 2, EPD_BLACK);
+  gfx.fillRect(x + 4, y + 13, 2, 2, EPD_BLACK);
+  gfx.fillRect(x + 19, y + 13, 2, 2, EPD_BLACK);
+  const Rect in = {(int16_t)(x + 2), (int16_t)(y + 2), 21, 9};
+  const int16_t fill = radiator_fill(percent, in.h, 2);
+  draw_radiator_gauge(gfx, in, fill, grey);
+  for (int16_t i = 1; i <= 3; i++)
+    draw_radiator_fin(gfx, x + 6 * i, 1, in, fill, grey);
+
+  const int16_t sx = x + 29;
+  if (sign == SIGN_FAULT)
+  {
+    gfx.fillRect(sx + 2, y, 3, 8, EPD_BLACK);
+    gfx.fillRect(sx + 2, y + 10, 3, 3, EPD_BLACK);
+  }
+  else if (sign == SIGN_ON)
+  {
+    draw_wave(gfx, sx + 1, y, 13, 2, 1.4f);
+    draw_wave(gfx, sx + 6, y, 13, 2, 1.4f);
+  }
+  else
+  {
+    static const struct { int16_t x, y, size; } zs[] = {{0, 8, 4}, {4, 0, 6}};
+    for (const auto &z : zs)
+    {
+      gfx.drawFastHLine(sx + z.x, y + z.y, z.size, EPD_BLACK);
+      gfx.drawFastHLine(sx + z.x, y + z.y + z.size - 1, z.size, EPD_BLACK);
+      gfx.drawLine(sx + z.x + z.size - 1, y + z.y, sx + z.x, y + z.y + z.size - 1, EPD_BLACK);
+    }
+  }
+}
+
+// Battery over time, for the panels that have the sign beside them.
+static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool date,
+                                  uint32_t battery_mv, bool low_battery, const struct tm *nowtm)
+{
+  const uint16_t color = low_battery ? EPD_RED : EPD_BLACK;
+  char text[16];
+  gfx.setFont(&Org_01);
   gfx.setTextSize(1);
-  gfx.setTextColor(EPD_BLACK);
   gfx.setTextWrap(false);
-  gfx.setFont(&FreeSans12pt7b);
-  const int16_t ascent = 17;
 
-  gfx.setCursor(x, z.y + row - (row - ascent) / 2);
-  gfx.print("target");
-  snprintf(text, sizeof(text), "%.1f C", heat.target_c);
-  gfx.setCursor(x + w - text_width(gfx, text), z.y + row - (row - ascent) / 2);
+  draw_battery_icon(gfx, x, y, 12, 6, battery_mv, color);
+  snprintf(text, sizeof(text), "%.2fV", battery_mv / 1000.0f);
+  gfx.setTextColor(color);
+  gfx.setCursor(x + 18, y + 5);
   gfx.print(text);
 
-  gfx.setCursor(x, z.y + 2 * row - (row - ascent) / 2);
-  gfx.print("heat");
-  snprintf(text, sizeof(text), "%u %%", (unsigned)heat.percent);
-  gfx.setCursor(x + w - text_width(gfx, text), z.y + 2 * row - (row - ascent) / 2);
+  // No date before the clock is set, as on the other panels.
+  if (date && nowtm->tm_year + 1900 >= 2024)
+    snprintf(text, sizeof(text), "%s %d  %02d:%02d", month_abbr[nowtm->tm_mon], nowtm->tm_mday,
+             nowtm->tm_hour, nowtm->tm_min);
+  else
+    snprintf(text, sizeof(text), "%02d:%02d", nowtm->tm_hour, nowtm->tm_min);
+  gfx.setTextColor(EPD_BLACK);
+  gfx.setCursor(x, y + 14);
   gfx.print(text);
-
-  const int16_t bar_h = 16;
-  const int16_t bar_y = z.y + 2 * row + (row - bar_h) / 2 - 6;
-  gfx.drawRect(x, bar_y, w, bar_h, EPD_BLACK);
-  gfx.fillRect(x, bar_y, (int32_t)w * min((int)heat.percent, 100) / 100, bar_h, EPD_BLACK);
   gfx.setTextWrap(true);
 }
 #endif
@@ -1582,24 +1918,47 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
 {
   Layout L = compute_layout(w, h);
 
+  int16_t later_w = L.temp.w; // of the badge lines after the first
 #ifdef USE_RADIO_SX1231
-  // Takes the right third of the temperature zone, so the badges shrink with it.
-  if (stats.heat.enabled && !L.landscape && L.dw >= 600)
+  const bool heat = heat_shown(stats);
+  const HeatSign sign = heat_sign(temp, stats, now);
+  if (sign != SIGN_NONE && !L.landscape && L.dw >= 600)
   {
-    Rect heat = L.temp;
-    L.temp.w = L.temp.w * 2 / 3;
-    heat.x += L.temp.w;
-    heat.w -= L.temp.w;
-    render_heat(gfx, heat, stats.heat);
+    // Midway between the digits and the edge. One line of badges fits above it.
+    const int16_t x = L.dw - 185;
+    draw_heat_sign_large(gfx, x, L.temp.y + 28, sign, stats.heat.percent);
+    later_w = x - 19;
   }
 #endif
 
   render_temperature(gfx, L, temp, stats);
-  render_status_indicators(gfx, L, stats, now);
+  render_status_indicators(gfx, L, stats, now, later_w);
   render_sparkline(gfx, L.spark, stats, now);
   render_monthly_chart(gfx, L.month, stats, now);
 
   // Info bar: embedded in temp zone bottom (landscape) or separate zone (portrait)
+#ifdef USE_RADIO_SX1231
+  if (L.landscape && heat)
+  {
+    // One block under the number, out of reach of the badges.
+    const bool wide = L.temp.w >= 120;
+    const int16_t y = L.temp.y + L.temp.h - (wide ? 26 : 24);
+    render_info_stacked(gfx, L.temp.x + 4, y, wide, battery_mv, low_battery, nowtm);
+    if (sign != SIGN_NONE)
+      draw_heat_sign_small(gfx, L.temp.x + L.temp.w - (wide ? 10 : 4) - HEAT_SIGN_SMALL_W, y,
+                           sign, stats.heat.percent);
+  }
+  else if (heat && L.dw < 600)
+  {
+    draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
+    const int16_t x = render_info(gfx, L.info.x, L.info.y, L.info.w, battery_mv, low_battery, nowtm,
+                                  8 + HEAT_SIGN_SMALL_W);
+    if (sign != SIGN_NONE)
+      draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1,
+                           sign, stats.heat.percent);
+  }
+  else
+#endif
   if (L.landscape)
   {
     render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22,

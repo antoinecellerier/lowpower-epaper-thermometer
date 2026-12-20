@@ -37,9 +37,10 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
 void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
                            const DisplayStats &stats, time_t now);
 
-void render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
-                  uint32_t battery_mv, bool low_battery,
-                  const struct tm *nowtm);
+// `reserve`: width to keep free after the battery voltage. Returns where it starts.
+int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
+                     uint32_t battery_mv, bool low_battery,
+                     const struct tm *nowtm, int16_t reserve = 0);
 
 void render_footer(Adafruit_GFX &gfx, const Rect &zone,
                     time_t now, const DisplayStats &stats);
