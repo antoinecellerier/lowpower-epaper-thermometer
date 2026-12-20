@@ -121,8 +121,27 @@ Before the fault, "on", "level" and "off" of one cycle went out at t+0, t+124 an
 t+400 s, all decoded by the SDR.
 
 At the next power-up, 2026-12-20 10:31, SCK read low when driven low again, with
-radio module 1 in place of module 2 (`m1.log`).
+radio module 1 in place of module 2. Photos of module 2 show loose strands: one
+almost bridges 3V3 and GND, another has 3V3 close to a part on the top side. None
+was seen touching SCK.
 
 Open: which of these it is; the hold register and the voltage on D8 during a fault;
 why NSS lost its pull-up level; whether D8 survived
 being driven low against it.
+
+## Three hours with radio module 1, XIAO rig, 2026-12-20
+
+No fault in 3 hours with module 1 in the same breadboard holes. Build
+`363e89d-dirty` with `-DHEAT_TARGET_C=22.3f` and a temporary SCK watch, awake on
+USB, 10:31 to 13:32.
+
+| Measured | Value | Source |
+|---|---|---|
+| Bus checks good | **4305 of 4305** | `m1.log` |
+| Orders sent and decoded, right frame and both copies | 13 of 13 | `m1-compare.txt` |
+| Board clock against the host's | 0.4 % slow | fit over the 13 bursts, residuals up to 2.0 s |
+
+This points to module 2 or its wires. The fault came within about an hour of
+testing with module 2, but at irregular times, so it is not proof.
+
+Open: module 2 again after its wires are redone; the same with deep sleep.
