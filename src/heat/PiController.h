@@ -68,6 +68,12 @@ struct PiState {
   // No padding: the block is checksummed.
 };
 
+// Read by the controller and by the panel, which reads the state directly.
+// Whether the running cycle has the heat on at `now_s`.
+inline bool pi_on(const PiState &s, int64_t now_s) { return now_s < s.cycle_start_s + s.on_s; }
+// Whether the room has stopped following the target: `! NOHEAT`.
+inline bool pi_no_heat(const PiState &s) { return s.stalled != PI_FOLLOWS; }
+
 class PiController : public HeatController
 {
 public:

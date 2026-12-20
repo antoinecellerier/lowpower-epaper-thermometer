@@ -22,7 +22,7 @@ inline void heat_panel_control(HeatDisplay &d, const PiState &s, const HeatSched
 {
   d.enabled = true;
   d.percent = s.percent;
-  d.no_heat = s.stalled != PI_FOLLOWS;
+  d.no_heat = pi_no_heat(s);
   d.target_c = s.running ? s.held_c : schedule.eco_c;
 
   // The room is not heated as asked: without a reading the heat stops, and without
@@ -33,5 +33,5 @@ inline void heat_panel_control(HeatDisplay &d, const PiState &s, const HeatSched
   else if (!s.percent)
     d.sign = HEAT_SIGN_NONE;
   else
-    d.sign = clock_s < s.cycle_start_s + s.on_s ? HEAT_SIGN_ON : HEAT_SIGN_WAITING;
+    d.sign = pi_on(s, clock_s) ? HEAT_SIGN_ON : HEAT_SIGN_WAITING;
 }

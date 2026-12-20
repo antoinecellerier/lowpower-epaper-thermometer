@@ -162,11 +162,11 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
   }
 
   HeatRequest r;
-  const bool on = now_s < _s.cycle_start_s + _s.on_s;
+  const bool on = pi_on(_s, now_s);
   r.demand = on ? HeatDemand::On : HeatDemand::Off;
   r.idle = _s.on_s == 0;
   r.percent = _s.percent;
-  r.no_heat = _s.stalled != PI_FOLLOWS;
+  r.no_heat = pi_no_heat(_s);
   r.next_s = _s.cycle_start_s + (on ? _s.on_s : _c.cycle_s);
   return r;
 }
