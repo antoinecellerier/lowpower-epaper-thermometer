@@ -436,6 +436,23 @@ static void total_limit()
     CHECK(waited == 6 * 4, "%d cycles of wait", waited);
   }
   {
+    CASE("nor does a room that stays above eco all night");
+    Rig r;
+    const HeatTargets eco = {14, 14, 25, 17.5f}, comfort = {17.5f, 14, 25, 17.5f};
+    int full = 0, waited = 0;
+    for (int64_t t = 11 * 3600; t < 4 * 86400; t += 900)
+    {
+      const int second = (int)(t % 86400);
+      const bool day = second >= 11 * 3600 && second < 22 * 3600;
+      // Warms by 1.1 C over the comfort hours, so the 6 hours never run out.
+      const float temp = day ? 15 + (second - 11 * 3600) * 0.1f / 3600 : 15;
+      const HeatRequest q = r.at(t, temp, day ? comfort : eco);
+      full += q.percent == 100;
+      waited += day && q.no_heat && q.percent == 0;
+    }
+    CHECK(full == 152 && waited == 24, "%d cycles at full, %d of wait", full, waited);
+  }
+  {
     CASE("a comfort target missed is still flagged through the eco hours");
     Rig r;
     const HeatTargets eco = {14, 14, 25, 17.5f}, comfort = {17.5f, 14, 25, 17.5f};

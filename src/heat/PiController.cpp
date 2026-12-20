@@ -28,17 +28,19 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   if (!reading.ok)
     return;
 
-  // At the target nothing is left to limit. Only the highest one proves that the
-  // heat arrives: a room can be above eco with the heater off.
+  // Only the highest target proves that the heat arrives: a room can be above eco
+  // with the heater off.
   if (reading.temp_c >= targets.target_c)
   {
-    if (reading.temp_c >= targets.top_c)
-      _s.stalled = PI_FOLLOWS;
-    else if (_s.stalled == PI_HOLDING_ECO)
-      _s.stalled = PI_RETRYING;
     _s.full = 0;
-    _s.full_total_s = 0;
-    _s.whole_wait = 0;
+    if (reading.temp_c >= targets.top_c)
+    {
+      _s.stalled = PI_FOLLOWS;
+      _s.full_total_s = 0;
+      _s.whole_wait = 0;
+    }
+    else if (_s.stalled == PI_HOLDING_ECO && !_s.whole_wait)
+      _s.stalled = PI_RETRYING;
   }
   const bool spent = _s.full_total_s >= _c.max_total_s;
   if (_s.stalled == PI_HOLDING_ECO)

@@ -88,8 +88,9 @@ fields of `PiConfig`, and the values are guesses to set on recorded curves.
 | The room loses 0.5 C during the wait | the target again at once: the heat was arriving |
 | 24 hours at full demand in all | the next wait runs its whole 6 hours |
 
-Reaching the target, or a new target, clears all of them. `! NOHEAT` shows from
-the first wait until then.
+Reaching the target clears all of them, and `! NOHEAT`, which shows from the first
+wait until then. With a schedule that is the higher target: a room can be above
+eco with the heater off. A change of target starts only the 6 hours again.
 
 ### Protocol: `X2dLink`
 
