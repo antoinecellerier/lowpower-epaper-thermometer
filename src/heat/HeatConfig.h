@@ -35,6 +35,9 @@
 // local-secrets.h only: the link has no authentication, so a house code in git
 // hands the heaters to whoever reads it.
 #define HEAT_X2D_TEST_HOUSE 0x1234
+#if defined(HEAT_X2D_HOUSE) != defined(HEAT_X2D_SRC)
+#error "HEAT_X2D_HOUSE and HEAT_X2D_SRC go together: an address takes both"
+#endif
 #ifndef HEAT_X2D_HOUSE
 #define HEAT_X2D_HOUSE HEAT_X2D_TEST_HOUSE
 #endif
