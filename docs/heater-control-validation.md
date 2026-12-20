@@ -120,6 +120,9 @@ the short had cleared, or the fault needs power.
 Before the fault, "on", "level" and "off" of one cycle went out at t+0, t+124 and
 t+400 s, all decoded by the SDR.
 
+At the next power-up, 2026-12-20 10:31, SCK read low when driven low again, with
+radio module 1 in place of module 2 (`m1.log`).
+
 Open: which of these it is; the hold register and the voltage on D8 during a fault;
 why NSS lost its pull-up level; whether D8 survived
 being driven low against it.
