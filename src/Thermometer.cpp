@@ -1838,11 +1838,20 @@ bool vbus_present()
 }
 
 // Outside the DISABLE_LEDS gate on purpose: epd_fault_blink() needs the pin even
-// on the rigs that keep the LED dark. GPIO15 is LED_BUILTIN on the XIAO (yellow)
-// and the status LED on the custom board (white 0603 through R8 1k); both are
-// active-high.
+// on the rigs that keep the LED dark. The boards wire it the opposite way round, by
+// their schematics: the XIAO's (yellow, D4) from the supply to GPIO15, the custom
+// board's (white, D3 through R8) from GPIO15 to ground.
 #if defined(ARDUINO_XIAO_ESP32C6)
 #define STATUS_LED_PIN 15
+#if defined(THERMOMETER_C6_BOARD)
+#define STATUS_LED_ON 1
+#else
+#define STATUS_LED_ON 0
+#endif
+static void status_led_write(bool on)
+{
+  gpio_set_level((gpio_num_t)STATUS_LED_PIN, on ? STATUS_LED_ON : !STATUS_LED_ON);
+}
 #endif
 
 #ifndef DISABLE_LEDS
@@ -1867,7 +1876,7 @@ void initialize_status_led()
   status_led.setBrightness(128);
 #elif defined(ARDUINO_XIAO_ESP32C6)
   gpio_out_init(STATUS_LED_PIN);
-  gpio_set_level((gpio_num_t)STATUS_LED_PIN, 0);
+  status_led_write(false);
 #else
   #error "Unknown board type"
 #endif
@@ -1884,7 +1893,7 @@ void set_status_led(uint32_t color)
   status_led.show();
 #elif defined(ARDUINO_XIAO_ESP32C6)
   // Single-color yellow LED
-  gpio_set_level((gpio_num_t)STATUS_LED_PIN, color != 0 ? 1 : 0);
+  status_led_write(color != 0);
 #else
   #error "Unknown board type"
 #endif
@@ -1898,7 +1907,7 @@ void clear_status_led()
   status_led.clear();
   status_led.show();
 #elif defined(ARDUINO_XIAO_ESP32C6)
-  gpio_set_level((gpio_num_t)STATUS_LED_PIN, 0);
+  status_led_write(false);
 #else
   #error "Unknown board type"
 #endif
@@ -1933,11 +1942,11 @@ static void epd_fault_blink(uint8_t fault)
   {
     for (int i = 0; i < 3; i++)
     {
-      gpio_set_level((gpio_num_t)STATUS_LED_PIN, 1); sleep_ms(120);
-      gpio_set_level((gpio_num_t)STATUS_LED_PIN, 0); sleep_ms(120);
+      status_led_write(true); sleep_ms(120);
+      status_led_write(false); sleep_ms(120);
     }
-    gpio_set_level((gpio_num_t)STATUS_LED_PIN, 1); sleep_ms(600);
-    gpio_set_level((gpio_num_t)STATUS_LED_PIN, 0); sleep_ms(400);
+    status_led_write(true); sleep_ms(600);
+    status_led_write(false); sleep_ms(400);
   }
 #endif
 }
