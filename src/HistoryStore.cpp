@@ -20,6 +20,20 @@
 #include "app_common.h"
 #include "git_hash.h"
 
+// Outside the branches below: the hostname needs it in a mock build too.
+const char *history_store_board_name(void)
+{
+#if defined(THERMOMETER_C6_BOARD)
+  return "thermometer_c6";
+#elif defined(ARDUINO_DFROBOT_FIREBEETLE_2_ESP32E)
+  return "firebeetle2_esp32e";
+#elif defined(ARDUINO_XIAO_ESP32C6)
+  return "xiao_esp32c6";
+#else
+  return "unknown";
+#endif
+}
+
 #ifdef MOCK_DISPLAY_DATA
 // fill_mock_data() writes synthetic readings straight into historical_data.
 // With the store live those would be journaled and snapshotted into the real
@@ -252,19 +266,6 @@ static bool part_erase(uint32_t off, size_t len)
 }
 
 // --- identity ---------------------------------------------------------------
-
-const char *history_store_board_name(void)
-{
-#if defined(THERMOMETER_C6_BOARD)
-  return "thermometer_c6";
-#elif defined(ARDUINO_DFROBOT_FIREBEETLE_2_ESP32E)
-  return "firebeetle2_esp32e";
-#elif defined(ARDUINO_XIAO_ESP32C6)
-  return "xiao_esp32c6";
-#else
-  return "unknown";
-#endif
-}
 
 static const char *panel_name(void)
 {
