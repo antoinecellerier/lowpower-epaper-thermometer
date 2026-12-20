@@ -300,10 +300,7 @@ static void write_run(const char *image, const char *truth, int sectors)
   }
   fclose(out);
   real.finish(f, log, 14 * 86400 - powered, wall0 + 14 * 86400 + (int64_t)offset, (std::string(truth) + ".days").c_str());
-  FILE *bin = fopen(image, "wb");
-  CHECK(bin && fwrite(f.mem.data(), 1, f.mem.size(), bin) == f.mem.size());
-  if (bin)
-    fclose(bin);
+  f.save(image);
 }
 
 void test_log()

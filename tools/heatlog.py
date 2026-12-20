@@ -116,10 +116,11 @@ class HeatLog:
             self.records.append(dict(kind=kind, clock_s=clock, **_event_fields(kind, data)))
 
     def _runs(self):
-        """The clock restarts with each power loss, and with nothing else."""
+        """The clock restarts with each power loss, and with nothing else. A pause of the log
+        may hide one. The settings and the clock, if set, are logged again after it."""
         run, last = 0, None
         for r in self.records:
-            if last is not None and (r["clock_s"] < last or r.get("reason") == "power-on"):
+            if last is not None and (r["clock_s"] < last or r.get("reason") == "power-on" or r["kind"] == "resumed"):
                 run += 1
             r["run"], last = run, r["clock_s"]
 
@@ -190,16 +191,19 @@ def heat_per_day(log, until=None, last_order=("none", 0)):
     steps = [r for r in log.records if r["kind"] in ("decision", "restart", "resumed", "shutdown")]
     hours, on, told = {}, False, 0
     for i, r in enumerate(steps):
-        b = steps[i + 1] if i + 1 < len(steps) else None
-        if r["kind"] == "restart" and r["reason"] == "power-on" or b and b["run"] != r["run"]:
+        a, b = steps[i - 1] if i else None, steps[i + 1] if i + 1 < len(steps) else None
+        if a and a["run"] != r["run"]:
             on = False
         if r["kind"] != "decision" or r["time"] is None:
             continue
+        if a and a["kind"] == "resumed" and r["order_before"] and r["result_before"] == 0:
+            # Sent during the pause, at this time at the latest.
+            on, told = not _name(ORDERS, r["order_before"]).startswith("off"), r["time"]
         if b is None:
             if until is None:
                 continue
             end, (order, result) = until, last_order
-        elif b["run"] != r["run"] or b["kind"] == "resumed":
+        elif b["run"] != r["run"]:
             continue  # nobody knows what the heater did since
         elif b["kind"] == "decision":
             end, order, result = b["time"], _name(ORDERS, b["order_before"]), b["result_before"]

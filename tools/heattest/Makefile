@@ -20,6 +20,8 @@ all: build/heattest build/replay
 	./build/heattest
 	python3 check_log.py build/run.bin build/run.csv build/replay
 	python3 check_log.py --days build/wrapped.bin build/wrapped.csv.days
+	python3 check_log.py --hours build/paused.bin 0.25
+	python3 check_log.py --hours build/lost.bin 2
 
 build/heattest: $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^

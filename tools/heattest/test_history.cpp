@@ -187,6 +187,64 @@ static int unknown(const HeatChart &c)
 
 static const int64_t NOON = 1797764400; // 2026-12-20 12:00 in Paris
 
+// Restarts until the log pauses, each run `s` long.
+static void restart_loop(Board &b, int64_t t, int64_t s, uint8_t reason)
+{
+  while (!b.log.paused_until_s)
+  {
+    if (reason != 1)
+      t += s;
+    b.restart(reason == 1 ? 0 : t, reason);
+    b.step((reason == 1 ? 0 : t) + 1, false);
+  }
+}
+
+static void pauses()
+{
+  {
+    CASE("an order sent while the log paused heats once it goes on");
+    Board b(NOON);
+    b.step(0, false);
+    restart_loop(b, 0, 60, 4);
+    const int64_t end = b.log.paused_until_s;
+    b.step(end - 300, true, HeatOrder::On);
+    b.step(end, true);
+    b.step(end + 900, true);
+    CHECK(count(b.read(end + 900), 1440 - 15, 1440) == 15, "%d", count(b.read(end + 900), 1440 - 15, 1440));
+    b.flash.save("build/paused.bin");
+  }
+  {
+    CASE("nor is it drawn where the log stopped, when the screen comes first");
+    Board b(NOON);
+    b.step(0, false);
+    restart_loop(b, 0, 60, 4);
+    const int64_t end = b.log.paused_until_s;
+    b.step(end - 3000, true, HeatOrder::On);
+    const HeatChart &c = b.read(end - 2400);
+    CHECK(count(c, 0, 1440) == 0, "%d", count(c, 0, 1440));
+  }
+  for (bool clock_set_later : {false, true})
+  {
+    CASE("after a loop of power losses nothing is dated by an earlier run");
+    Board b(NOON);
+    restart_loop(b, 0, 5, 1);
+    // The pack holds at last, hours later, with no clock.
+    b.wall0 = NOON + 5 * 3600;
+    b.clock_set = false;
+    b.restart(0, 1);
+    for (int64_t t = 0; t < 3 * 3600; t += 900)
+      b.step(t, true, HeatOrder::OnKeepAlive);
+    b.clock_set = clock_set_later;
+    b.step(3 * 3600, true, HeatOrder::OnKeepAlive);
+    const HeatChart &c = b.read(3 * 3600 + 900);
+    const int from = 1440 - 15 - 120;
+    CHECK(count(c, 0, from) == 0, "%d", count(c, 0, from));
+    CHECK(count(c, from, 1440) == (clock_set_later ? 135 : 0), "%d", count(c, from, 1440));
+    if (clock_set_later)
+      b.flash.save("build/lost.bin");
+  }
+}
+
 static void orders()
 {
   {
@@ -223,7 +281,8 @@ static void orders()
     Board b(NOON);
     b.step(0, true, HeatOrder::On);
     b.step(900, true);
-    HeatLog(b.flash, b.log).event(2700, HeatEvent::Resumed);
+    b.log = {};
+    b.log.paused_until_s = 2700;
     b.step(2700, false, HeatOrder::Off);
     const HeatChart &c = b.read(3600);
     CHECK(count(c, 0, 1440) == 15 && unknown(c) == 1440 - 30, "%d, %d", count(c, 0, 1440), unknown(c));
@@ -413,6 +472,7 @@ void test_history()
 {
   zone("CET-1");
   orders();
+  pauses();
   clocks();
   days();
   nonsense();

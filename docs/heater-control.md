@@ -153,7 +153,7 @@ The charts are read back from the heating log at each redraw
 - Heat is what the radio sent, not what the controller wanted. An order that failed
   changes nothing, and an "on" counts for an hour at most, as in the receiver.
 - The target is the one the controller acts on: eco while it waits after `! NOHEAT`.
-- Where the log has a gap, so have the charts: no target, no heat. A day without any
+- Where the log has a gap or a pause, so have the charts: no target, no heat. A day without any
   record has no bar.
 - Records from before the clock was set are placed once it is, from the first offset
   of that run. Until the clock is set both charts are empty of heating.

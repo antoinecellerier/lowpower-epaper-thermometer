@@ -239,6 +239,13 @@ struct RamFlash : LogFlash {
     memset(&mem[off], 0xFF, HEAT_LOG_SECTOR);
     return true;
   }
+  void save(const char *path) // for check_log.py
+  {
+    FILE *f = fopen(path, "wb");
+    CHECK(f && fwrite(mem.data(), 1, mem.size(), f) == mem.size());
+    if (f)
+      fclose(f);
+  }
   // Clocks of the events, oldest first.
   std::vector<uint32_t> clocks()
   {

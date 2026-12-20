@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Assert that tools/heatlog.py reads what the firmware's writer wrote, and that the
 controller decides the same again from it. Usage: check_log.py IMAGE TRUTH REPLAY
-Or only that it counts the same hours of heat per day: check_log.py --days IMAGE DAYS"""
+Or only that it counts the same hours of heat per day: check_log.py --days IMAGE DAYS
+Or only how many in all: check_log.py --hours IMAGE HOURS"""
 import csv
 import datetime as dt
 import os
@@ -41,6 +42,11 @@ def check_days(image, path):
         slack = 0.3 if day == today else 0.051
         check(day in mine and abs(mine[day] - hours) <= slack, f"{day}: {hours} h on the panel, {mine.get(day)} here")
     print(f"days       {len(rows)} days, the same heat on the panel as from heatlog.py, {sum(h for _, h in rows):.1f} h in all")
+
+
+def check_hours(image, hours):
+    got = sum(heatlog.heat_per_day(heatlog.load(image)).values())
+    check(abs(got - float(hours)) < 0.01, f"{image}: {got:.2f} hours of heat, not {hours}")
 
 
 def main(image, truth, program):
@@ -97,4 +103,4 @@ def main(image, truth, program):
 
 
 if __name__ == "__main__":
-    check_days(*sys.argv[2:]) if sys.argv[1] == "--days" else main(*sys.argv[1:])
+    {"--days": check_days, "--hours": check_hours}.get(sys.argv[1], lambda *_: main(*sys.argv[1:]))(*sys.argv[2:])

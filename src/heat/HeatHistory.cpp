@@ -169,7 +169,7 @@ struct Heater {
 
 } // namespace
 
-static void replay(Records &records, Painter &painter, uint8_t last_order, time_t now)
+static void replay(Records &records, Painter &painter, const HeatLogState &log, time_t now)
 {
   const uint32_t nowhere = UINT32_MAX;
   bool dated = false;         // the offset is known for this run between power losses
@@ -185,9 +185,10 @@ static void replay(Records &records, Painter &painter, uint8_t last_order, time_
 
   // What the radio did at the last decision is known only now.
   auto close = [&](int64_t at, uint8_t order) {
+    // Sent during a pause of the log, at `at` at the latest.
+    heater.order(order, open ? since : at);
     if (!open)
       return;
-    heater.order(order, since);
     const int64_t to = min64(at, since + HOLDS_S);
     const int64_t on_to = heater.on ? min64(to, heater.told + HOLDS_S) : since;
     painter.paint(since, on_to, held, true);
@@ -201,8 +202,10 @@ static void replay(Records &records, Painter &painter, uint8_t last_order, time_
     memcpy(&e, raw, sizeof(e));
     const bool event = e.type == HEAT_REC_EVENT;
     const HeatEvent kind = event ? (HeatEvent)e.kind : HeatEvent::Restart;
-    const bool powered_on = event && kind == HeatEvent::Restart && e.data[0] == POWER_ON;
-    if (e.clock_s < last_clock || powered_on)
+    // A pause hides the restarts during it, so it may hide a power loss. The settings
+    // and the clock, if set, are logged again after either.
+    const bool anew = event && ((kind == HeatEvent::Restart && e.data[0] == POWER_ON) || kind == HeatEvent::Resumed);
+    if (e.clock_s < last_clock || anew)
     {
       // The power was lost. How long for is not known until the clock is set.
       open = dated = false;
@@ -211,7 +214,7 @@ static void replay(Records &records, Painter &painter, uint8_t last_order, time_
       heater = Heater();
     }
     last_clock = e.clock_s;
-    if (powered_on)
+    if (anew)
       continue; // nothing to show, and never to be gone back to
 
     if (event && kind == HeatEvent::Clock)
@@ -259,15 +262,13 @@ static void replay(Records &records, Painter &painter, uint8_t last_order, time_
       case HeatEvent::Shutdown: // the last decision of this run
         close(at, 0);
         break;
-      case HeatEvent::Resumed: // decisions are missing since the last one
-        open = false;
-        break;
       default:
         break;
     }
   }
-  if (dated)
-    close(now, last_order);
+  // During a pause the last decision in the log is not the last one made.
+  if (dated && !log.paused_until_s)
+    close(now, log.order);
 }
 
 void heat_history_read(LogFlash &flash, HeatLogState &log, int64_t clock_s, time_t now,
@@ -282,7 +283,7 @@ void heat_history_read(LogFlash &flash, HeatLogState &log, int64_t clock_s, time
 
   Painter painter(now, out);
   Records records(flash, log, clock_s, span_s + MARGIN_S);
-  replay(records, painter, log.order, now);
+  replay(records, painter, log, now);
 
   if (month)
   {
