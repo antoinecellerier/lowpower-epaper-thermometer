@@ -191,8 +191,8 @@ Layout compute_layout(int16_t w, int16_t h)
 
 // --- Zone renderers ---
 
-void render_temperature(Adafruit_GFX &gfx, const Layout &L,
-                         float temp, const DisplayStats &stats)
+int16_t render_temperature(Adafruit_GFX &gfx, const Layout &L,
+                            float temp, const DisplayStats &stats)
 {
   Rect z = L.temp;
 
@@ -232,9 +232,11 @@ void render_temperature(Adafruit_GFX &gfx, const Layout &L,
 
   gfx.setCursor(text_x, baseline_y);
   gfx.print(temp_str);
-  gfx.setCursor(text_x - tbx + (int16_t)tbw + gap - cx, baseline_y);
+  const int16_t unit_x = text_x - tbx + (int16_t)tbw + gap;
+  gfx.setCursor(unit_x - cx, baseline_y);
   gfx.print("C");
   gfx.setTextWrap(true);
+  return unit_x + (int16_t)cw;
 }
 
 // --- Shared Y-axis gridlines + labels ---
@@ -1800,7 +1802,6 @@ static void draw_wave(Adafruit_GFX &gfx, float x, int16_t y, int16_t h, int16_t 
 
 // For the 920x680 panel: the symbol above the radiator.
 #define HEAT_SIGN_W 100
-#define HEAT_SIGN_H 94
 
 static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
 {
@@ -1918,20 +1919,23 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
 {
   Layout L = compute_layout(w, h);
 
+  const int16_t temp_end = render_temperature(gfx, L, temp, stats);
   int16_t later_w = L.temp.w; // of the badge lines after the first
 #ifdef USE_RADIO_SX1231
   const bool heat = heat_shown(stats);
   const HeatSign sign = heat_sign(temp, stats, now);
   if (sign != SIGN_NONE && !L.landscape && L.dw >= 600)
   {
-    // Midway between the digits and the edge. One line of badges fits above it.
-    const int16_t x = L.dw - 185;
+    // Midway between the temperature and the edge, so it moves a little with the
+    // digits. One line of badges fits above it.
+    const int16_t x = (temp_end + L.dw - HEAT_SIGN_W) / 2;
     draw_heat_sign_large(gfx, x, L.temp.y + 28, sign, stats.heat.percent);
     later_w = x - 19;
   }
+#else
+  (void)temp_end;
 #endif
 
-  render_temperature(gfx, L, temp, stats);
   render_status_indicators(gfx, L, stats, now, later_w);
   render_sparkline(gfx, L.spark, stats, now);
   render_monthly_chart(gfx, L.month, stats, now);

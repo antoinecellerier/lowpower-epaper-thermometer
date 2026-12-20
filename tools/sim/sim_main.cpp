@@ -132,49 +132,55 @@ static void random_badges(DisplayStats &s, time_t now)
 static int check_badges(time_t now, const DisplayStats &stats)
 {
   static const struct { int16_t w, h, x, y, sw, sh; } signs[] = {
-    {920, 680, 735, 28, 100, 94}, {200, 200, 100, 170, 39, 15},
-    {296, 128, 85, 92, 39, 15}, {212, 104, 53, 70, 39, 15},
+    {920, 680, 0, 28, 100, 94}, // moves with the digits: found below
+    {200, 200, 100, 170, 39, 15}, {296, 128, 85, 92, 39, 15}, {212, 104, 53, 70, 39, 15},
   };
   static HeatChart chart;
   struct tm nowtm;
   localtime_r(&now, &nowtm);
   int failed = 0;
   for (const auto &z : signs)
-  {
-    GFXcanvas16 want(z.w, z.h), got(z.w, z.h);
-    DisplayStats s = stats;
-    mock_fill_heat(now, &chart, &s.heat);
-    s.heat.percent = 45;
-    s.heat.no_heat = true;
-    want.fillScreen(0xFFFF);
-    render_dashboard(want, z.w, z.h, 22.3f, 3842, false, now, &nowtm, s);
-    // The box must hold the whole sign and nothing else, or this checks nothing.
-    int ink = 0, around = 0;
-    for (int y = z.y - 1; y <= z.y + z.sh; y++)
-      for (int x = z.x - 1; x <= z.x + z.sw; x++)
-      {
-        const bool inside = x >= z.x && x < z.x + z.sw && y >= z.y && y < z.y + z.sh;
-        (inside ? ink : around) += want.getPixel(x, y) == 0;
-      }
-
-    int covered = 0;
-    for (int n = 0; n < 2000; n++)
+    for (float temp : {22.3f, 11.1f, -18.8f})
     {
-      DisplayStats mix = s;
-      random_badges(mix, now);
-      got.fillScreen(0xFFFF);
-      render_dashboard(got, z.w, z.h, n % 2 ? 22.3f : -18.8f, 3842, false, now, &nowtm, mix);
-      bool same = true;
-      for (int y = z.y; y < z.y + z.sh; y++)
-        for (int x = z.x; x < z.x + z.sw; x++)
-          same = same && got.getPixel(x, y) == want.getPixel(x, y);
-      covered += !same;
+      GFXcanvas16 want(z.w, z.h), got(z.w, z.h);
+      DisplayStats s = stats;
+      mock_fill_heat(now, &chart, &s.heat);
+      s.heat.percent = 45;
+      s.heat.no_heat = true;
+      want.fillScreen(0xFFFF);
+      render_dashboard(want, z.w, z.h, temp, 3842, false, now, &nowtm, s);
+      int x0 = z.x;
+      for (int x = z.w - 1; !x0 && x > 0; x--)
+        for (int y = z.y; y < z.y + z.sh; y++)
+          if (want.getPixel(x, y) == 0)
+            x0 = x - z.sw + 1;
+      // The box must hold the whole sign and nothing else, or this checks nothing.
+      int ink = 0, around = 0;
+      for (int y = z.y - 1; y <= z.y + z.sh; y++)
+        for (int x = x0 - 1; x <= x0 + z.sw; x++)
+        {
+          const bool inside = x >= x0 && x < x0 + z.sw && y >= z.y && y < z.y + z.sh;
+          (inside ? ink : around) += want.getPixel(x, y) == 0;
+        }
+
+      int covered = 0;
+      for (int n = 0; n < 1000; n++)
+      {
+        DisplayStats mix = s;
+        random_badges(mix, now);
+        got.fillScreen(0xFFFF);
+        render_dashboard(got, z.w, z.h, temp, 3842, false, now, &nowtm, mix);
+        bool same = true;
+        for (int y = z.y; y < z.y + z.sh; y++)
+          for (int x = x0; x < x0 + z.sw; x++)
+            same = same && got.getPixel(x, y) == want.getPixel(x, y);
+        covered += !same;
+      }
+      const bool ok = covered == 0 && around == 0 && ink > 100;
+      printf("%s %dx%d at %.1f C: badges reach the heater sign in %d of 1000 mixes (x %d, ink %d, around it %d)\n",
+             ok ? "ok  " : "FAIL", z.w, z.h, temp, covered, x0, ink, around);
+      failed += !ok;
     }
-    const bool ok = covered == 0 && around == 0 && ink > 100;
-    printf("%s %dx%d: badges reach the heater sign in %d of 2000 mixes (ink %d, around it %d)\n",
-           ok ? "ok  " : "FAIL", z.w, z.h, covered, ink, around);
-    failed += !ok;
-  }
   return failed;
 }
 

@@ -28,8 +28,9 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
                        const DisplayStats &stats);
 
 // Individual zone renderers (called by render_dashboard, exposed for testing).
-void render_temperature(Adafruit_GFX &gfx, const Layout &L,
-                         float temp, const DisplayStats &stats);
+// Returns where the text ends.
+int16_t render_temperature(Adafruit_GFX &gfx, const Layout &L,
+                            float temp, const DisplayStats &stats);
 
 void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
                        const DisplayStats &stats, time_t now);
