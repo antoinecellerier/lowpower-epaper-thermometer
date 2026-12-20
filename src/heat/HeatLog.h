@@ -118,6 +118,22 @@ struct HeatLogState {
 // Whether the checksum of a slot is right. Everything read back is untrusted.
 bool heat_log_good(const void *slot);
 
+// Slots read back a block at a time: the calls cost more than the bytes.
+class HeatLogBlocks
+{
+public:
+  explicit HeatLogBlocks(LogFlash &flash) : _flash(flash) {}
+  // The slot at `off` in the area, or null if the flash refused. Valid until the
+  // next call.
+  const uint8_t *slot(uint32_t off);
+
+private:
+  LogFlash &_flash;
+  uint32_t _block = UINT32_MAX;
+  bool _ok = false;
+  uint8_t _buf[512];
+};
+
 class HeatLog
 {
 public:
@@ -127,12 +143,13 @@ public:
   void event(int64_t now_s, HeatEvent kind, const void *data = nullptr, size_t n = 0);
   void decision(HeatLogDecision &record);
 
-  // For reading it back (HeatHistory): where the log ends, with the header of the
-  // sector that holds its last record. False if there is none.
+private:
+  friend class HeatLogRecords;
+  // Where the log ends, with the header of the sector that holds its last record.
+  // False if there is none.
   bool newest(uint32_t *cursor, HeatLogSector *out);
   bool sector(uint32_t index, HeatLogSector *out);
 
-private:
   struct Place {
     uint32_t cursor; // the next slot
     uint32_t seq;    // of the newest sector, 0 if none
@@ -142,6 +159,25 @@ private:
 
   LogFlash &_flash;
   HeatLogState &_s;
+};
+
+// The good records of the newest sectors, in the order they were written: those of
+// about the last `span_s` seconds of the controller's clock before `clock_s`, or
+// more. Stops at a sector out of sequence or of another format.
+class HeatLogRecords
+{
+public:
+  HeatLogRecords(LogFlash &flash, HeatLogState &state, int64_t clock_s, int64_t span_s);
+
+  // The next good record, or null at the end. Valid until the next call.
+  const uint8_t *next();
+  // Of the record last returned, to come back to it.
+  uint32_t place() const { return _at - HEAT_LOG_SLOT; }
+  void go_to(uint32_t place) { _at = place; }
+
+private:
+  HeatLogBlocks _blocks;
+  uint32_t _first = 0, _sectors = 0, _at = 0, _end = 0;
 };
 
 // Every setting of a heating build. On the device, heat_settings() is the one place

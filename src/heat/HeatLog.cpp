@@ -32,6 +32,17 @@ bool heat_log_good(const void *slot)
   return crc == slot_crc((const uint8_t *)slot);
 }
 
+const uint8_t *HeatLogBlocks::slot(uint32_t off)
+{
+  static_assert(sizeof(_buf) % HEAT_LOG_SLOT == 0 && HEAT_LOG_SECTOR % sizeof(_buf) == 0, "whole slots");
+  if (off / sizeof(_buf) != _block)
+  {
+    _block = off / sizeof(_buf);
+    _ok = _flash.read(_block * sizeof(_buf), _buf, sizeof(_buf));
+  }
+  return _ok ? _buf + off % sizeof(_buf) : nullptr;
+}
+
 bool HeatLog::sector(uint32_t index, HeatLogSector *out)
 {
   return _flash.read(index * HEAT_LOG_SECTOR, out, sizeof(*out)) && heat_log_good(out) &&
@@ -42,8 +53,7 @@ bool HeatLog::sector(uint32_t index, HeatLogSector *out)
 HeatLog::Place HeatLog::find()
 {
   HeatLogSector h;
-  uint8_t buf[256];
-  static_assert(sizeof(buf) % HEAT_LOG_SLOT == 0 && HEAT_LOG_SECTOR % sizeof(buf) == 0, "whole slots");
+  uint8_t next[HEAT_LOG_SLOT];
   const uint32_t count = _flash.size() / HEAT_LOG_SECTOR;
 
   // The position kept in RTC memory, if flash agrees that it is the end.
@@ -53,7 +63,7 @@ HeatLog::Place HeatLog::find()
   {
     const uint32_t seq = h.seq;
     if (at % HEAT_LOG_SECTOR == 0 ? !sector(at / HEAT_LOG_SECTOR % count, &h) || h.seq < seq
-                                  : _flash.read(at, buf, HEAT_LOG_SLOT) && blank(buf))
+                                  : _flash.read(at, next, sizeof(next)) && blank(next))
       return {at, seq};
   }
 
@@ -71,13 +81,14 @@ HeatLog::Place HeatLog::find()
   if (format != HEAT_LOG_FORMAT)
     return end;
   const Place full = end;
-  for (int chunk = HEAT_LOG_SECTOR / sizeof(buf); chunk > 0; chunk--)
+  HeatLogBlocks blocks(_flash);
+  for (const uint32_t start = end.cursor - HEAT_LOG_SECTOR; end.cursor > start; end.cursor -= HEAT_LOG_SLOT)
   {
-    if (!_flash.read(end.cursor - sizeof(buf), buf, sizeof(buf)))
+    const uint8_t *slot = blocks.slot(end.cursor - HEAT_LOG_SLOT);
+    if (!slot)
       return full;
-    for (int i = sizeof(buf) - HEAT_LOG_SLOT; i >= 0; i -= HEAT_LOG_SLOT, end.cursor -= HEAT_LOG_SLOT)
-      if (!blank(buf + i))
-        return end;
+    if (!blank(slot))
+      return end;
   }
   return end;
 }
@@ -125,29 +136,68 @@ HeatLogResult HeatLog::append(uint8_t *record)
 void HeatLog::restart(int64_t now_s, const uint8_t data[8])
 {
   const uint32_t size = _flash.size() / HEAT_LOG_SECTOR * HEAT_LOG_SECTOR;
-  uint8_t buf[256];
-  static_assert(HEAT_LOG_SECTOR % sizeof(buf) == 0, "whole blocks");
   int restarts = 0;
   if (size >= 2 * HEAT_LOG_SECTOR)
   {
     const uint32_t end = find().cursor + size;
-    uint32_t block = UINT32_MAX;
-    bool ok = false;
+    HeatLogBlocks blocks(_flash);
     for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
     {
-      const uint32_t at = (end - back * HEAT_LOG_SLOT) % size;
-      if (at / sizeof(buf) != block)
-      {
-        block = at / sizeof(buf);
-        ok = _flash.read(block * sizeof(buf), buf, sizeof(buf));
-      }
-      const uint8_t *rec = buf + at % sizeof(buf);
-      restarts += ok && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
+      const uint8_t *rec = blocks.slot((end - back * HEAT_LOG_SLOT) % size);
+      restarts += rec && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
     }
   }
   if (restarts >= HEAT_LOG_LOOP_RESTARTS)
     _s.paused_until_s = (uint32_t)now_s + HEAT_LOG_PAUSE_S;
   event(now_s, HeatEvent::Restart, data, 8);
+}
+
+HeatLogRecords::HeatLogRecords(LogFlash &flash, HeatLogState &state, int64_t clock_s, int64_t span_s)
+    : _blocks(flash)
+{
+  HeatLog log(flash, state);
+  uint32_t cursor;
+  HeatLogSector h;
+  if (!log.newest(&cursor, &h))
+    return;
+  const uint32_t sectors = flash.size() / HEAT_LOG_SECTOR;
+  const uint32_t newest = (cursor - 1) / HEAT_LOG_SECTOR, seq = h.seq;
+  uint32_t count = 1;
+  _first = newest;
+  // Time a board was off is not in the clocks, so this goes back too far, if at all.
+  int64_t age = 0, after = clock_s;
+  while (true)
+  {
+    HeatLogEvent e; // the clock is at the same place in every record
+    const uint8_t *first = _blocks.slot(_first * HEAT_LOG_SECTOR + HEAT_LOG_SLOT);
+    if (first && heat_log_good(first))
+    {
+      memcpy(&e, first, sizeof(e));
+      age += (int64_t)e.clock_s <= after ? after - e.clock_s : 0;
+      after = e.clock_s;
+    }
+    const uint32_t before = (_first + sectors - 1) % sectors;
+    if (age >= span_s || count == sectors || !log.sector(before, &h) || h.seq != seq - count ||
+        h.format != HEAT_LOG_FORMAT)
+      break;
+    _first = before;
+    count++;
+  }
+  _sectors = sectors;
+  _end = (count - 1) * HEAT_LOG_SECTOR + (cursor - newest * HEAT_LOG_SECTOR);
+}
+
+const uint8_t *HeatLogRecords::next()
+{
+  while (_at < _end)
+  {
+    const uint8_t *slot = _blocks.slot((_first + _at / HEAT_LOG_SECTOR) % _sectors * HEAT_LOG_SECTOR +
+                                       _at % HEAT_LOG_SECTOR);
+    _at += HEAT_LOG_SLOT;
+    if (slot && (slot[0] == HEAT_REC_DECISION || slot[0] == HEAT_REC_EVENT) && heat_log_good(slot))
+      return slot;
+  }
+  return nullptr;
 }
 
 void HeatLog::event(int64_t now_s, HeatEvent kind, const void *data, size_t n)

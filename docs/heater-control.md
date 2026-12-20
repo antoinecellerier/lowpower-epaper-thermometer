@@ -172,7 +172,7 @@ The charts are read back from the heating log at each redraw
 - Records from before the clock was set are placed once it is, from the first offset
   of that run. Until the clock is set both charts are empty of heating.
 - Days are calendar days in local time, of 23 or 25 hours when the clock changes.
-- A redraw reads the last day or so: 33 reads of flash at most in the simulated run
+- A redraw reads the last day or so: 32 reads of flash at most in the simulated run
   of two weeks (`make -C tools/heattest`, 2026-12-20). The 30 finished days are kept
   in RTC memory, and read again after a boot and at the first redraw after midnight.
 

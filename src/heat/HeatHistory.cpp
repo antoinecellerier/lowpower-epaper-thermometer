@@ -22,73 +22,6 @@ namespace {
 int64_t min64(int64_t a, int64_t b) { return a < b ? a : b; }
 int64_t max64(int64_t a, int64_t b) { return a > b ? a : b; }
 
-// The records of the newest sectors in the order they were written. Read in blocks:
-// the calls cost more than the bytes.
-class Records
-{
-public:
-  Records(LogFlash &flash, HeatLogState &state, int64_t clock_s, int64_t span_s) : _flash(flash)
-  {
-    uint32_t cursor;
-    HeatLogSector h;
-    if (!HeatLog(flash, state).newest(&cursor, &h))
-      return;
-    const uint32_t sectors = flash.size() / HEAT_LOG_SECTOR;
-    const uint32_t newest = (cursor - 1) / HEAT_LOG_SECTOR, seq = h.seq;
-    _first = newest;
-    _count = 1;
-    // Time a board was off is not in the clocks, so this goes back too far, if at all.
-    int64_t age = 0, after = clock_s;
-    while (true)
-    {
-      HeatLogEvent e; // the clock is at the same place in every record
-      if (_flash.read(_first * HEAT_LOG_SECTOR + HEAT_LOG_SLOT, &e, sizeof(e)) && heat_log_good(&e))
-      {
-        age += (int64_t)e.clock_s <= after ? after - e.clock_s : 0;
-        after = e.clock_s;
-      }
-      const uint32_t before = (_first + sectors - 1) % sectors;
-      if (age >= span_s || _count == sectors || !HeatLog(flash, state).sector(before, &h) ||
-          h.seq != seq - _count || h.format != HEAT_LOG_FORMAT)
-        break;
-      _first = before;
-      _count++;
-    }
-    _sectors = sectors;
-    _end = (_count - 1) * HEAT_LOG_SECTOR + (cursor - newest * HEAT_LOG_SECTOR);
-  }
-
-  // The next good record, or null at the end. Valid until the next call.
-  const uint8_t *next()
-  {
-    while (_at < _end)
-    {
-      const uint32_t block = _at / sizeof(_buf), at = _at % sizeof(_buf);
-      if (block != _block)
-      {
-        const uint32_t sector = (_first + _at / HEAT_LOG_SECTOR) % _sectors;
-        _ok = _flash.read(sector * HEAT_LOG_SECTOR + block * sizeof(_buf) % HEAT_LOG_SECTOR, _buf, sizeof(_buf));
-        _block = block;
-      }
-      _at += HEAT_LOG_SLOT;
-      if (_ok && (_buf[at] == HEAT_REC_DECISION || _buf[at] == HEAT_REC_EVENT) && heat_log_good(_buf + at))
-        return _buf + at;
-    }
-    return nullptr;
-  }
-
-  // Of the record last returned, to come back to it.
-  uint32_t place() const { return _at - HEAT_LOG_SLOT; }
-  void go_to(uint32_t place) { _at = place; }
-
-private:
-  LogFlash &_flash;
-  uint32_t _first = 0, _count = 0, _sectors = 0, _at = 0, _end = 0;
-  uint32_t _block = UINT32_MAX;
-  bool _ok = false;
-  uint8_t _buf[512];
-};
-
 class Painter
 {
 public:
@@ -166,7 +99,7 @@ struct Heater {
 
 } // namespace
 
-static void replay(Records &records, Painter &painter, const HeatLogState &log, time_t now)
+static void replay(HeatLogRecords &records, Painter &painter, const HeatLogState &log, time_t now)
 {
   const uint32_t nowhere = UINT32_MAX;
   bool dated = false;         // the offset is known for this run between power losses
@@ -275,7 +208,7 @@ void heat_history_read(LogFlash &flash, HeatLogState &log, int64_t clock_s, time
   const int64_t span_s = month ? (int64_t)HEAT_CHART_DAYS * 86400 : SPARKLINE_WINDOW_S;
 
   Painter painter(now, out);
-  Records records(flash, log, clock_s, span_s + MARGIN_S);
+  HeatLogRecords records(flash, log, clock_s, span_s + MARGIN_S);
   replay(records, painter, log, now);
 
   if (month)
