@@ -23,12 +23,11 @@ static void crashes()
   for (int64_t t = 1000; t < 1000 + 10 * 3600 && stalled_at < 0; t += 600)
   {
     heat_state_check(state);
-    HeatLinkState link_state = {}; // cleared by the reset
-    heat_state_check(link_state);
+    X2dState link_state = {}; // cleared by the reset
     CrashingRadio radio;
     radio.state = &state;
     PiController controller(state.control);
-    X2dLink link(link_state.link, X2dConfig());
+    X2dLink link(link_state, X2dConfig());
     const HeatStep s = heat_loop_step(t, {true, 12}, targets, controller, state, link, radio);
     CHECK(s.link.tried, "the order is sent again after every reset");
     ons += s.request.demand == HeatDemand::On;
@@ -44,7 +43,7 @@ static void rounding()
 {
   CASE("the controller sees what a log can hold: hundredths of a degree");
   HeatControlState a = {}, b = {};
-  HeatLinkState la = {}, lb = {};
+  X2dState la = {}, lb = {};
   RecordingRadio radio;
   for (int64_t t = 0; t < 12 * 3600; t += 300)
   {
@@ -52,7 +51,7 @@ static void rounding()
     heat_state_check(a);
     heat_state_check(b);
     PiController ca(a.control), cb(b.control);
-    X2dLink ka(la.link, X2dConfig()), kb(lb.link, X2dConfig());
+    X2dLink ka(la, X2dConfig()), kb(lb, X2dConfig());
     heat_loop_step(t, {true, centi / 100.0f}, {19, 16, 25}, ca, a, ka, radio);
     heat_loop_step(t, {true, centi / 100.0f + 0.004f}, {19, 16, 25}, cb, b, kb, radio);
     CHECK(memcmp(&a.control, &b.control, sizeof(PiState)) == 0, "at %lld", (long long)t);
@@ -119,9 +118,8 @@ void test_loop()
   memset(&log, 0xFF, sizeof(log));
   AirtimeGuard airtime(log);
   HeatControlState state;
-  HeatLinkState link_state;
+  X2dState link_state = {};
   memset(&state, 0xFF, sizeof(state));
-  memset(&link_state, 0xFF, sizeof(link_state));
   const HeatTargets targets = {19, 16, 25};
   Room room;
   bool relay = false;
@@ -137,10 +135,9 @@ void test_loop()
     {
       // Rebuilt on every wake, as after a deep sleep: only the block survives.
       heat_state_check(state);
-      heat_state_check(link_state);
       Sx1231 radio(chip, airtime);
       PiController controller(state.control);
-      X2dLink link(link_state.link, X2dConfig());
+      X2dLink link(link_state, X2dConfig());
       chip.us += 1000000;
       const int bursts = chip.bursts;
       const HeatStep s = heat_loop_step(t, {true, (float)room.temp}, targets, controller, state, link, radio);

@@ -7,27 +7,20 @@
 #include <math.h>
 #include <string.h>
 
-// What survives between steps, in two blocks with one version. Bump the magic
-// when either changes meaning; a wrong one starts clean, with the demand off.
-// Kept apart from RTC_STATE_VERSION so a heating change never resets the
-// thermometer's own state.
+// The controller's state, the one block that outlives a reset. Bump the magic
+// when it changes meaning; a wrong one starts clean, with the demand off. Kept
+// apart from RTC_STATE_VERSION so a heating change never resets the thermometer's
+// own state.
 #define HEAT_STATE_MAGIC 0x48450008
 
 // Must live in .rtc_noinit: a panic, watchdog or brownout reset must not restart
-// the limit on full demand.
+// the limit on full demand. (The link's state is ordinary RTC memory, which such a
+// reset clears: the burst it cut short is sent again.)
 struct HeatControlState {
   uint32_t magic;
   uint32_t size;
   PiState control;
   uint32_t check;
-};
-
-// Must not outlive such a reset, which may have cut a burst short: starting clean
-// sends the current order again.
-struct HeatLinkState {
-  uint32_t magic;
-  uint32_t size;
-  X2dState link;
 };
 
 inline void heat_state_seal(HeatControlState &s)
@@ -46,15 +39,6 @@ inline bool heat_state_check(HeatControlState &s)
   s.size = sizeof(s);
   heat_state_seal(s);
   return false;
-}
-
-inline void heat_state_check(HeatLinkState &s)
-{
-  if (s.magic == HEAT_STATE_MAGIC && s.size == sizeof(s))
-    return;
-  memset(&s, 0, sizeof(s));
-  s.magic = HEAT_STATE_MAGIC;
-  s.size = sizeof(s);
 }
 
 // What the controller is given and what a log keeps, so that a recorded run can be

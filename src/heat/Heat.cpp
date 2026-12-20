@@ -23,6 +23,10 @@
 #endif
 
 RTC_NOINIT_ATTR static AirtimeLog s_airtime_log;
+
+// The controller's clock: the RTC timer, which runs through deep sleep and which no
+// time sync moves.
+static int64_t heat_clock_s() { return (int64_t)(esp_rtc_get_time_us() / 1000000ULL); }
 RTC_DATA_ATTR static uint8_t s_radio_result = 0; // RadioResult of the last contact
 
 namespace {
@@ -83,7 +87,7 @@ public:
     if (left > 0)
       esp_rom_delay_us((uint32_t)left);
   }
-  int64_t clock_s() override { return (int64_t)(esp_rtc_get_time_us() / 1000000ULL); }
+  int64_t clock_s() override { return heat_clock_s(); }
 
 private:
   spi_device_handle_t _dev = nullptr;
@@ -93,23 +97,30 @@ private:
   alignas(4) uint8_t _rx[64];
 };
 
+// The radio with its guards, for as long as one call uses it.
+struct RadioStack {
+  SpiRadioBus bus;
+  AirtimeGuard airtime{s_airtime_log};
+  Sx1231 radio{bus, airtime};
+};
+
 } // namespace
 
 void heat_radio_boot_guard()
 {
-  SpiRadioBus bus;
-  AirtimeGuard airtime(s_airtime_log);
-  Sx1231 radio(bus, airtime);
-  const RadioResult r = radio.sleep();
+  RadioStack stack;
+  const RadioResult r = stack.radio.sleep();
   s_radio_result = (uint8_t)r;
   LOGI("Radio: boot guard: %s, version %02x", r == RadioResult::Ok ? "asleep" : radio_result_name(r),
-       radio.version());
+       stack.radio.version());
 }
 
 #ifdef USE_HEATER_CONTROL
 
 RTC_NOINIT_ATTR static HeatControlState s_control;
-RTC_DATA_ATTR static HeatLinkState s_link;
+// Ordinary RTC memory on purpose: a reset may have cut a burst short, and starting
+// clean sends the current order again. All-zero is clean.
+RTC_DATA_ATTR static X2dState s_link;
 RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 RTC_DATA_ATTR static HeatLogState s_log;
@@ -157,25 +168,22 @@ void heat_step(const HeatInputs &in)
 {
   s_reading_ok = in.reading_ok;
   heat_state_check(s_control);
-  heat_state_check(s_link);
   const HeatSettings settings = heat_settings();
   const HeatSchedule &schedule = settings.schedule;
   const HeatTargets targets = {heat_schedule_target(schedule, in.second_of_day), schedule.eco_c, HEAT_MAX_C,
                                fmaxf(schedule.comfort_c, schedule.eco_c)};
-  SpiRadioBus bus;
-  AirtimeGuard airtime(s_airtime_log);
-  Sx1231 radio(bus, airtime);
+  RadioStack stack;
   PiController controller(s_control.control, settings.control);
-  X2dLink link(s_link.link, settings.link);
+  X2dLink link(s_link, settings.link);
 
-  const int64_t now_s = bus.clock_s();
-  const int64_t start_us = bus.now_us();
+  const int64_t now_s = heat_clock_s();
+  const int64_t start_us = esp_timer_get_time();
   PartitionFlash flash;
   const HeatLogSettings logged = {schedule, HEAT_MAX_C, settings.control, SLEEP_INTERVAL_S,
                                   HEAT_X2D_HOUSE != HEAT_X2D_TEST_HOUSE, GIT_HASH};
   HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
   const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
-                                       radio, &recorder);
+                                       stack.radio, &recorder);
   const int64_t change_s = now_s + heat_schedule_wait_s(schedule, in.second_of_day);
   s_next_s = step.next_s < change_s ? step.next_s : change_s;
   if (step.link.tried)
@@ -187,10 +195,10 @@ void heat_step(const HeatInputs &in)
        (long long)(s_next_s - now_s));
   if (step.link.tried)
     LOGI("Heat: sent %s: %s, tx%u, %u ms on air this hour, took %lld us", heat_order_name(step.link.order),
-         radio_result_name(step.link.result), (unsigned)s_link.link.bursts,
-         (unsigned)airtime.used_ms(now_s), (long long)(bus.now_us() - start_us));
+         radio_result_name(step.link.result), (unsigned)s_link.bursts,
+         (unsigned)stack.airtime.used_ms(now_s), (long long)(esp_timer_get_time() - start_us));
   if (step.link.tried && step.link.result != RadioResult::Ok)
-    LOGI("Heat: radio version reads %02x", radio.version());
+    LOGI("Heat: radio version reads %02x", stack.radio.version());
   if (s_log.result)
     LOGI("Heat: the log did not take the last record: %u", s_log.result);
 }
@@ -201,7 +209,7 @@ void heat_log_restart(uint8_t reset_reason, uint8_t crash_stage, uint32_t crash_
   uint8_t data[8] = {reset_reason, crash_stage, heat_state_check(s_control)};
   memcpy(data + 4, &crash_address, sizeof(crash_address));
   PartitionFlash flash;
-  HeatLog(flash, s_log).restart((int64_t)(esp_rtc_get_time_us() / 1000000ULL), data);
+  HeatLog(flash, s_log).restart(heat_clock_s(), data);
 }
 
 void heat_wake_done()
@@ -219,21 +227,18 @@ void heat_shutdown()
 {
   {
     PartitionFlash flash;
-    HeatLog(flash, s_log).event((int64_t)(esp_rtc_get_time_us() / 1000000ULL), HeatEvent::Shutdown);
+    HeatLog(flash, s_log).event(heat_clock_s(), HeatEvent::Shutdown);
   }
-  heat_state_check(s_link);
-  SpiRadioBus bus;
-  AirtimeGuard airtime(s_airtime_log);
-  Sx1231 radio(bus, airtime);
-  X2dLink link(s_link.link, heat_settings().link);
-  const LinkReport r = heat_loop_stop(bus.clock_s(), link, radio);
+  RadioStack stack;
+  X2dLink link(s_link, heat_settings().link);
+  const LinkReport r = heat_loop_stop(heat_clock_s(), link, stack.radio);
   LOGI("Heat: shutdown: %s", r.tried ? radio_result_name(r.result) : "already off");
 }
 
 bool heat_sampling_stopped(uint32_t samples)
 {
   const int64_t limit_s = 5 * SLEEP_INTERVAL_S > 60 ? 5 * SLEEP_INTERVAL_S : 60;
-  const int64_t now_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  const int64_t now_s = heat_clock_s();
   const bool stopped = heat_samples_stopped(s_sampled_s, now_s, samples, limit_s);
   if (stopped)
     LOGI("Heat: the coprocessor has stopped sampling, its last reading is not used");
@@ -242,7 +247,7 @@ bool heat_sampling_stopped(uint32_t samples)
 
 uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 {
-  const int64_t now_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  const int64_t now_s = heat_clock_s();
   // A second late rather than early: an early wake finds nothing due and costs
   // another one.
   int64_t wait_s = s_next_s - now_s + 1;
@@ -260,11 +265,10 @@ HeatDisplay heat_read_display(time_t now)
 #ifdef USE_HEATER_CONTROL
   // A screen may be drawn before the first step after a power-on.
   heat_state_check(s_control);
-  heat_state_check(s_link);
-  const int64_t clock_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
+  const int64_t clock_s = heat_clock_s();
   const bool clock_set = time_is_plausible(now);
   heat_panel_control(d, s_control.control, heat_settings().schedule, clock_s, s_reading_ok, clock_set);
-  d.bursts = s_link.link.bursts;
+  d.bursts = s_link.bursts;
   d.no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
 
   static HeatChart chart;

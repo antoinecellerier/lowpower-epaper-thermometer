@@ -91,7 +91,6 @@ LinkReport X2dLink::step(int64_t now_s, const HeatRequest &request, PacketRadio 
   r.tried = true;
   r.result = level ? transmit(radio, X2D_TYPE_LEVEL, X2D_LEVEL_COMFORT)
                    : transmit(radio, X2D_TYPE_DEMAND, want_on ? X2D_DEMAND_ON : X2D_DEMAND_OFF);
-  _s.last_result = (uint8_t)r.result;
 
   if (r.result != RadioResult::Ok)
   {

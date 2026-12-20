@@ -559,10 +559,6 @@ static void persistence()
     heat_state_check(copy);
     CHECK(!copy.control.running, "bit flipped in byte %u", (unsigned)i);
   }
-  HeatLinkState link;
-  memset(&link, 0x5A, sizeof(link));
-  heat_state_check(link);
-  CHECK(link.magic == HEAT_STATE_MAGIC && link.link.sent == 0);
 }
 
 static void closed_loop()

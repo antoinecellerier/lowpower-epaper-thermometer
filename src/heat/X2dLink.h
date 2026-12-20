@@ -31,8 +31,6 @@ struct X2dState {
   uint8_t confirm_pending;
   uint8_t failures;    // in a row
   uint8_t failed_want; // what the last failed attempt was for, as `sent`
-  uint8_t last_result; // RadioResult of the last attempt
-  uint8_t reserved;
 };
 
 class X2dLink : public HeatLink
