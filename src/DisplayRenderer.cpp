@@ -1799,6 +1799,8 @@ static void draw_wave(Adafruit_GFX &gfx, float x, int16_t y, int16_t h, int16_t 
 // For the 920x680 panel: the symbol above the radiator.
 #define HEAT_SIGN_W 100
 
+static bool has_large_sign(const Layout &L) { return !L.landscape && L.dw >= 600; }
+
 static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
 {
   const int16_t w = HEAT_SIGN_W, body_y = y + 39, body_h = 50, fins = 5;
@@ -1844,6 +1846,8 @@ static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
 
 static void draw_heat_sign_small(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSign sign, uint8_t percent)
 {
+  if (sign == HEAT_SIGN_NONE)
+    return;
   const bool grey = sign == HEAT_SIGN_WAITING;
   gfx.drawRoundRect(x, y, 25, 13, 2, EPD_BLACK);
   gfx.fillRect(x + 4, y + 13, 2, 2, EPD_BLACK);
@@ -1905,6 +1909,34 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
   gfx.setTextWrap(true);
 }
 
+// Battery and time: a zone of its own, or the foot of the temperature zone in landscape.
+// The small sign goes beside the battery, on the panels too small for the large one.
+static void render_info_bar(Adafruit_GFX &gfx, const Layout &L, const HeatDisplay *heat,
+                            uint32_t battery_mv, bool low_battery, const struct tm *nowtm)
+{
+  if (L.landscape && heat)
+  {
+    // One block under the number, out of reach of the badges.
+    const bool wide = L.temp.w >= 120;
+    const int16_t y = L.temp.y + L.temp.h - (wide ? 26 : 24);
+    render_info_stacked(gfx, L.temp.x + 4, y, wide, battery_mv, low_battery, nowtm);
+    draw_heat_sign_small(gfx, L.temp.x + L.temp.w - (wide ? 10 : 4) - HEAT_SIGN_SMALL_W, y,
+                         heat->sign, heat->percent);
+    return;
+  }
+  if (L.landscape)
+  {
+    render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22, L.temp.w, battery_mv, low_battery, nowtm);
+    return;
+  }
+  const bool small_sign = heat && !has_large_sign(L);
+  draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
+  const int16_t x = render_info(gfx, L.info.x, L.info.y, L.info.w, battery_mv, low_battery, nowtm,
+                                small_sign ? 8 + HEAT_SIGN_SMALL_W : 0);
+  if (small_sign)
+    draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1, heat->sign, heat->percent);
+}
+
 // --- Full dashboard render ---
 
 void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
@@ -1917,13 +1949,12 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
   const int16_t temp_end = render_temperature(gfx, L, temp, stats);
   int16_t later_w = L.temp.w; // of the badge lines after the first
   const HeatDisplay *heat = heat_of(stats);
-  const HeatSign sign = heat ? heat->sign : HEAT_SIGN_NONE;
-  if (sign != HEAT_SIGN_NONE && !L.landscape && L.dw >= 600)
+  if (heat && heat->sign != HEAT_SIGN_NONE && has_large_sign(L))
   {
     // Midway between the temperature and the edge, so it moves a little with the
     // digits. One line of badges fits above it.
     const int16_t x = (temp_end + L.dw - HEAT_SIGN_W) / 2;
-    draw_heat_sign_large(gfx, x, L.temp.y + 28, sign, heat->percent);
+    draw_heat_sign_large(gfx, x, L.temp.y + 28, heat->sign, heat->percent);
     later_w = x - 19;
   }
 
@@ -1931,38 +1962,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
   render_sparkline(gfx, L.spark, stats, now);
   render_monthly_chart(gfx, L.month, stats, now);
 
-  // Info bar: embedded in temp zone bottom (landscape) or separate zone (portrait)
-  if (L.landscape && heat)
-  {
-    // One block under the number, out of reach of the badges.
-    const bool wide = L.temp.w >= 120;
-    const int16_t y = L.temp.y + L.temp.h - (wide ? 26 : 24);
-    render_info_stacked(gfx, L.temp.x + 4, y, wide, battery_mv, low_battery, nowtm);
-    if (sign != HEAT_SIGN_NONE)
-      draw_heat_sign_small(gfx, L.temp.x + L.temp.w - (wide ? 10 : 4) - HEAT_SIGN_SMALL_W, y,
-                           sign, heat->percent);
-  }
-  else if (heat && L.dw < 600)
-  {
-    draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
-    const int16_t x = render_info(gfx, L.info.x, L.info.y, L.info.w, battery_mv, low_battery, nowtm,
-                                  8 + HEAT_SIGN_SMALL_W);
-    if (sign != HEAT_SIGN_NONE)
-      draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1,
-                           sign, heat->percent);
-  }
-  else if (L.landscape)
-  {
-    render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22,
-                L.temp.w, battery_mv, low_battery, nowtm);
-  }
-  else
-  {
-    draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
-    render_info(gfx, L.info.x, L.info.y, L.info.w,
-                battery_mv, low_battery, nowtm);
-  }
-
+  render_info_bar(gfx, L, heat, battery_mv, low_battery, nowtm);
   render_footer(gfx, L.foot, now, stats);
 }
 
