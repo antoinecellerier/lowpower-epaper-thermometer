@@ -372,6 +372,60 @@ static void cooling()
   CHECK(q.no_heat, "the target has still not been reached");
 }
 
+static void total_limit()
+{
+  {
+    CASE("24 hours without the target: a whole wait, progress or not");
+    Rig r;
+    int64_t t = 1000;
+    float temp = 10;
+    for (; t < 1000 + 24 * 3600; t += 900, temp += 0.05f)
+      CHECK(r.at(t, temp).percent == 100);
+    const int64_t held = t;
+    for (; t < held + 6 * 3600; t += 900)
+      CHECK(r.at(t, temp - 3).percent == 50, "cooling does not end this one");
+    const int64_t retried = t;
+    for (temp = 10; t < retried + 24 * 3600; t += 900, temp += 0.05f)
+      CHECK(r.at(t, temp).percent == 100, "then a new 24 hours");
+    CHECK(r.at(t, temp).percent == 50);
+  }
+  {
+    CASE("shortened waits do not stretch the 24 hours");
+    Rig r;
+    int full = 0, held = 0, longest = 0;
+    for (int64_t t = 1000; t < 1000 + 40 * 3600; t += 900)
+    {
+      const bool holding = r.state.stalled == PI_HOLDING_ECO;
+      const HeatRequest q = r.at(t, holding ? 11 : 12);
+      held = r.state.stalled == PI_HOLDING_ECO ? held + 1 : 0;
+      longest = held > longest ? held : longest;
+      if (longest < 3)
+        full += q.percent == 100;
+    }
+    CHECK(full == 24 * 4, "%d cycles at full", full);
+    CHECK(longest == 6 * 4, "%d cycles of wait", longest);
+  }
+  {
+    CASE("reaching the target, or a new one, starts the 24 hours again");
+    for (int by_target = 0; by_target < 2; by_target++)
+    {
+      Rig r;
+      const HeatTargets other = {18.5f, 16, 25};
+      float temp = 10;
+      for (int64_t t = 1000; t < 1000 + 40 * 3600; t += 900, temp += 0.05f)
+      {
+        const bool second = t >= 1000 + 20 * 3600;
+        if (t == 1000 + 20 * 3600)
+          temp = by_target ? 10 : 19;
+        const HeatRequest q = r.at(t, temp, by_target && second ? other : T19);
+        if (t == 1000 + 20 * 3600)
+          temp = 10;
+        CHECK(!q.no_heat);
+      }
+    }
+  }
+}
+
 static void persistence()
 {
   CASE("state copied mid-cycle gives the same decisions");
@@ -434,7 +488,7 @@ static void closed_loop()
       {"slow warm-up", 5, 10, 16, 20, 19, 0.1, 19.6, 100, 192},
       // Full heat ends at 15 C, so it alternates between full heat and eco. Where the
       // last day falls in that is chance; it only has to stay well above eco.
-      {"not enough heater", -15, 10, 10, 30, 13, 1.5, 15, 0, 192},
+      {"not enough heater", -15, 10, 10, 30, 12.5, 2, 15, 0, 192},
   };
   for (const auto &c : rooms)
   {
@@ -484,6 +538,7 @@ void test_controller()
   nearly_full();
   limited_wait();
   cooling();
+  total_limit();
   persistence();
   closed_loop();
 }

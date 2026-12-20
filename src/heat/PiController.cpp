@@ -16,6 +16,9 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   if (elapsed > _c.cycle_s)
     elapsed = _c.cycle_s;
 
+  if (_s.full)
+    _s.full_total_s += (uint32_t)elapsed;
+
   _s.running = 1;
   _s.cancelled = 0;
   _s.cycle_start_s = now_s;
@@ -30,22 +33,28 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   {
     _s.stalled = PI_FOLLOWS;
     _s.full = 0;
+    _s.full_total_s = 0;
   }
+  const bool spent = _s.full_total_s >= _c.max_total_s;
   if (_s.stalled == PI_HOLDING_ECO)
   {
-    if (now_s - _s.held_since_s >= (int64_t)_c.retry_s || reading.temp_c <= _s.held_from_c - _c.cooled_c)
+    const bool cooled = !_s.whole_wait && reading.temp_c <= _s.held_from_c - _c.cooled_c;
+    if (cooled || now_s - _s.held_since_s >= (int64_t)_c.retry_s)
     {
+      if (_s.whole_wait)
+        _s.full_total_s = 0;
       _s.stalled = PI_RETRYING;
       _s.full = 0; // a whole new allowance
     }
   }
-  else if (_s.full && reading.temp_c >= _s.full_from_c + _c.progress_c)
+  else if (!spent && _s.full && reading.temp_c >= _s.full_from_c + _c.progress_c)
   {
     _s.full_since_s = now_s;
     _s.full_from_c = reading.temp_c;
   }
-  else if (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s)
+  else if (spent || (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s))
   {
+    _s.whole_wait = spent;
     _s.stalled = PI_HOLDING_ECO;
     _s.held_since_s = now_s;
     _s.held_from_c = reading.temp_c;
@@ -100,6 +109,7 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
   {
     _s.stalled = PI_FOLLOWS;
     _s.full = 0;
+    _s.full_total_s = 0;
     _s.cancelled = 1; // a partial cycle toward another target
     begin_cycle(now_s, reading, targets);
   }
