@@ -35,17 +35,16 @@ static bool blank(const uint8_t *slot)
   return true;
 }
 
-// Everything read back is untrusted.
-static bool good(const uint8_t *slot)
+bool heat_log_good(const void *slot)
 {
   uint16_t crc;
-  memcpy(&crc, slot + HEAT_LOG_SLOT - 2, 2);
-  return crc == slot_crc(slot);
+  memcpy(&crc, (const uint8_t *)slot + HEAT_LOG_SLOT - 2, 2);
+  return crc == slot_crc((const uint8_t *)slot);
 }
 
 bool HeatLog::sector(uint32_t index, HeatLogSector *out)
 {
-  return _flash.read(index * HEAT_LOG_SECTOR, out, sizeof(*out)) && good((const uint8_t *)out) &&
+  return _flash.read(index * HEAT_LOG_SECTOR, out, sizeof(*out)) && heat_log_good(out) &&
          out->type == HEAT_REC_SECTOR && out->magic == HEAT_LOG_MAGIC;
 }
 
@@ -93,6 +92,14 @@ HeatLog::Place HeatLog::find()
   return end;
 }
 
+bool HeatLog::newest(uint32_t *cursor, HeatLogSector *out)
+{
+  if (_flash.size() < 2 * HEAT_LOG_SECTOR)
+    return false;
+  *cursor = find().cursor;
+  return *cursor && sector((*cursor - 1) / HEAT_LOG_SECTOR, out) && out->format == HEAT_LOG_FORMAT;
+}
+
 HeatLogResult HeatLog::append(uint8_t *record)
 {
   const uint32_t size = _flash.size() / HEAT_LOG_SECTOR * HEAT_LOG_SECTOR;
@@ -134,7 +141,7 @@ void HeatLog::restart(int64_t now_s, const uint8_t data[8])
   {
     const uint32_t end = find().cursor + size;
     for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
-      restarts += _flash.read((end - back * HEAT_LOG_SLOT) % size, rec, sizeof(rec)) && good(rec) &&
+      restarts += _flash.read((end - back * HEAT_LOG_SLOT) % size, rec, sizeof(rec)) && heat_log_good(rec) &&
                   rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
   }
   if (restarts >= HEAT_LOG_LOOP_RESTARTS)

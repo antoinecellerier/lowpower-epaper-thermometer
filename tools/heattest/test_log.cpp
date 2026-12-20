@@ -1,63 +1,8 @@
 #include "fakes.h"
 #include "heattest.h"
+#include "truth.h"
 #include <algorithm>
 #include <random>
-
-struct RamFlash : LogFlash {
-  std::vector<uint8_t> mem;
-  uint32_t reads = 0, erases = 0;
-  int fail_writes = 0;
-  int cut_write = -1; // power lost after so many bytes of the next write
-  explicit RamFlash(int sectors, uint8_t fill = 0xFF) : mem(sectors * HEAT_LOG_SECTOR, fill) {}
-  uint32_t size() override { return (uint32_t)mem.size(); }
-  bool read(uint32_t off, void *dst, size_t n) override
-  {
-    reads++;
-    CHECK(off + n <= mem.size());
-    memcpy(dst, &mem[off], n);
-    return true;
-  }
-  bool write(uint32_t off, const void *src, size_t n) override
-  {
-    CHECK(off + n <= mem.size() && off % 4 == 0 && n % 4 == 0);
-    if (fail_writes && fail_writes--)
-      return false;
-    for (size_t i = 0; i < n && (cut_write < 0 || (int)i < cut_write); i++)
-      mem[off + i] &= ((const uint8_t *)src)[i];
-    cut_write = -1;
-    return true;
-  }
-  bool erase_sector(uint32_t off) override
-  {
-    CHECK(off % HEAT_LOG_SECTOR == 0 && off < mem.size());
-    erases++;
-    memset(&mem[off], 0xFF, HEAT_LOG_SECTOR);
-    return true;
-  }
-  // Clocks of the events, oldest first.
-  std::vector<uint32_t> clocks()
-  {
-    std::vector<std::pair<uint32_t, uint32_t>> sectors;
-    for (uint32_t s = 0; s < mem.size(); s += HEAT_LOG_SECTOR)
-    {
-      HeatLogSector h;
-      memcpy(&h, &mem[s], sizeof(h));
-      if (h.type == HEAT_REC_SECTOR && h.format == HEAT_LOG_FORMAT)
-        sectors.push_back({(uint32_t)h.seq, s});
-    }
-    std::sort(sectors.begin(), sectors.end());
-    std::vector<uint32_t> out;
-    for (auto &s : sectors)
-      for (uint32_t i = HEAT_LOG_SLOT; i < HEAT_LOG_SECTOR; i += HEAT_LOG_SLOT)
-        if (mem[s.second + i] == HEAT_REC_EVENT)
-        {
-          uint32_t c;
-          memcpy(&c, &mem[s.second + i + 2], 4);
-          out.push_back(c);
-        }
-    return out;
-  }
-};
 
 static HeatLogResult put(RamFlash &f, HeatLogState &s, int64_t t)
 {
@@ -249,11 +194,12 @@ static void restarts()
 // --- a run, for the decoder and the replay ------------------------------------
 
 // Two weeks with everything that happens to a board, its image and what really
-// happened. check_log.py reads both.
-static void write_run(const char *image, const char *truth)
+// happened. check_log.py reads both, and test_history.cpp the log as it grows.
+static void write_run(const char *image, const char *truth, int sectors)
 {
   CASE("a run of two weeks");
-  RamFlash f(128);
+  RamFlash f(sectors);
+  Truth real;
   FILE *out = fopen(truth, "w");
   CHECK(out);
   if (!out)
@@ -269,13 +215,13 @@ static void write_run(const char *image, const char *truth)
   room.temp = 13;
   room.full_rise = 22;
   std::mt19937 rng(7);
-  const int64_t wall0 = 1797764400; // 2026-12-20 12:20 UTC
+  const int64_t wall0 = 1797764400; // 2026-12-20 11:00 UTC
   int64_t powered = 0, next = 0;
   double sampled = -99, offset = 0.3;
   bool relay = false, synced = false, boot = true;
   uint8_t cause = 0;
   uint32_t refreshes = 0;
-  double shown = -99;
+  double shown = -99, held = 14;
   for (int64_t w = 0; w < 14 * 86400; w += 10)
   {
     if (w == 5 * 86400 + 7770) // a panic: the clock and the controller's state stay
@@ -296,6 +242,8 @@ static void write_run(const char *image, const char *truth)
       next = 0;
     }
     const int64_t t = w - powered;
+    if (w == powered || log.logged_s == 0)
+      real.forgotten(wall0 + w + (int64_t)offset);
     const bool fault = w >= 3 * 86400 && w < 3 * 86400 + 1800;
     const double read = room.temp + (int)(rng() % 5 - 2) * 0.004;
     const bool step = w % 60 == 0 && (fabs(read - sampled) >= 0.1 || fault);
@@ -330,6 +278,9 @@ static void write_run(const char *image, const char *truth)
       CHECK(log.result == 0, "%u at %lld", log.result, (long long)w);
       if (s.link.tried && s.link.result == RadioResult::Ok)
         relay = s.request.demand == HeatDemand::On;
+      held = state.control.stalled == PI_HOLDING_ECO ? 14 : targets.target_c;
+      if (synced && rng() % 4 == 0)
+        real.check(f, log, t, wall_ms / 1000);
       fprintf(out, "%lld,%d,%d,%d,%d,%d,%d,%.6f,%s,%d\n", (long long)t, synced ? (int)(wall_ms / 1000 - wall0) : -1,
               !fault, (int)heat_centi((float)read), s.request.demand == HeatDemand::On, state.control.on_s,
               state.control.stalled, state.control.integral, s.link.tried ? heat_order_name(s.link.order) : "none",
@@ -344,9 +295,11 @@ static void write_run(const char *image, const char *truth)
       const int32_t wait = heat_schedule_wait_s(schedule, second);
       next = std::min<int64_t>(next, t + wait + 1);
     }
+    real.add(wall0 + w + (int64_t)offset, relay, held);
     room.run(10, relay);
   }
   fclose(out);
+  real.finish(f, log, 14 * 86400 - powered, wall0 + 14 * 86400 + (int64_t)offset, (std::string(truth) + ".days").c_str());
   FILE *bin = fopen(image, "wb");
   CHECK(bin && fwrite(f.mem.data(), 1, f.mem.size(), bin) == f.mem.size());
   if (bin)
@@ -357,5 +310,6 @@ void test_log()
 {
   ring();
   restarts();
-  write_run("build/run.bin", "build/run.csv");
+  write_run("build/run.bin", "build/run.csv", 128);
+  write_run("build/wrapped.bin", "build/wrapped.csv", 8);
 }

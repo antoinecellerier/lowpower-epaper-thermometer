@@ -5,6 +5,7 @@
 format is src/heat/HeatLog.h, which must change with this file.
 
     heatlog.py show FILE                 # what happened, per run between power losses
+    heatlog.py days FILE                 # hours of heat per day, as on the panel
     heatlog.py csv FILE > out.csv        # one row per decision or event
     heatlog.py replay FILE               # the same decisions again?
     heatlog.py replay FILE band=2.0      # what another setting would have decided
@@ -178,6 +179,51 @@ def cmd_show(args):
             print("  orders not sent: " + ", ".join(f"{n} {k}" for k, n in failed.items()))
 
 
+# How long a heater follows an order when no other comes (PiConfig.runs_on_s).
+RUNS_ON_S = 3600
+
+
+def heat_per_day(log, until=None, last_order=("none", 0)):
+    """{date: hours} of heat by local day, from the orders the radio did send. `until`
+    and `last_order`: unix time of the reading and what was sent after the last record,
+    which no record holds. Days without any record are left out."""
+    steps = [r for r in log.records if r["kind"] in ("decision", "restart", "resumed", "shutdown")]
+    hours, on, told = {}, False, 0
+    for i, r in enumerate(steps):
+        b = steps[i + 1] if i + 1 < len(steps) else None
+        if r["kind"] == "restart" and r["reason"] == "power-on" or b and b["run"] != r["run"]:
+            on = False
+        if r["kind"] != "decision" or r["time"] is None:
+            continue
+        if b is None:
+            if until is None:
+                continue
+            end, (order, result) = until, last_order
+        elif b["run"] != r["run"] or b["kind"] == "resumed":
+            continue  # nobody knows what the heater did since
+        elif b["kind"] == "decision":
+            end, order, result = b["time"], _name(ORDERS, b["order_before"]), b["result_before"]
+        else:
+            end, order, result = b["time"], "none", 0
+        if order != "none" and result == 0:
+            on, told = not order.startswith("off"), r["time"]
+        end = min(end, r["time"] + RUNS_ON_S)
+        heated = min(end, told + RUNS_ON_S) if on else r["time"]
+        at = r["time"]
+        while at < end:  # cut at midnight
+            day = dt.datetime.fromtimestamp(at)
+            midnight = dt.datetime.combine(day.date() + dt.timedelta(days=1), dt.time()).timestamp()
+            stop = min(end, midnight)
+            hours[day.date()] = hours.get(day.date(), 0) + max(0, min(stop, heated) - at) / 3600
+            at = stop
+    return hours
+
+
+def cmd_days(args):
+    for day, h in sorted(heat_per_day(load(args.file)).items()):
+        print(f"{day}  {h:5.2f} h")
+
+
 CSV = ["run", "clock_s", "time", "kind", "temp_c", "target_c", "on", "cycle_start", "on_s", "integral", "limit",
        "wake", "order_before", "result_before", "redraw_before", "awake_before_s", "detail"]
 
@@ -263,7 +309,7 @@ def cmd_replay(args):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, func in (("show", cmd_show), ("csv", cmd_csv), ("replay", cmd_replay)):
+    for name, func in (("show", cmd_show), ("days", cmd_days), ("csv", cmd_csv), ("replay", cmd_replay)):
         s = sub.add_parser(name)
         s.add_argument("file")
         s.set_defaults(func=func)

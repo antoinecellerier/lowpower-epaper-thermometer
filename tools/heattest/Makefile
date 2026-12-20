@@ -19,6 +19,7 @@ ACOVA ?= $(HOME)/stuff/acova-sdr
 all: build/heattest build/replay
 	./build/heattest
 	python3 check_log.py build/run.bin build/run.csv build/replay
+	python3 check_log.py --days build/wrapped.bin build/wrapped.csv.days
 
 build/heattest: $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^

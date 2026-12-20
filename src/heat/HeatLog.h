@@ -109,6 +109,9 @@ struct HeatLogState {
   uint8_t result;    // HeatLogResult of the last write
 };
 
+// Whether the checksum of a slot is right. Everything read back is untrusted.
+bool heat_log_good(const void *slot);
+
 class HeatLog
 {
 public:
@@ -118,12 +121,16 @@ public:
   void event(int64_t now_s, HeatEvent kind, const void *data = nullptr, size_t n = 0);
   void decision(HeatLogDecision &record);
 
+  // For reading it back (HeatHistory): where the log ends, with the header of the
+  // sector that holds its last record. False if there is none.
+  bool newest(uint32_t *cursor, HeatLogSector *out);
+  bool sector(uint32_t index, HeatLogSector *out);
+
 private:
   struct Place {
     uint32_t cursor; // the next slot
     uint32_t seq;    // of the newest sector, 0 if none
   };
-  bool sector(uint32_t index, HeatLogSector *out);
   Place find();
   HeatLogResult append(uint8_t *record);
 

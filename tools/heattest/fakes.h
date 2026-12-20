@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <deque>
 #include <math.h>
 #include <string.h>
@@ -8,6 +9,7 @@
 #include "AirtimeGuard.h"
 #include "HeatLoop.h"
 #include "Sx1231.h"
+#include "heattest.h"
 
 // --- For the link: a radio that records what it is given ------------------
 
@@ -203,5 +205,61 @@ struct Room {
   {
     heater += ((on ? 1 : 0) - heater) * dt / heater_tau_s;
     temp += (outside + full_rise * heater - temp) * dt / tau_s;
+  }
+};
+
+struct RamFlash : LogFlash {
+  std::vector<uint8_t> mem;
+  uint32_t reads = 0, erases = 0;
+  int fail_writes = 0;
+  int cut_write = -1; // power lost after so many bytes of the next write
+  explicit RamFlash(int sectors, uint8_t fill = 0xFF) : mem(sectors * HEAT_LOG_SECTOR, fill) {}
+  uint32_t size() override { return (uint32_t)mem.size(); }
+  bool read(uint32_t off, void *dst, size_t n) override
+  {
+    reads++;
+    CHECK(off + n <= mem.size());
+    memcpy(dst, &mem[off], n);
+    return true;
+  }
+  bool write(uint32_t off, const void *src, size_t n) override
+  {
+    CHECK(off + n <= mem.size() && off % 4 == 0 && n % 4 == 0);
+    if (fail_writes && fail_writes--)
+      return false;
+    for (size_t i = 0; i < n && (cut_write < 0 || (int)i < cut_write); i++)
+      mem[off + i] &= ((const uint8_t *)src)[i];
+    cut_write = -1;
+    return true;
+  }
+  bool erase_sector(uint32_t off) override
+  {
+    CHECK(off % HEAT_LOG_SECTOR == 0 && off < mem.size());
+    erases++;
+    memset(&mem[off], 0xFF, HEAT_LOG_SECTOR);
+    return true;
+  }
+  // Clocks of the events, oldest first.
+  std::vector<uint32_t> clocks()
+  {
+    std::vector<std::pair<uint32_t, uint32_t>> sectors;
+    for (uint32_t s = 0; s < mem.size(); s += HEAT_LOG_SECTOR)
+    {
+      HeatLogSector h;
+      memcpy(&h, &mem[s], sizeof(h));
+      if (h.type == HEAT_REC_SECTOR && h.format == HEAT_LOG_FORMAT)
+        sectors.push_back({(uint32_t)h.seq, s});
+    }
+    std::sort(sectors.begin(), sectors.end());
+    std::vector<uint32_t> out;
+    for (auto &s : sectors)
+      for (uint32_t i = HEAT_LOG_SLOT; i < HEAT_LOG_SECTOR; i += HEAT_LOG_SLOT)
+        if (mem[s.second + i] == HEAT_REC_EVENT)
+        {
+          uint32_t c;
+          memcpy(&c, &mem[s.second + i + 2], 4);
+          out.push_back(c);
+        }
+    return out;
   }
 };

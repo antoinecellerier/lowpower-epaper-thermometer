@@ -14,6 +14,7 @@ int main()
       {"link", test_link},       {"radio", test_radio},         {"loop", test_loop},
       {"schedule", test_schedule},
       {"log", test_log},
+      {"history", test_history},
   };
   for (const auto &g : groups)
   {

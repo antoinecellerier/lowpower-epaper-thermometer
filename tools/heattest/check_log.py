@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Assert that tools/heatlog.py reads what the firmware's writer wrote, and that the
-controller decides the same again from it. Usage: check_log.py IMAGE TRUTH REPLAY"""
+controller decides the same again from it. Usage: check_log.py IMAGE TRUTH REPLAY
+Or only that it counts the same hours of heat per day: check_log.py --days IMAGE DAYS"""
 import csv
+import datetime as dt
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -22,6 +25,22 @@ def table(name):
     with open(os.path.join(HERE, "..", "..", name)) as f:
         rows = [[c.strip() for c in line.split(",")] for line in f if line.strip() and not line.startswith("#")]
     return {r[0]: r[1:] for r in rows}
+
+
+def check_days(image, path):
+    """`path`: days ago, hours x 10, as the firmware read them at the end of the run."""
+    os.environ["TZ"] = "CET-1"
+    time.tzset()
+    log = heatlog.load(image)
+    mine = heatlog.heat_per_day(log)
+    today = max(mine)
+    rows = [(today - dt.timedelta(days=int(ago)), int(tenths) / 10) for ago, tenths in csv.reader(open(path))]
+    check(len(rows) >= 6, f"{len(rows)} days")
+    for day, hours in rows:
+        # The last record's own order is in no record yet: up to a cycle today.
+        slack = 0.3 if day == today else 0.051
+        check(day in mine and abs(mine[day] - hours) <= slack, f"{day}: {hours} h on the panel, {mine.get(day)} here")
+    print(f"days       {len(rows)} days, the same heat on the panel as from heatlog.py, {sum(h for _, h in rows):.1f} h in all")
 
 
 def main(image, truth, program):
@@ -62,6 +81,8 @@ def main(image, truth, program):
     check({r["git_hash"] for r in log.records if r["kind"] == "build"} == {"0123456+"}, "build")
     check(kinds.count("targets") >= 14, "settings every day")
 
+    check_days(image, truth + ".days")
+
     n, different, first, _, _ = heatlog.replay(log, {}, program)
     check(n == logged and different == 0, f"replay: {different} of {n} decisions differ, first {first}")
     check(heatlog.replay(log, {"band": 3.0}, program)[1] > 100, "another setting changes nothing")
@@ -76,4 +97,4 @@ def main(image, truth, program):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    check_days(*sys.argv[2:]) if sys.argv[1] == "--days" else main(*sys.argv[1:])
