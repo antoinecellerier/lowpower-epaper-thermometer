@@ -39,6 +39,11 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
       _s.full = 0; // a whole new allowance
     }
   }
+  else if (_s.full && reading.temp_c >= _s.full_from_c + _c.progress_c)
+  {
+    _s.full_since_s = now_s;
+    _s.full_from_c = reading.temp_c;
+  }
   else if (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s)
   {
     _s.stalled = PI_HOLDING_ECO;
@@ -74,6 +79,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   {
     _s.full = 1;
     _s.full_since_s = now_s;
+    _s.full_from_c = reading.temp_c;
   }
 }
 

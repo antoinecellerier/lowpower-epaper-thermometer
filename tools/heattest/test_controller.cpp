@@ -289,6 +289,36 @@ static void safety()
   }
 }
 
+static void progress()
+{
+  {
+    CASE("a room that warms slowly is not a failure");
+    Rig r;
+    int64_t t = 1000;
+    float temp = 12;
+    for (; t < 1000 + 20 * 3600; t += 900, temp += 0.05f) // 0.2 C an hour
+    {
+      const HeatRequest q = r.at(t, temp);
+      CHECK(q.demand == HeatDemand::On && !q.no_heat, "%.2f C", temp);
+    }
+    const int64_t stopped = r.now;
+    for (; t <= stopped + 900 + 6 * 3600; t += 900)
+      r.at(t, temp);
+    CHECK(r.state.stalled == PI_HOLDING_ECO, "no gain for six hours");
+  }
+  {
+    CASE("less than the step in six hours is not progress, nor is a dip made good");
+    Rig slow, wobbly;
+    for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
+    {
+      slow.at(t, 12 + (float)(t - 1000) / 3600 * 0.07f);
+      wobbly.at(t, (t - 1000) / 900 % 2 ? 11 : 12);
+    }
+    CHECK(slow.state.stalled == PI_HOLDING_ECO);
+    CHECK(wobbly.state.stalled == PI_HOLDING_ECO);
+  }
+}
+
 static void persistence()
 {
   CASE("state copied mid-cycle gives the same decisions");
@@ -347,11 +377,11 @@ static void closed_loop()
       {"mild day", 10, 16, 10, 30, 19, 0.1, 19.6, 100, 192},
       {"barely any heat", 17, 18, 10, 30, 19, 0.2, 19.6, 2, 192},
       {"no heat needed", 22, 22, 10, 30, 22, 0.1, 22.1, 0, 0},
-      // Over six hours to warm up: one spell at eco, then the target is reached.
+      // Over six hours to warm up.
       {"slow warm-up", 5, 10, 16, 20, 19, 0.1, 19.6, 100, 192},
-      // Never reaches 19 C, so it alternates between full heat and eco. That is the
-      // rule as designed; on a very cold day it costs comfort.
-      {"not enough heater", -15, 10, 10, 30, 10.8, 0.6, 19, 2, 192},
+      // Full heat ends at 15 C, so it alternates between full heat and eco. Where the
+      // last day falls in that is chance; it only has to stay well above eco.
+      {"not enough heater", -15, 10, 10, 30, 13, 1.5, 15, 2, 192},
   };
   for (const auto &c : rooms)
   {
@@ -397,6 +427,7 @@ void test_controller()
   integral();
   events();
   safety();
+  progress();
   persistence();
   closed_loop();
 }
