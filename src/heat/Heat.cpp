@@ -113,6 +113,7 @@ RTC_DATA_ATTR static int64_t s_sampled_s = 0;
 RTC_DATA_ATTR static int64_t s_next_s = 0;
 RTC_DATA_ATTR static HeatLogState s_log;
 RTC_DATA_ATTR static HeatDayCache s_days;
+static bool s_reading_ok = true; // at this wake's step
 
 class PartitionFlash : public LogFlash
 {
@@ -153,6 +154,7 @@ static HeatSettings heat_settings()
 
 void heat_step(const HeatInputs &in)
 {
+  s_reading_ok = in.reading_ok;
   heat_state_check(s_control);
   heat_state_check(s_link);
   const HeatSettings settings = heat_settings();
@@ -250,7 +252,7 @@ uint64_t heat_limit_sleep_us(uint64_t sleep_us)
 
 #endif // USE_HEATER_CONTROL
 
-HeatDisplay heat_read_display(time_t now, bool reading_ok)
+HeatDisplay heat_read_display(time_t now)
 {
   HeatDisplay d = heat_panel_radio((RadioResult)s_radio_result);
 #ifdef USE_HEATER_CONTROL
@@ -259,7 +261,7 @@ HeatDisplay heat_read_display(time_t now, bool reading_ok)
   heat_state_check(s_link);
   const int64_t clock_s = (int64_t)(esp_rtc_get_time_us() / 1000000ULL);
   const bool clock_set = time_is_plausible(now);
-  heat_panel_control(d, s_control.control, heat_settings().schedule, clock_s, reading_ok, clock_set);
+  heat_panel_control(d, s_control.control, heat_settings().schedule, clock_s, s_reading_ok, clock_set);
   d.bursts = s_link.link.bursts;
   d.no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
 
