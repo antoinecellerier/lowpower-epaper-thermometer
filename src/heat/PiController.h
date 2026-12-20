@@ -18,6 +18,7 @@ struct PiConfig {
   uint32_t retry_s = 6 * 3600; // at eco after that, before trying the target again
   float cooled_c = 0.5f;       // or as soon as the room has lost this: the heat was arriving
   uint8_t eco_percent = 50;    // the most it heats meanwhile: the reading itself is in doubt
+  uint16_t runs_on_s = 3600;   // how long a receiver follows an order when no other comes
 };
 
 // Whether the room follows the target.
@@ -30,21 +31,21 @@ enum : uint8_t {
 // All-zero is a valid clean state.
 struct PiState {
   int64_t cycle_start_s;
-  int64_t full_since_s;
   int64_t held_since_s;
   float integral; // 0..1, the on-fraction that holds the room at target
   float target_c; // what the running cycle was computed for
-  float full_from_c; // the reading full_since_s counts from
+  float full_from_c; // the reading when full_s began to count
   float held_from_c; // the reading when the wait at eco began
   uint32_t full_total_s; // at full demand since the target was last reached
+  uint32_t full_s;       // of it, without a lesser cycle or progress_c in between
   uint16_t on_s;
   uint8_t percent;
   uint8_t running;
   uint8_t cancelled; // the cycle was cut short; its time is not integrated
-  uint8_t full;      // full_since_s is valid
+  uint8_t full;      // the running cycle counts as full demand, and is not counted yet
   uint8_t stalled;   // PI_FOLLOWS, PI_HOLDING_ECO or PI_RETRYING
   uint8_t whole_wait; // this wait at eco runs its full time
-  uint8_t reserved[4]; // no padding: the block is checksummed
+  // No padding: the block is checksummed.
 };
 
 class PiController : public HeatController
@@ -56,6 +57,7 @@ public:
   HeatRequest step(int64_t now_s, const HeatReading &reading, const HeatTargets &targets) override;
 
 private:
+  void count_full(int64_t now_s);
   void begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets);
 
   PiState &_s;

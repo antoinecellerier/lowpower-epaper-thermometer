@@ -6,6 +6,19 @@
 
 static float clamp01(float v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
+// Counts the running cycle up to now, once, if it was at full demand. Called
+// wherever one ends, early or not.
+void PiController::count_full(int64_t now_s)
+{
+  if (!_s.full)
+    return;
+  const int64_t s = now_s - _s.cycle_start_s;
+  const uint32_t counted = s > _c.runs_on_s ? _c.runs_on_s : (uint32_t)s;
+  _s.full_s += counted;
+  _s.full_total_s += counted;
+  _s.full = 0;
+}
+
 void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
 {
   // Time to credit the integral with. Never more than a cycle: after a long
@@ -16,8 +29,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   if (elapsed > _c.cycle_s)
     elapsed = _c.cycle_s;
 
-  if (_s.full)
-    _s.full_total_s += (uint32_t)elapsed;
+  count_full(now_s);
 
   _s.running = 1;
   _s.cancelled = 0;
@@ -32,7 +44,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   // with the heater off.
   if (reading.temp_c >= targets.target_c)
   {
-    _s.full = 0;
+    _s.full_s = 0;
     if (reading.temp_c >= targets.top_c)
     {
       _s.stalled = PI_FOLLOWS;
@@ -51,15 +63,12 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
       if (_s.whole_wait)
         _s.full_total_s = 0;
       _s.stalled = PI_RETRYING;
-      _s.full = 0; // a whole new allowance
+      _s.full_s = 0; // a whole new allowance
     }
   }
-  else if (!spent && _s.full && reading.temp_c >= _s.full_from_c + _c.progress_c)
-  {
-    _s.full_since_s = now_s;
-    _s.full_from_c = reading.temp_c;
-  }
-  else if (spent || (_s.full && now_s - _s.full_since_s >= (int64_t)_c.max_full_s))
+  else if (!spent && _s.full_s && reading.temp_c >= _s.full_from_c + _c.progress_c)
+    _s.full_s = 0;
+  else if (spent || _s.full_s >= _c.max_full_s)
   {
     _s.whole_wait = spent;
     _s.stalled = PI_HOLDING_ECO;
@@ -91,26 +100,22 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   _s.on_s = (uint16_t)on_s;
   _s.percent = (uint8_t)(on_s * 100 / _c.cycle_s);
 
-  if (on_s * 100 < _c.full_percent * _c.cycle_s)
-    _s.full = 0;
-  else if (!_s.full)
-  {
-    _s.full = 1;
-    _s.full_since_s = now_s;
+  _s.full = on_s * 100 >= _c.full_percent * _c.cycle_s;
+  if (!_s.full)
+    _s.full_s = 0;
+  else if (_s.full_s == 0)
     _s.full_from_c = reading.temp_c;
-  }
 }
 
 HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
 {
   if (_s.running && now_s < _s.cycle_start_s)
   {
-    // The clock restarted. The cycle's position is lost; how long full demand or
-    // the wait at eco has lasted is kept as a duration, or a reset would restart
-    // those limits.
-    _s.full_since_s = now_s - (_s.cycle_start_s - _s.full_since_s);
+    // The clock restarted. The cycle's position is lost; how long the wait at eco
+    // has lasted is kept as a duration, or a reset would restart it.
     _s.held_since_s = now_s - (_s.cycle_start_s - _s.held_since_s);
     _s.running = 0;
+    _s.full = 0;
   }
   if (_s.running && fabsf(targets.target_c - _s.target_c) > 0.01f)
   {
@@ -118,7 +123,8 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
     // twice a day.
     if (_s.stalled == PI_HOLDING_ECO && !_s.whole_wait)
       _s.stalled = PI_RETRYING;
-    _s.full = 0;
+    count_full(now_s);
+    _s.full_s = 0;
     _s.cancelled = 1; // a partial cycle toward another target
     begin_cycle(now_s, reading, targets);
   }
@@ -133,7 +139,7 @@ HeatRequest PiController::step(int64_t now_s, const HeatReading &reading, const 
     _s.on_s = 0;
     _s.percent = 0;
     _s.cancelled = 1;
-    _s.full = 0;
+    count_full(now_s);
   }
 
   HeatRequest r;

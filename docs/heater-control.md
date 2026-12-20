@@ -95,10 +95,13 @@ fields of `PiConfig`, and the values are guesses to set on recorded curves.
 | Event | Effect |
 |---|---|
 | 6 hours at full demand | holds `HEAT_ECO_C` for 6 hours, then tries the target again |
-| The room gains 0.5 C | the 6 hours start again |
+| The room gains 0.5 C, or a cycle needs less than 80 % | the 6 hours start again |
 | During the wait | 50 % on-time at most, as the reading itself is in doubt |
 | The room loses 0.5 C during the wait | the target again at once: the heat was arriving |
 | 24 hours at full demand in all | the next wait runs its whole 6 hours |
+
+A cycle cut short by a failed reading counts for as long as it ran, and the time
+without a reading does not count.
 
 Reaching the target clears all of them, and `! NOHEAT`, which shows from the first
 wait until then. With a schedule that is the higher target: a room can be above

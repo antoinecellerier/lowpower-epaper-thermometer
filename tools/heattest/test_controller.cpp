@@ -374,6 +374,58 @@ static void cooling()
   CHECK(q.no_heat, "the target has still not been reached");
 }
 
+static void interrupted()
+{
+  const struct
+  {
+    const char *name;
+    int bad_minute; // of every cycle
+    HeatReading bad;
+  } rows[] = {
+      {"a read that fails late in every cycle does not hide the heat", 13, {false, 0}},
+      {"nor one at the maximum", 13, {true, 26}},
+  };
+  for (const auto &row : rows)
+  {
+    CASE(row.name);
+    Rig r;
+    int on = 0;
+    int64_t flagged = -1;
+    for (int64_t t = 0; t < 12 * 3600; t += 60)
+    {
+      PiController c(r.state);
+      const bool bad = t / 60 % 15 == row.bad_minute;
+      const HeatRequest q = c.step(t, bad ? row.bad : HeatReading{true, 12}, T19);
+      on += q.demand == HeatDemand::On;
+      if (q.no_heat && flagged < 0)
+        flagged = t;
+    }
+    // 13 minutes of every 15 are at full demand.
+    CHECK(flagged >= 6 * 3600 && flagged <= 7 * 3600 + 900, "flagged at %lld", (long long)flagged);
+    CHECK(r.state.full_total_s >= 6 * 3600 && (int)r.state.full_total_s <= on * 60 + 900, "%u s counted",
+          (unsigned)r.state.full_total_s);
+  }
+  {
+    CASE("hours without a reading are not hours of heat");
+    Rig r;
+    int64_t t = 0;
+    for (; t < 2 * 3600; t += 900)
+      CHECK(r.at(t, 12).percent == 100);
+    for (; t < 12 * 3600; t += 900)
+      CHECK(PiController(r.state).step(t, {false, 0}, T19).demand == HeatDemand::Off);
+    for (const int64_t back = t; t < back + 4 * 3600; t += 900)
+      CHECK(!r.at(t, 12).no_heat, "at %lld", (long long)t);
+    CHECK(r.at(t, 12).no_heat, "6 hours in all");
+  }
+  {
+    CASE("the heat before a change of target counts in the 24 hours");
+    Rig r;
+    r.at(0, 12);
+    r.at(600, 12, {18, 16, 25});
+    CHECK(r.state.full_total_s == 600, "%u", (unsigned)r.state.full_total_s);
+  }
+}
+
 static void total_limit()
 {
   {
@@ -644,6 +696,7 @@ void test_controller()
   nearly_full();
   limited_wait();
   cooling();
+  interrupted();
   total_limit();
   persistence();
   closed_loop();

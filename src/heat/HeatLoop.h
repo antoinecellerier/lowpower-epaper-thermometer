@@ -11,7 +11,7 @@
 // when either changes meaning; a wrong one starts clean, with the demand off.
 // Kept apart from RTC_STATE_VERSION so a heating change never resets the
 // thermometer's own state.
-#define HEAT_STATE_MAGIC 0x48450007
+#define HEAT_STATE_MAGIC 0x48450008
 
 // Must live in .rtc_noinit: a panic, watchdog or brownout reset must not restart
 // the limit on full demand.
