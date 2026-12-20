@@ -172,16 +172,16 @@ void HeatRecorder::settings(int64_t now_s)
   build[7] = dash ? '+' : 0;
   _log.event(now_s, HeatEvent::Build, build, sizeof(build));
 
-  const int16_t targets[4] = {heat_centi(_c.schedule.comfort_c), heat_centi(_c.schedule.eco_c),
-                              heat_centi(_c.max_c), (int16_t)_c.sample_s};
+  const int16_t targets[4] = {heat_centi(_c.heat.schedule.comfort_c), heat_centi(_c.heat.schedule.eco_c),
+                              heat_centi(_c.heat.max_c), (int16_t)_c.sample_s};
   _log.event(now_s, HeatEvent::Targets, targets, sizeof(targets));
   uint8_t schedule[8] = {};
-  memcpy(schedule, &_c.schedule.start_min, 2);
-  memcpy(schedule + 2, &_c.schedule.end_min, 2);
-  schedule[4] = _c.real_address;
+  memcpy(schedule, &_c.heat.schedule.start_min, 2);
+  memcpy(schedule + 2, &_c.heat.schedule.end_min, 2);
+  schedule[4] = _c.heat.real_address;
   _log.event(now_s, HeatEvent::Schedule, schedule, sizeof(schedule));
   uint8_t number = 0;
-  pi_config_fields(_c.control, [&](const char *, auto value) {
+  pi_config_fields(_c.heat.control, [&](const char *, auto value) {
     uint8_t data[8] = {number++};
     const float f = (float)value;
     memcpy(data + 4, &f, sizeof(f));

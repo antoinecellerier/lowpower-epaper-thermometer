@@ -151,14 +151,6 @@ private:
 };
 
 // The one reader of the settings' macros.
-struct HeatSettings {
-  HeatSchedule schedule;
-  float max_c;
-  X2dConfig link;
-  PiConfig control;
-  bool real_address;
-};
-
 static HeatSettings heat_settings()
 {
   HeatSettings s;
@@ -183,8 +175,7 @@ void heat_step(const HeatInputs &in)
   const int64_t now_s = heat_clock_s();
   const int64_t start_us = esp_timer_get_time();
   PartitionFlash flash;
-  const HeatLogSettings logged = {schedule, settings.max_c, settings.control, SLEEP_INTERVAL_S,
-                                  settings.real_address, GIT_HASH};
+  const HeatLogSettings logged = {settings, SLEEP_INTERVAL_S, GIT_HASH};
   HeatRecorder recorder(flash, s_log, logged, {in.wall_ms, in.wake_cause, in.refreshes});
   const HeatStep step = heat_loop_step(now_s, {in.reading_ok, in.temp_c}, targets, controller, s_control, link,
                                        stack.radio, &recorder);

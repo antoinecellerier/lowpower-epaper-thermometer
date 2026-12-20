@@ -139,7 +139,7 @@ void Truth::finish(LogFlash &flash, HeatLogState &log, int64_t clock_s, time_t n
 struct Board {
   RamFlash flash;
   HeatLogState log = {};
-  HeatLogSettings settings = {{17.5f, 14, 660, 1320}, 25, PiConfig(), 60, false, "0123456"};
+  HeatLogSettings settings = {{{17.5f, 14, 660, 1320}, 25, PiConfig(), false, X2dConfig()}, 60, "0123456"};
   int64_t wall0; // the wall clock when the controller's is zero
   bool clock_set = true;
   float target = 17.5f;

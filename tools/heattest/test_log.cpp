@@ -159,7 +159,7 @@ static void restarts()
     HeatLogState s = {};
     for (int boot = 0; boot < 9; boot++)
       restart(f, s, boot);
-    const HeatLogSettings settings = {{17.5f, 14, 660, 1320}, 25, PiConfig(), 60, false, "0123456"};
+    const HeatLogSettings settings = {{{17.5f, 14, 660, 1320}, 25, PiConfig(), false, X2dConfig()}, 60, "0123456"};
     const HeatRequest off = {HeatDemand::Off, true, 0, false, 0};
     HeatRecorder rec(f, s, settings, {1797764400000, 2, 0});
     rec.decided(1000, true, 1800, 17.5f, off, PiState(), true);
@@ -201,7 +201,7 @@ static void write_run(const char *image, const char *truth, int sectors)
   if (!out)
     return;
   const HeatSchedule schedule = {17.5f, 14, 11 * 60, 22 * 60};
-  HeatLogSettings settings = {schedule, 25, PiConfig(), 60, false, "0123456-dirty"};
+  HeatLogSettings settings = {{schedule, 25, PiConfig(), false, X2dConfig()}, 60, "0123456-dirty"};
   HeatControlState state;
   memset(&state, 0xA5, sizeof(state));
   X2dState link_state = {};
@@ -263,7 +263,7 @@ static void write_run(const char *image, const char *truth, int sectors)
       if (fault && w % 600 == 0)
         log.sensor_id = 0x3b;
       heat_state_check(state);
-      PiController controller(state.control, settings.control);
+      PiController controller(state.control, settings.heat.control);
       X2dLink link(link_state, X2dConfig());
       radio.now_s = t;
       if (rng() % 40 == 0)
@@ -320,7 +320,7 @@ static void write_settings(const char *image, const char *truth)
   fclose(out);
   RamFlash f(8);
   HeatLogState s = {};
-  const HeatLogSettings settings = {{17.5f, 14, 660, 1320}, 25, c, 60, false, "0123456"};
+  const HeatLogSettings settings = {{{17.5f, 14, 660, 1320}, 25, c, false, X2dConfig()}, 60, "0123456"};
   HeatRecorder(f, s, settings, {0, 0, 0}).decided(10, true, 1800, 17.5f, {}, PiState(), true);
   CHECK(s.result == 0);
   f.save(image);

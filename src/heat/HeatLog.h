@@ -3,6 +3,7 @@
 #include "HeatLink.h"
 #include "HeatSchedule.h"
 #include "PiController.h"
+#include "X2dLink.h"
 
 // What the heating did, kept in its own flash area so that a run on battery can be
 // reviewed and replayed afterwards. Decoded by tools/heatlog.py, which must change
@@ -143,12 +144,19 @@ private:
   HeatLogState &_s;
 };
 
-struct HeatLogSettings {
+// Every setting of a heating build. On the device, heat_settings() is the one place
+// that fills it.
+struct HeatSettings {
   HeatSchedule schedule;
   float max_c;
   PiConfig control;
+  bool real_address; // the link's is a real heater's
+  X2dConfig link;
+};
+
+struct HeatLogSettings {
+  HeatSettings heat;
   uint16_t sample_s;
-  bool real_address;
   const char *build;
 };
 
