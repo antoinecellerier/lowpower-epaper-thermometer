@@ -222,7 +222,7 @@ static void digest_mixes(const char *size_name, int16_t w, int16_t h, time_t now
     s.heat.target_c = 5 + rand() % 250 / 10.0f;
     const HeatSign signs[] = {HEAT_SIGN_NONE, HEAT_SIGN_WAITING, HEAT_SIGN_ON};
     s.heat.sign = signs[rand() % 3];
-    if (!reading || at != now || s.heat.no_heat || s.heat.radio_fault || s.heat.duty_limited)
+    if (heat_sign_fault(s.heat, reading, at != now)) // the mock's schedule has hours
       s.heat.sign = HEAT_SIGN_FAULT;
     struct tm t;
     localtime_r(&at, &t);

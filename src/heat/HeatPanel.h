@@ -25,10 +25,8 @@ inline void heat_panel_control(HeatDisplay &d, const PiState &s, const HeatSched
   d.no_heat = pi_no_heat(s);
   d.target_c = s.running ? s.held_c : schedule.eco_c;
 
-  // The room is not heated as asked: without a reading the heat stops, and without
-  // a clock a schedule with hours stays at eco.
   const bool held_at_eco = !clock_set && heat_schedule_has_hours(schedule);
-  if (d.radio_fault || d.duty_limited || d.no_heat || !reading_ok || held_at_eco)
+  if (heat_sign_fault(d, reading_ok, held_at_eco))
     d.sign = HEAT_SIGN_FAULT;
   else if (!s.percent)
     d.sign = HEAT_SIGN_NONE;

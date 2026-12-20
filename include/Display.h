@@ -103,12 +103,17 @@ struct HeatDisplay {
   HeatSign sign;
   uint8_t percent;     // on-fraction of the running cycle
   float target_c;      // what is being held
-  uint32_t bursts;     // sent since power-on
+  uint32_t bursts;     // sent since the last reset
   const HeatChart *chart; // set whenever enabled is
 };
 
-// Data needed by the display — passed by value/pointer to avoid
-// coupling the display module to Thermometer's RTC globals.
+// Whether the sign shows a fault: the room is not heated as asked. Without a reading
+// the heat stops, and without a clock a schedule with hours stays at eco.
+inline bool heat_sign_fault(const HeatDisplay &d, bool reading_ok, bool held_at_eco)
+{
+  return d.radio_fault || d.duty_limited || d.no_heat || !reading_ok || held_at_eco;
+}
+
 // Why the board woke, as the footer shows it and the heating log keeps it in two
 // bits (tools/heatlog.py WAKES).
 enum WakeCode : uint8_t {
@@ -117,6 +122,9 @@ enum WakeCode : uint8_t {
   WAKE_TIMER = 2,
   WAKE_GPIO = 3,        // a USB host, on the boards that watch for one
 };
+
+// Data needed by the display — passed by value/pointer to avoid
+// coupling the display module to Thermometer's RTC globals.
 
 struct DisplayStats {
   int boot_count;
