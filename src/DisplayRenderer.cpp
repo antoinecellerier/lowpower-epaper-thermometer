@@ -7,7 +7,6 @@
 #include "DisplayRenderer.h"
 #include "HistoryStore.h"   // HistoryStoreFault, for the "! NOARCH" badge
 #include "app_common.h"
-#include "RtcHistory.h"   // time_is_plausible()
 #include "Sensor.hpp"   // TEMP_NO_PREVIOUS, the "no reading" sentinel
 #include "displays.h"  // DISPLAY_HAS_RED (panel tri-color capability)
 
@@ -1759,15 +1758,13 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
 // sign always stands for heating at work, or that should be.
 enum HeatSign : uint8_t { SIGN_NONE, SIGN_FAULT, SIGN_ON, SIGN_WAITING };
 
-static HeatSign heat_sign(float temp, const DisplayStats &stats, time_t now)
+static HeatSign heat_sign(float temp, const DisplayStats &stats)
 {
   const HeatDisplay &heat = stats.heat;
   if (!heat_shown(stats))
     return SIGN_NONE;
-  // The room is not being heated as asked. Without a clock the target stays at
-  // eco; without a reading the heat stops.
-  if (heat.radio_fault || heat.duty_limited || heat.no_heat || temp == TEMP_NO_PREVIOUS ||
-      !time_is_plausible(now))
+  // The room is not being heated as asked. Without a reading the heat stops.
+  if (heat.radio_fault || heat.duty_limited || heat.no_heat || heat.no_clock || temp == TEMP_NO_PREVIOUS)
     return SIGN_FAULT;
   return heat.activity == HEAT_IS_ON ? SIGN_ON : heat.activity == HEAT_IS_WAITING ? SIGN_WAITING : SIGN_NONE;
 }
@@ -1926,7 +1923,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
   int16_t later_w = L.temp.w; // of the badge lines after the first
 #ifdef USE_RADIO_SX1231
   const bool heat = heat_shown(stats);
-  const HeatSign sign = heat_sign(temp, stats, now);
+  const HeatSign sign = heat_sign(temp, stats);
   if (sign != SIGN_NONE && !L.landscape && L.dw >= 600)
   {
     // Midway between the temperature and the edge, so it moves a little with the

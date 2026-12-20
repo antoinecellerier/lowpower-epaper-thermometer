@@ -67,7 +67,7 @@ The room is not being heated as asked. The badge gives the cause.
 | Airtime limit reached | `! RFLIM` | yes |
 | Full demand, room not following | `! NOHEAT` | yes |
 | No valid temperature | `! SENSOR` | yes, heating has stopped |
-| Clock never set | `! NO WIFI`, `! NO NTP` | yes, the target stays at eco |
+| Clock never set, with comfort hours | `! NO WIFI`, `! NO NTP` | yes, the target stays at eco |
 | Heating log, archive, clock sync or drift, past crash, low battery | as today | no |
 | Open window, mild season, reading at `HEAT_MAX_C` | none | no, held back on purpose |
 

@@ -276,6 +276,7 @@ void heat_fill_display(HeatDisplay *out, time_t now)
   out->chart = &chart;
   if (!time_is_plausible(now))
   {
+    out->no_clock = heat_schedule_has_hours(heat_settings().schedule);
     heat_history_clear(&chart);
     return;
   }

@@ -94,6 +94,7 @@ struct HeatDisplay {
   bool radio_fault;    // the last attempt to reach the radio failed
   bool duty_limited;   // the last burst was refused by the hourly airtime limit
   bool no_heat;        // full demand for too long, and the target not reached since
+  bool no_clock;       // held at eco because the hours need a clock
   bool no_log;         // the heating log did not take the last record
   HeatActivity activity;
   uint8_t percent;     // on-fraction of the running cycle

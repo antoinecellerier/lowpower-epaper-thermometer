@@ -13,9 +13,12 @@ struct HeatSchedule {
   uint16_t end_min;   // to here; before start_min it runs over midnight, equal is all day
 };
 
+// Without hours the target is comfort all day, clock or not.
+inline bool heat_schedule_has_hours(const HeatSchedule &s) { return s.start_min != s.end_min; }
+
 inline bool heat_schedule_comfort(const HeatSchedule &s, int32_t second_of_day)
 {
-  if (s.start_min == s.end_min)
+  if (!heat_schedule_has_hours(s))
     return true;
   if (second_of_day < 0)
     return false; // without a clock, the lower target
@@ -34,7 +37,7 @@ inline float heat_schedule_target(const HeatSchedule &s, int32_t second_of_day)
 inline int32_t heat_schedule_wait_s(const HeatSchedule &s, int32_t second_of_day)
 {
   const int32_t day = 86400;
-  if (s.start_min == s.end_min || second_of_day < 0)
+  if (!heat_schedule_has_hours(s) || second_of_day < 0)
     return day;
   int32_t wait = (heat_schedule_comfort(s, second_of_day) ? s.end_min : s.start_min) * 60 - second_of_day;
   return wait <= 0 ? wait + day : wait;
