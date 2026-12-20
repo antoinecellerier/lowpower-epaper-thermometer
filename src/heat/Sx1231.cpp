@@ -62,23 +62,6 @@ static uint32_t frf_of(uint32_t hz)
   return (uint32_t)((((uint64_t)hz << 19) + FXOSC_MHZ * 500000ull) / (FXOSC_MHZ * 1000000ull));
 }
 
-// tools/heatlog.py's RESULTS.
-const char *radio_result_name(RadioResult r)
-{
-  switch (r)
-  {
-  case RadioResult::Ok: return "ok";
-  case RadioResult::NoRadio: return "no radio";
-  case RadioResult::BadRequest: return "bad request";
-  case RadioResult::BadConfig: return "registers wrong";
-  case RadioResult::DutyLimit: return "duty limit";
-  case RadioResult::NotLoaded: return "buffer not loaded";
-  case RadioResult::NotSent: return "not sent";
-  case RadioResult::Stuck: return "stuck in transmit";
-  }
-  return "?";
-}
-
 uint8_t Sx1231::read(uint8_t reg)
 {
   const uint8_t tx[2] = {(uint8_t)(reg & 0x7F), 0};

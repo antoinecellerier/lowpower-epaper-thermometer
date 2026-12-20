@@ -13,7 +13,22 @@ enum class RadioResult : uint8_t {
   Stuck,      // the radio did not leave transmit by itself
 };
 
-const char *radio_result_name(RadioResult r);
+// tools/heatlog.py's RESULTS.
+inline const char *radio_result_name(RadioResult r)
+{
+  switch (r)
+  {
+  case RadioResult::Ok: return "ok";
+  case RadioResult::NoRadio: return "no radio";
+  case RadioResult::BadRequest: return "bad request";
+  case RadioResult::BadConfig: return "registers wrong";
+  case RadioResult::DutyLimit: return "duty limit";
+  case RadioResult::NotLoaded: return "buffer not loaded";
+  case RadioResult::NotSent: return "not sent";
+  case RadioResult::Stuck: return "stuck in transmit";
+  }
+  return "?";
+}
 
 // Whether a receiver may have heard the burst, wholly or in part. False only for
 // the refusals that come before the radio is loaded; a new result counts as
