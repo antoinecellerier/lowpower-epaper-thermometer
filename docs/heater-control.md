@@ -144,6 +144,9 @@ size: `txN` in the footer, bursts sent since power-on. A heating flip never
 causes a redraw; these update when something else redraws the panel. That
 includes the badges.
 
+The design to replace this is in
+[heater-display-design.md](heater-display-design.md), not implemented.
+
 | Badge | Meaning |
 |---|---|
 | `! NORF` | the last attempt to use the radio failed |

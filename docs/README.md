@@ -13,11 +13,13 @@ conditions. Style for everything here: `.claude/rules/docs-style.md`.
 | [footprint.md](footprint.md) | Binary size, RAM, RTC and build-time ledger, one row per significant change | logbook |
 | [wiring.md](wiring.md) | Prototype wiring tables per rig, DESPI-C02 power gate, Seeed ePaper board compatibility | reference |
 | [heater-control.md](heater-control.md) | Optional thermostat over an SX1231 radio: flags, schedule, the three seams, radio guards, the heating log, host tests, what is not built | reference |
+| [heater-display-design.md](heater-display-design.md) | Heater control on the panel: target line, heat strip, radiator sign, mild season, small panels, with mock-ups | agreed 2026-12-20, not implemented |
 | [build-system.md](build-system.md) | Why the build is shaped as it is: libc, components, sdkconfig, partitions, envs, rig selection | reference |
 | [display-design.md](display-design.md) | Layout zones per panel size, footer fields, renderer architecture, RTC memory budget | reference |
 | [wifi-provisioning.md](wifi-provisioning.md) | Design for moving WiFi credentials into NVS, 2026-08-10 | proposal, not implemented |
 | [sim-fidelity-todo.md](sim-fidelity-todo.md) | Gaps between `tools/sim` and the device renderer | open items |
 | [captures/](captures/) | PPK2 screenshots cited from `notes.md` | evidence |
+| [mockups/](mockups/) | Drawings cited from `heater-display-design.md`, not photos of a panel | design |
 | [photos/](photos/) | Prototype and rev A board photos | evidence |
 | [../hardware/datasheets/](../hardware/datasheets/README.md) | Panel and carrier vendor PDFs, panel readback findings | reference |
 
