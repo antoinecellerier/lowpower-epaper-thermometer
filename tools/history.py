@@ -415,8 +415,23 @@ def _journal_wrapped(esp, off, jsize, cursor):
     return data.count(0xFF) != HS_SECTOR
 
 
-def read_device(port=None, baud=921600, full=False):
+def device_partition(esp, name):
+    """(offset, size) of a partition in the table that is on the device, or None.
+    The heating log exists only on boards that run a heating build."""
+    table = esp.read_flash(0x8000, 0xC00)
+    for i in range(0, len(table), 32):
+        magic, _, _, off, size, label, _ = struct.unpack_from("<HBBII16sI", table, i)
+        if magic != 0x50AA:
+            break
+        if cstr(label) == name:
+            return off, size
+    return None
+
+
+def read_device(port=None, baud=921600, full=False, extra=None):
     """One session: identity, base slots, then only the used part of the journal.
+
+    `extra`, a dict, receives the heating log under "heatlog" if there is one.
 
     Reading to the cursor rather than the whole partition is what keeps a
     backup quick on the UART-bridged board — a young device is a few KB, not
@@ -425,6 +440,10 @@ def read_device(port=None, baud=921600, full=False):
     off, size = history_partition()
     esp = _connect(_resolve_port(port), baud)
     try:
+        if extra is not None:
+            heat = device_partition(esp, "heatlog")
+            if heat:
+                extra["heatlog"] = esp.read_flash(*heat)
         head = esp.read_flash(off, HS_JOURNAL_OFF)
         if full:
             return head + esp.read_flash(off + HS_JOURNAL_OFF, size - HS_JOURNAL_OFF)
@@ -468,7 +487,8 @@ def write_device(blob, port=None, baud=921600):
 # --- commands ----------------------------------------------------------------
 
 def cmd_backup(args):
-    blob = read_device(args.port, args.baud, args.full)
+    extra = {}
+    blob = read_device(args.port, args.baud, args.full, extra)
     arc = Archive(blob)
     name = args.output or os.path.join(
         artifacts.artifact_dir("archives"),
@@ -485,6 +505,11 @@ def cmd_backup(args):
     kind = ("full partition image" if len(blob) == size
             else f"prefix of a {size}-byte partition; re-run with --full to restore")
     print(f"wrote    {artifacts.rel(name)} ({len(blob)} bytes, {kind})")
+    if extra.get("heatlog", b"").strip(b"\xff"):
+        heat = os.path.splitext(name)[0] + "-heat.bin"
+        with open(heat, "wb") as f:
+            f.write(extra["heatlog"])
+        print(f"wrote    {artifacts.rel(heat)} (heating log; decode with tools/heatlog.py)")
 
 
 def cmd_restore(args):
