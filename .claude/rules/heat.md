@@ -25,8 +25,10 @@ for each timing rule: the acova-sdr repository, not this one.
   `.rtc_noinit`, so that a crash does not restart the limit on full demand; the
   link's is not, so that a crash sends the order again.
 - **The log format is in `HeatLog.h` and `tools/heatlog.py`**: change both, and bump
-  `HEAT_LOG_FORMAT` when a record changes meaning. Whatever the controller's `step`
-  is given must be in the log, or a replay no longer gives the same decisions.
+  `HEAT_LOG_FORMAT` when a record changes meaning. `HeatHistory.cpp` and
+  `tools/heattest/replay` read it too. Whatever the controller's `step` is given
+  must be in the log, or a replay no longer gives the same decisions: its settings
+  through `pi_config_fields()`.
 - **No real heater until "Before a real heater" in `docs/heater-control.md` is
   settled**, even when asked for that test: point at it first.
 - **New behaviour lands with its rows in `tools/heattest`**, and a bug fix with

@@ -162,7 +162,8 @@ component for no real benefit when the divider is switched off during sleep.
 ## RFM69CW radio on the XIAO rig
 
 For [heater control](heater-control.md), rig `xiao-bigscreen-heat`. Designed in
-acova-sdr `docs/integration-hardware.md` (read at `afd23d4`); not built yet.
+acova-sdr `docs/integration-hardware.md` (read at `afd23d4`). Built on the
+breadboard prototype, 2026-12-19.
 
 | RFM69CW pad | XIAO pin | Note |
 |---|---|---|
@@ -178,13 +179,13 @@ Add 100 nF and 10 uF across pads 2 and 3. Leave pads 4 and 9 to 13 unconnected,
 RESET (13) included: it is active high and must never be tied to 3.3 V. Pad 14 is
 a second ground.
 
-To check when it is built; results go to
+Checks, with their results in
 [heater-control-validation.md](heater-control-validation.md):
 
 | Check | Result |
 |---|---|
 | GPIO22 may toggle at early boot and form a stray SPI frame | untested |
-| Every burst clocks two lines into the unpowered panel | untested |
+| Every burst clocks two lines into the unpowered panel | bursts decoded, 8 of 8 (2026-12-19) |
 
 If the panel loads the lines, move SCK and MOSI to MTMS (GPIO4) and MTDI (GPIO5).
 The SPI shim then has to learn to switch pins; until it does, such a rig is a

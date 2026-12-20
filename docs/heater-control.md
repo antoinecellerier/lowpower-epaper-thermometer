@@ -75,6 +75,11 @@ To add one: implement the interface, give it an all-zero-is-clean state struct,
 add that to its block in `HeatLoop.h` and bump `HEAT_STATE_MAGIC`, choose it in `heat_step()`,
 and add its rows to `tools/heattest`.
 
+Past the loop, the rest knows the PI controller: the log records its state and
+settings (`HeatLog.h`), and the panel, the charts and the replay read them back
+(`HeatPanel.h`, `HeatHistory.cpp`, `tools/heatlog.py`, `tools/heattest/replay`).
+Another control scheme changes all of these.
+
 ### Control: `PiController`
 
 A 15-minute cycle, heat on from its start for a whole percentage of it. On-time
@@ -91,7 +96,9 @@ time 60 minutes are guesses to tune on a heater.
   the next cycle.
 
 Limits on full demand, which is any cycle with 80 % on-time or more. They are
-fields of `PiConfig`, and the values are guesses to set on recorded curves.
+fields of `PiConfig`, and the values are guesses to set on recorded curves. A new
+setting goes in `pi_config_fields()` and in `PI_SETTINGS` in `tools/heatlog.py`,
+which `check_log.py` compares.
 
 | Event | Effect |
 |---|---|

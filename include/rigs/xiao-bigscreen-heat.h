@@ -1,7 +1,7 @@
 #pragma once
 // xiao-bigscreen with an RFM69CW radio on its spare pins, controlling a heater.
 // Same board, panel and sensor: see xiao-bigscreen.h. Wiring: docs/wiring.md.
-// env: seeed_xiao_esp32c6_heat_debug
+// envs: seeed_xiao_esp32c6_heat_{debug,release}
 //
 // Spelled out rather than including xiao-bigscreen.h: pre_build.py and
 // upload_gate.py find the panel by reading this file's own text.
