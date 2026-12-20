@@ -260,13 +260,15 @@ static void safety()
     CHECK(!r.at(1000 + 6 * 3600, 19).no_heat);
   }
   {
-    CASE("a new target clears the flag");
+    CASE("a new target is tried at once, the flag stays until it is reached");
     Rig r;
     for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
       r.at(t, 17);
     CHECK(r.state.stalled == PI_HOLDING_ECO);
     const HeatRequest q = r.at(r.now + 60, 17, {18.5f, 16, 25});
-    CHECK(!q.no_heat && q.demand == HeatDemand::On);
+    CHECK(q.demand == HeatDemand::On);
+    CHECK(q.no_heat, "not reached yet");
+    CHECK(!r.at(r.now + 900, 18.5f, {18.5f, 16, 25}).no_heat);
   }
   {
     CASE("a clock restart does not restart the six hours");
@@ -406,23 +408,48 @@ static void total_limit()
     CHECK(longest == 6 * 4, "%d cycles of wait", longest);
   }
   {
-    CASE("reaching the target, or a new one, starts the 24 hours again");
-    for (int by_target = 0; by_target < 2; by_target++)
+    CASE("reaching the target starts the 24 hours again");
+    Rig r;
+    float temp = 10;
+    for (int64_t t = 1000; t < 1000 + 40 * 3600; t += 900, temp += 0.05f)
     {
-      Rig r;
-      const HeatTargets other = {18.5f, 16, 25};
-      float temp = 10;
-      for (int64_t t = 1000; t < 1000 + 40 * 3600; t += 900, temp += 0.05f)
-      {
-        const bool second = t >= 1000 + 20 * 3600;
-        if (t == 1000 + 20 * 3600)
-          temp = by_target ? 10 : 19;
-        const HeatRequest q = r.at(t, temp, by_target && second ? other : T19);
-        if (t == 1000 + 20 * 3600)
-          temp = 10;
-        CHECK(!q.no_heat);
-      }
+      const bool reached = t == 1000 + 20 * 3600;
+      CHECK(!r.at(t, reached ? 19 : temp).no_heat);
+      if (reached)
+        temp = 10;
     }
+  }
+  {
+    CASE("a schedule does not start the 24 hours again, nor end their wait");
+    Rig r;
+    const HeatTargets eco = {14, 14, 25, 17.5f}, comfort = {17.5f, 14, 25, 17.5f};
+    float temp = 5;
+    int full = 0, waited = 0;
+    for (int64_t t = 0; t < 33 * 3600; t += 900, temp += 0.05f) // always some progress
+    {
+      const int hour = (int)(t / 3600 % 24);
+      const HeatRequest q = r.at(t, temp, hour >= 11 && hour < 22 ? comfort : eco);
+      full += q.percent == 100;
+      waited += q.no_heat && q.percent <= 50;
+    }
+    CHECK(full == 24 * 4 + 3 * 4, "%d cycles at full", full);
+    CHECK(waited == 6 * 4, "%d cycles of wait", waited);
+  }
+  {
+    CASE("a comfort target missed is still flagged through the eco hours");
+    Rig r;
+    const HeatTargets eco = {14, 14, 25, 17.5f}, comfort = {17.5f, 14, 25, 17.5f};
+    int64_t t = 0;
+    for (; t <= 7 * 3600; t += 900)
+      r.at(t, 15.5f, comfort);
+    CHECK(r.state.stalled);
+    for (; t < 20 * 3600; t += 900)
+    {
+      const HeatRequest q = r.at(t, 15.5f, eco);
+      CHECK(q.no_heat && q.demand == HeatDemand::Off);
+    }
+    CHECK(r.at(t, 15.5f, comfort).demand == HeatDemand::On, "tried again at once");
+    CHECK(!r.at(t + 900, 17.5f, comfort).no_heat);
   }
 }
 
