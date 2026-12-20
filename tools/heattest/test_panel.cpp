@@ -69,7 +69,7 @@ static void targets()
   CASE("the target shown is the one acted on: eco while waiting");
   const HeatTargets day = {17.5f, 14, 25, 17.5f};
   PiState s = {};
-  PiController c(s);
+  PiController c(s, frozen_config());
   const auto shown = [&](int64_t t) {
     HeatDisplay d = {};
     heat_panel_control(d, s, HOURS, t, true, true);

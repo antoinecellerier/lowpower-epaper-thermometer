@@ -26,7 +26,7 @@ static void crashes()
     X2dState link_state = {}; // cleared by the reset
     CrashingRadio radio;
     radio.state = &state;
-    PiController controller(state.control);
+    PiController controller(state.control, frozen_config());
     X2dLink link(link_state, X2dConfig());
     const HeatStep s = heat_loop_step(t, {true, 12}, targets, controller, state, link, radio);
     CHECK(s.link.tried, "the order is sent again after every reset");

@@ -8,7 +8,7 @@ namespace {
 // Runs a controller minute by minute against a constant reading.
 struct Rig {
   PiState state = {};
-  PiController pi{state};
+  PiController pi{state, frozen_config()};
   int64_t now = 1000;
   HeatRequest step(float temp, const HeatTargets &t = T19) { return pi.step(now, {true, temp}, t); }
   HeatRequest at(int64_t when, float temp, const HeatTargets &t = T19)
@@ -395,7 +395,7 @@ static void interrupted()
     int64_t flagged = -1;
     for (int64_t t = 0; t < 12 * 3600; t += 60)
     {
-      PiController c(r.state);
+      PiController c(r.state, frozen_config());
       const bool bad = t / 60 % 15 == row.bad_minute;
       const HeatRequest q = c.step(t, bad ? row.bad : HeatReading{true, 12}, T19);
       on += q.demand == HeatDemand::On;
@@ -414,7 +414,7 @@ static void interrupted()
     for (; t < 2 * 3600; t += 900)
       CHECK(r.at(t, 12).percent == 100);
     for (; t < 12 * 3600; t += 900)
-      CHECK(PiController(r.state).step(t, {false, 0}, T19).demand == HeatDemand::Off);
+      CHECK(PiController(r.state, frozen_config()).step(t, {false, 0}, T19).demand == HeatDemand::Off);
     for (const int64_t back = t; t < back + 4 * 3600; t += 900)
       CHECK(!r.at(t, 12).no_heat, "at %lld", (long long)t);
     CHECK(r.at(t, 12).no_heat, "6 hours in all");
@@ -537,7 +537,7 @@ static void persistence()
   HeatControlState copy;
   memcpy(&copy, &block, sizeof(copy));
   heat_state_check(copy);
-  PiController b(copy.control);
+  PiController b(copy.control, frozen_config());
   for (int64_t t = 10000; t < 20000; t += 77)
   {
     const HeatRequest x = a.at(t, 18.6f), y = b.step(t, {true, 18.6f}, T19);
@@ -548,7 +548,7 @@ static void persistence()
   memset(&copy, 0x5A, sizeof(copy));
   heat_state_check(copy);
   CHECK(copy.magic == HEAT_STATE_MAGIC && !copy.control.running);
-  CHECK(PiController(copy.control).step(50, {true, 19.5f}, T19).demand == HeatDemand::Off);
+  CHECK(PiController(copy.control, frozen_config()).step(50, {true, 19.5f}, T19).demand == HeatDemand::Off);
   memcpy(&copy, &block, sizeof(copy));
   copy.size++;
   heat_state_seal(copy);
@@ -563,6 +563,7 @@ static void persistence()
   }
 }
 
+// On the defaults, which this reports on: docs/heater-control.md quotes the failures.
 static void closed_loop()
 {
   const struct

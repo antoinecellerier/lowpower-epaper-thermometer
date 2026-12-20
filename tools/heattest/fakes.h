@@ -11,6 +11,27 @@
 #include "Sx1231.h"
 #include "heattest.h"
 
+// The settings the scripted cases were written for, frozen. The defaults are guesses
+// to tune on recorded runs: changing them must not break a case about something
+// else. Only the closed-loop runs, which report on the defaults, use those.
+inline PiConfig frozen_config()
+{
+  PiConfig c;
+  c.cycle_s = 900;
+  c.min_on_s = 153;
+  c.min_off_s = 99;
+  c.band_c = 1.5f;
+  c.integral_s = 3600;
+  c.full_percent = 80;
+  c.max_full_s = 6 * 3600;
+  c.progress_c = 0.5f;
+  c.max_total_s = 24 * 3600;
+  c.retry_s = 6 * 3600;
+  c.cooled_c = 0.5f;
+  c.eco_percent = 50;
+  return c;
+}
+
 // --- For the link: a radio that records what it is given ------------------
 
 struct SentFrame {
