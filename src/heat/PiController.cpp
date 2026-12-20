@@ -19,6 +19,11 @@ void PiController::count_full(int64_t now_s)
   _s.full = 0;
 }
 
+void PiController::hold(const HeatTargets &targets)
+{
+  _s.held_c = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
+}
+
 void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets)
 {
   // Time to credit the integral with. Never more than a cycle: after a long
@@ -37,6 +42,7 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   _s.target_c = targets.target_c;
   _s.on_s = 0;
   _s.percent = 0;
+  hold(targets);
   if (!reading.ok)
     return;
 
@@ -76,9 +82,9 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
     _s.held_from_c = reading.temp_c;
   }
 
-  const float target = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
+  hold(targets);
   const float limit = _s.stalled == PI_HOLDING_ECO ? _c.eco_percent / 100.0f : 1.0f;
-  const float error = target - reading.temp_c;
+  const float error = _s.held_c - reading.temp_c;
   const float p = error / _c.band_c;
   float u = p + _s.integral;
   if (u > 0 && u < limit) // frozen at either limit, so it cannot wind up

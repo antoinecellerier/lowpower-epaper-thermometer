@@ -53,6 +53,7 @@ struct PiState {
   int64_t held_since_s;
   float integral; // 0..1, the on-fraction that holds the room at target
   float target_c; // what the running cycle was computed for
+  float held_c;   // what it aims at: target_c, or eco while holding it
   float full_from_c; // the reading when full_s began to count
   float held_from_c; // the reading when the wait at eco began
   uint32_t full_total_s; // at full demand since the target was last reached
@@ -78,6 +79,7 @@ public:
 private:
   void count_full(int64_t now_s);
   void begin_cycle(int64_t now_s, const HeatReading &reading, const HeatTargets &targets);
+  void hold(const HeatTargets &targets);
 
   PiState &_s;
   const PiConfig _c;

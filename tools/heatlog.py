@@ -80,7 +80,8 @@ def _event_fields(kind, d):
     if kind == "clock":
         return dict(offset_ms=struct.unpack("<q", d)[0])
     if kind == "target":
-        return dict(target=struct.unpack_from("<h", d)[0] / 100)
+        target, held = struct.unpack_from("<hh", d)
+        return dict(target=target / 100, held=held / 100)
     if kind == "sensor":
         return dict(chip_id=f"0x{d[0]:02x}")
     return {}
@@ -245,24 +246,24 @@ def cmd_days(args):
         print(f"{day}  {h:5.2f} h")
 
 
-CSV = ["run", "clock_s", "time", "kind", "temp_c", "target_c", "on", "cycle_start", "on_s", "integral", "limit",
+CSV = ["run", "clock_s", "time", "kind", "temp_c", "target_c", "held_c", "on", "cycle_start", "on_s", "integral", "limit",
        "wake", "order_before", "result_before", "redraw_before", "awake_before_s", "detail"]
 
 
 def cmd_csv(args):
     w = csv.writer(sys.stdout)
     w.writerow(CSV)
-    target = ""
+    target = held = ""
     for r in load(args.file).records:
         head = [r["run"], r["clock_s"], _iso(r["time"]), r["kind"]]
         if r["kind"] == "decision":
-            w.writerow(head + ["" if r["temp"] is None else f"{r['temp']:.2f}", target, r["on"], r["cycle"], r["on_s"],
+            w.writerow(head + ["" if r["temp"] is None else f"{r['temp']:.2f}", target, held, r["on"], r["cycle"], r["on_s"],
                                f"{r['integral']:.4f}", LIMITS[r["limit"]], WAKES[r["wake"]],
                                _name(ORDERS, r["order_before"]), _name(RESULTS, r["result_before"]),
                                r["redraw_before"], r["awake_before_s"], ""])
             continue
-        target = r.get("target", target)
-        w.writerow(head + [""] * 12 + [" ".join(f"{k}={v}" for k, v in _fields(r).items())])
+        target, held = r.get("target", target), r.get("held", held)
+        w.writerow(head + [""] * 13 + [" ".join(f"{k}={v}" for k, v in _fields(r).items())])
 
 
 def replay(log, override, program):

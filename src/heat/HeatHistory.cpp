@@ -173,12 +173,12 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
   int64_t offset_ms = 0;      // wall clock minus controller clock
   uint32_t undated = nowhere; // the first record of this run that had to wait for it
   uint32_t last_clock = 0;
-  int16_t target = HEAT_NO_TARGET, eco = HEAT_NO_TARGET; // centi
+  int16_t held = HEAT_NO_TARGET; // the target acted on, in tenths
   Heater heater;
   // The last decision: what it was holding, until the next one.
   bool open = false;
   int64_t since = 0;
-  int16_t held = HEAT_NO_TARGET;
+  int16_t shown = HEAT_NO_TARGET;
 
   // What the radio did at the last decision is known only now.
   auto close = [&](int64_t at, uint8_t order) {
@@ -188,8 +188,8 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
       return;
     const int64_t to = min64(at, since + GAP_S);
     const int64_t on_to = heater.on ? min64(to, heater.told + HEAT_ORDER_HOLDS_S) : since;
-    painter.paint(since, on_to, held, true);
-    painter.paint(max64(since, on_to), to, held, false);
+    painter.paint(since, on_to, shown, true);
+    painter.paint(max64(since, on_to), to, shown, false);
     open = false;
   };
 
@@ -207,7 +207,7 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
       // The power was lost. How long for is not known until the clock is set.
       open = dated = false;
       undated = nowhere;
-      target = HEAT_NO_TARGET;
+      held = HEAT_NO_TARGET;
       heater = Heater();
     }
     last_clock = e.clock_s;
@@ -240,20 +240,16 @@ static void replay(Records &records, Painter &painter, const HeatLogState &log, 
       HeatLogDecision d;
       memcpy(&d, raw, sizeof(d));
       close(at, d.order);
-      const bool holding = (d.flags >> HEAT_F_LIMIT_SHIFT & 3) == PI_HOLDING_ECO;
-      held = holding && eco != HEAT_NO_TARGET && target != HEAT_NO_TARGET && eco < target ? eco : target;
-      held = held == HEAT_NO_TARGET ? held : (int16_t)((held + (held < 0 ? -5 : 5)) / 10);
+      shown = held;
       since = at;
       open = true;
       continue;
     }
     switch (kind)
     {
-      case HeatEvent::Targets:
-        memcpy(&eco, e.data + 2, sizeof(eco));
-        break;
       case HeatEvent::Target:
-        memcpy(&target, e.data, sizeof(target));
+        memcpy(&held, e.data + 2, sizeof(held));
+        held = (int16_t)((held + (held < 0 ? -5 : 5)) / 10);
         break;
       case HeatEvent::Restart:  // and the controller decides again at once
       case HeatEvent::Shutdown: // the last decision of this run

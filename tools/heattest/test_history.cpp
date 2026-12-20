@@ -158,6 +158,7 @@ struct Board {
     HeatRecorder rec(flash, log, settings, {clock_set ? (wall0 + t) * 1000 : 0, 1, 0});
     PiState control = {};
     control.stalled = stalled;
+    control.held_c = stalled == PI_HOLDING_ECO ? fminf(14, target) : target;
     rec.decided(t, true, 1800, target, {on ? HeatDemand::On : HeatDemand::Off, !on, 0, false, 0}, control, true);
     rec.sent({order != HeatOrder::None, order, result, 0});
   }

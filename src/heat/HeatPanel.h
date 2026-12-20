@@ -23,9 +23,7 @@ inline void heat_panel_control(HeatDisplay &d, const PiState &s, const HeatSched
   d.enabled = true;
   d.percent = s.percent;
   d.no_heat = s.stalled != PI_FOLLOWS;
-  d.target_c = s.running ? s.target_c : schedule.eco_c;
-  if (s.stalled == PI_HOLDING_ECO && schedule.eco_c < d.target_c)
-    d.target_c = schedule.eco_c;
+  d.target_c = s.running ? s.held_c : schedule.eco_c;
 
   // The room is not heated as asked: without a reading the heat stops, and without
   // a clock a schedule with hours stays at eco.

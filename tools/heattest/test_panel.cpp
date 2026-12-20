@@ -66,22 +66,22 @@ static void signs()
 
 static void targets()
 {
-  const auto shown = [](const PiState &s, const HeatSchedule &schedule) {
+  CASE("the target shown is the one acted on: eco while waiting");
+  const HeatTargets day = {17.5f, 14, 25, 17.5f};
+  PiState s = {};
+  PiController c(s);
+  const auto shown = [&](int64_t t) {
     HeatDisplay d = {};
-    heat_panel_control(d, s, schedule, 1000, true, true);
+    heat_panel_control(d, s, HOURS, t, true, true);
     return d.target_c;
   };
-  CASE("the target shown is the one acted on");
-  PiState s = cycle(50);
-  CHECK(shown(s, HOURS) == 17.5f);
-  s.stalled = PI_HOLDING_ECO;
-  CHECK(shown(s, HOURS) == 14);
-  s.target_c = 12; // below eco already
-  CHECK(shown(s, HOURS) == 12);
-  s = cycle(50);
-  s.stalled = PI_RETRYING;
-  CHECK(shown(s, HOURS) == 17.5f);
-  CHECK(shown(PiState(), HOURS) == 14, "eco before the first step");
+  CHECK(shown(1000) == 14, "eco before the first step");
+  int64_t t = 1000;
+  c.step(t, {true, 12}, day);
+  CHECK(shown(t) == 17.5f);
+  while (s.stalled != PI_HOLDING_ECO && t < 1000 + 12 * 3600)
+    c.step(t += 900, {true, 12}, day);
+  CHECK(s.stalled == PI_HOLDING_ECO && shown(t) == 14, "%d %.1f", s.stalled, shown(t));
 }
 
 // The sign against what the controller asks for, over a day of cycles.

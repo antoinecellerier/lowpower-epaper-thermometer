@@ -265,7 +265,9 @@ static void safety()
     for (int64_t t = 1000; t <= 1000 + 6 * 3600; t += 900)
       r.at(t, 17);
     CHECK(r.state.stalled == PI_HOLDING_ECO);
+    CHECK(r.state.held_c == 16 && r.state.target_c == 19, "aims at eco");
     const HeatRequest q = r.at(r.now + 60, 17, {18.5f, 16, 25});
+    CHECK(r.state.held_c == 18.5f, "and at the new target at once");
     CHECK(q.demand == HeatDemand::On);
     CHECK(q.no_heat, "not reached yet");
     CHECK(!r.at(r.now + 900, 18.5f, {18.5f, 16, 25}).no_heat);

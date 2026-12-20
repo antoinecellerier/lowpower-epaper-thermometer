@@ -211,10 +211,10 @@ void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float 
     _log.event(now_s, HeatEvent::Clock, &offset, sizeof(offset));
     _s.offset_ms = offset;
   }
-  const int16_t target = heat_centi(target_c);
-  if (due || target != _s.target)
-    _log.event(now_s, HeatEvent::Target, &target, sizeof(target));
-  _s.target = target;
+  const int16_t target[2] = {heat_centi(target_c), heat_centi(control.held_c)};
+  if (due || memcmp(target, _s.target, sizeof(target)))
+    _log.event(now_s, HeatEvent::Target, target, sizeof(target));
+  memcpy(_s.target, target, sizeof(target));
   if (_s.sensor_id)
     _log.event(now_s, HeatEvent::Sensor, &_s.sensor_id, 1);
   _s.sensor_id = 0;

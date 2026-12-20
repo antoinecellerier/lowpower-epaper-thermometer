@@ -80,7 +80,7 @@ enum class HeatEvent : uint8_t {
   Schedule = 4, // u16 comfort start, end (minutes), u8 a real address
   Setting = 5,  // u8 its place in pi_config_fields(), 3 unused, f32 its value
   Clock = 6,    // i64 wall clock minus controller clock, ms
-  Target = 7,   // i16 the target from here on (centi)
+  Target = 7,   // i16 the target from here on, i16 the one held: eco while waiting (centi)
   Sensor = 8,   // u8 the identity an unknown chip gave
   Shutdown = 9,
   Resumed = 10, // after a pause: the decisions made during it are missing
@@ -105,7 +105,7 @@ struct HeatLogState {
   uint32_t settings_due_s; // when to repeat the settings
   uint32_t logged_s;
   uint32_t refreshes;
-  int16_t target;
+  int16_t target[2]; // as last logged: asked, held
   int16_t centi;
   uint8_t flags;
   uint8_t awake;
