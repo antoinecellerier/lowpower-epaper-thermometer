@@ -1,6 +1,7 @@
 #include "HeatConfig.h"
 #ifdef USE_HEATER_CONTROL
 
+#include "Crc32.h"
 #include "HeatLog.h"
 #include "HeatLoop.h"
 #include <math.h>
@@ -13,19 +14,8 @@ static_assert(sizeof(HeatLogSector) == HEAT_LOG_SLOT && sizeof(HeatLogDecision) 
                   sizeof(HeatLogEvent) == HEAT_LOG_SLOT,
               "every record is one slot");
 
-// The archive's: a CRC-32 (zlib) folded to 16 bits.
-static uint16_t slot_crc(const uint8_t *slot)
-{
-  uint32_t c = 0xFFFFFFFF;
-  for (int i = 0; i < HEAT_LOG_SLOT - 2; i++)
-  {
-    c ^= slot[i];
-    for (int k = 0; k < 8; k++)
-      c = c >> 1 ^ (c & 1 ? 0xEDB88320 : 0);
-  }
-  c = ~c;
-  return (uint16_t)(c ^ c >> 16);
-}
+// The archive's checksum.
+static uint16_t slot_crc(const uint8_t *slot) { return crc16_of(slot, HEAT_LOG_SLOT - 2); }
 
 static bool blank(const uint8_t *slot)
 {

@@ -17,7 +17,7 @@ all: hstest
 	./hstest
 
 hstest: hstest.cpp ../../src/HistoryStore.cpp ../../include/HistoryStore.h \
-        ../../include/RtcHistory.h ../../include/TempHistory.h
+        ../../include/RtcHistory.h ../../include/TempHistory.h ../../include/Crc32.h
 	$(CXX) $(CXXFLAGS) -o $@ hstest.cpp
 
 # No `>/dev/null` (it hid every FAIL line the CHECK macro prints) and no pipes

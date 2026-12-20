@@ -1,3 +1,4 @@
+#include "Crc32.h"
 #include "fakes.h"
 #include "heattest.h"
 #include "truth.h"
@@ -77,18 +78,9 @@ static void ring()
     // The second sector becomes one of format 9, with a good checksum.
     HeatLogSector h;
     {
-      RamFlash g(8);
       memcpy(&h, &f.mem[HEAT_LOG_SECTOR], sizeof(h));
       h.format = 9;
-      uint32_t c = 0xFFFFFFFF;
-      for (int i = 0; i < 14; i++)
-      {
-        c ^= ((uint8_t *)&h)[i];
-        for (int k = 0; k < 8; k++)
-          c = c >> 1 ^ (c & 1 ? 0xEDB88320 : 0);
-      }
-      c = ~c;
-      h.crc = (uint16_t)(c ^ c >> 16);
+      h.crc = crc16_of(&h, HEAT_LOG_SLOT - 2);
       memcpy(&f.mem[HEAT_LOG_SECTOR], &h, sizeof(h));
     }
     put(f, s, 900000);
