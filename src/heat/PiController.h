@@ -15,6 +15,7 @@ struct PiConfig {
   uint32_t max_full_s = 6 * 3600; // without gaining progress_c
   float progress_c = 0.5f;
   uint32_t retry_s = 6 * 3600; // at eco after that, before trying the target again
+  uint8_t eco_percent = 50;    // the most it heats meanwhile: the reading itself is in doubt
 };
 
 // Whether the room follows the target.

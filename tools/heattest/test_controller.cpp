@@ -232,7 +232,7 @@ static void safety()
     CHECK(!r.at(r.now + 900, 19).no_heat, "reaching the target clears it");
   }
   {
-    CASE("full demand at eco does not eat into the retry");
+    CASE("heat at eco does not eat into the retry");
     Rig r;
     int64_t t = 1000;
     for (; t < 1000 + 12 * 3600; t += 900)
@@ -342,6 +342,22 @@ static void nearly_full()
   }
 }
 
+static void limited_wait()
+{
+  CASE("a reading stuck below eco: half the heat during the wait");
+  Rig r;
+  int64_t t = 1000;
+  for (; t < 1000 + 6 * 3600; t += 900)
+    CHECK(r.at(t, 12).percent == 100);
+  for (; t < 1000 + 12 * 3600; t += 900)
+  {
+    const HeatRequest q = r.at(t, 12);
+    CHECK(q.no_heat && q.percent == 50, "%d", q.percent);
+  }
+  CHECK(r.state.integral == 0, "frozen at this limit too");
+  CHECK(r.at(t, 12).percent == 100, "then the target again");
+}
+
 static void persistence()
 {
   CASE("state copied mid-cycle gives the same decisions");
@@ -404,7 +420,7 @@ static void closed_loop()
       {"slow warm-up", 5, 10, 16, 20, 19, 0.1, 19.6, 100, 192},
       // Full heat ends at 15 C, so it alternates between full heat and eco. Where the
       // last day falls in that is chance; it only has to stay well above eco.
-      {"not enough heater", -15, 10, 10, 30, 13, 1.5, 15, 2, 192},
+      {"not enough heater", -15, 10, 10, 30, 13, 1.5, 15, 0, 192},
   };
   for (const auto &c : rooms)
   {
@@ -452,6 +468,7 @@ void test_controller()
   safety();
   progress();
   nearly_full();
+  limited_wait();
   persistence();
   closed_loop();
 }

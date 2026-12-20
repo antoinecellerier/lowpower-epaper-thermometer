@@ -51,16 +51,17 @@ void PiController::begin_cycle(int64_t now_s, const HeatReading &reading, const 
   }
 
   const float target = _s.stalled == PI_HOLDING_ECO ? fminf(targets.eco_c, targets.target_c) : targets.target_c;
+  const float limit = _s.stalled == PI_HOLDING_ECO ? _c.eco_percent / 100.0f : 1.0f;
   const float error = target - reading.temp_c;
   const float p = error / _c.band_c;
   float u = p + _s.integral;
-  if (u > 0 && u < 1) // frozen at either limit, so it cannot wind up
+  if (u > 0 && u < limit) // frozen at either limit, so it cannot wind up
   {
     _s.integral = clamp01(_s.integral + p * (float)elapsed / _c.integral_s);
     u = p + _s.integral;
   }
 
-  const int percent = (int)lroundf(clamp01(u) * 100);
+  const int percent = (int)lroundf(fminf(clamp01(u), limit) * 100);
   int on_s = percent * _c.cycle_s / 100;
   // Pulses too short for the relay go to the nearer of none and the minimum;
   // the integral makes up the difference over the next cycles.
