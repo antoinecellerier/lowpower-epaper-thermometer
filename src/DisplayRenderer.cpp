@@ -1772,14 +1772,17 @@ static HeatSign heat_sign(float temp, const DisplayStats &stats, time_t now)
   return heat.activity == HEAT_IS_ON ? SIGN_ON : heat.activity == HEAT_IS_WAITING ? SIGN_WAITING : SIGN_NONE;
 }
 
-// The inside of a radiator: a gauge of the on-time, black or grey, behind fins.
-static void draw_radiator_gauge(Adafruit_GFX &gfx, const Rect &in, int16_t fill, bool grey)
+// The inside of a radiator: a gauge of the on-time behind fins. Grey while waiting, red
+// while heating where the panel has it, else black.
+static void draw_radiator_gauge(Adafruit_GFX &gfx, const Rect &in, int16_t fill, HeatSign sign)
 {
   const int16_t level = in.y + in.h - fill;
+  const bool grey = sign == SIGN_WAITING;
+  const uint16_t color = sign == SIGN_ON ? EPD_RED : EPD_BLACK;
   for (int16_t y = level; y < in.y + in.h; y++)
     for (int16_t x = in.x; x < in.x + in.w; x++)
       if (!grey || (x + y) % 2 == 0)
-        gfx.drawPixel(x, y, EPD_BLACK);
+        gfx.drawPixel(x, y, color);
 }
 
 static int16_t radiator_fill(uint8_t percent, int16_t h, int16_t least)
@@ -1787,7 +1790,7 @@ static int16_t radiator_fill(uint8_t percent, int16_t h, int16_t least)
   return percent ? max((int)least, (min((int)percent, 100) * h + 50) / 100) : 0;
 }
 
-// A fin is white where it crosses a black level.
+// A fin is white where it crosses a solid level.
 static void draw_radiator_fin(Adafruit_GFX &gfx, int16_t x, int16_t w, const Rect &in, int16_t fill, bool grey)
 {
   gfx.fillRect(x, in.y, w, in.h - fill, EPD_BLACK);
@@ -1811,7 +1814,7 @@ static void draw_heat_sign_large(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
     gfx.drawRoundRect(x + i, body_y + i, w - 2 * i, body_h - 2 * i, 6, EPD_BLACK);
   const Rect in = {(int16_t)(x + 5), (int16_t)(body_y + 5), w - 10, body_h - 10};
   const int16_t fill = radiator_fill(percent, in.h, 4);
-  draw_radiator_gauge(gfx, in, fill, grey);
+  draw_radiator_gauge(gfx, in, fill, sign);
   for (int16_t i = 1; i <= fins; i++)
     draw_radiator_fin(gfx, x + i * w / (fins + 1) - 1, 3, in, fill, grey);
   gfx.fillRect(x + 15, body_y + body_h, 6, 5, EPD_BLACK);
@@ -1854,7 +1857,7 @@ static void draw_heat_sign_small(Adafruit_GFX &gfx, int16_t x, int16_t y, HeatSi
   gfx.fillRect(x + 19, y + 13, 2, 2, EPD_BLACK);
   const Rect in = {(int16_t)(x + 2), (int16_t)(y + 2), 21, 9};
   const int16_t fill = radiator_fill(percent, in.h, 2);
-  draw_radiator_gauge(gfx, in, fill, grey);
+  draw_radiator_gauge(gfx, in, fill, sign);
   for (int16_t i = 1; i <= 3; i++)
     draw_radiator_fin(gfx, x + 6 * i, 1, in, fill, grey);
 

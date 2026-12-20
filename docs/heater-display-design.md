@@ -48,7 +48,7 @@ figure. One symbol at a time goes above it.
 
 | State | Radiator | Symbol |
 |---|---|---|
-| Heating | black level | waves |
+| Heating | black level, red on a three-colour panel | waves |
 | Waiting: off now, on again in the next cycle | grey level | zZ |
 | Not heated as asked | black level, or empty if no heat is wanted | exclamation mark |
 | Open window (later) | replaced by a window | none |
