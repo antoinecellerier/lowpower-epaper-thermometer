@@ -189,3 +189,21 @@ loop has not driven a real heater: "Before a real heater" in
 
 Open: whether "on" alone closes the relay once the heater knows its level; range
 beyond one wall.
+
+## Heating log on the board, 2026-12-20
+
+XIAO on USB, `b06a43c-dirty`, radio module 1, made-up address. Run for 90 s, then
+read back with `history.py backup`.
+
+- Both restarts of the upload, all settings, the clock offset and three decisions
+  came back: 12 records, none damaged. The replay gave the same three decisions.
+- The first restart found no controller state, the second, 6 s later, kept it.
+- The temperature archive had 3295 hourly records before and after the change of
+  partition table.
+- With a 22.9 C target in a 22.4 C room (`4e56642-dirty`), "on" went out at the first
+  step and the level 2 minutes later, with no write refused.
+
+Source: `local/captures/heat-20261220-log/`.
+
+Open: deep sleep; a whole cycle and a sector change read back; a power loss; the
+time and charge of a write.

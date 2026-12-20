@@ -216,7 +216,8 @@ four single orders. Open:
 
 - A first run on a real heater is watched, and its temperature curve recorded:
   every constant above is a guess.
-- The heating log has not run on hardware.
+- The heating log has run on USB only, for minutes: not in deep sleep, nor over a
+  power loss.
 - The BMP581 once gave chip ID 0x3b at the first read after a flash
   (2026-12-20). The reading was discarded. Cause unknown.
 - A heater that can barely reach the target counts as failing, because its last
