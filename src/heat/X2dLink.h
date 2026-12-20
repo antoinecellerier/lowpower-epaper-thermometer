@@ -4,7 +4,7 @@
 
 // Timing rules and the evidence for each: acova-sdr docs/integration-control.md.
 struct X2dConfig {
-  X2dAddress address = {0x1234, 0x00};
+  X2dAddress address = {HEAT_X2D_TEST_HOUSE, 0x00};
   uint32_t freq_hz = 868350000;
   int8_t power_dbm = 10;
   uint8_t copies = 2;             // what fits the radio's buffer
