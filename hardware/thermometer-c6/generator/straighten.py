@@ -16,13 +16,10 @@ repeats until no move improves the board:
              shortens the polyline: a bump or a U-detour flattens as far as
              the neighbouring copper allows.
   collinear  drop vertices that sit on the line between their neighbours.
-  pack       (--pack) slide a straight run sideways away from the board
-             centre, towards a parallel lane within 3 mm on that side, as
-             far as clearance allows, when the track gets no longer, gains
-             no corner and no jog. Parallel neighbours share the direction,
-             and it does not change as a run slides along its own line, so
-             lanes stack in order. It lowers no cost; a move is scored by
-             the area it frees.
+  pack       (--pack) slide a straight run sideways, either way, as far as
+             clearance allows (at most PACK_REACH), when the track gets no
+             longer, gains no corner and no jog. The side and the move are
+             chosen by the pour score below, not by a direction.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
   via move   (--sigvias) move a signal via that joins exactly two track ends,
@@ -42,11 +39,23 @@ length + BEND_W per corner + MICRO_W per segment under MICRO_LEN + ACUTE_W per
 turn over 90 degrees + SKEW_W per off-45 segment. Ends never move; a vertex
 that carries a via or a same-net tee stays.
 
+Every pass is judged by one score, so passes cannot undo each other: the
+board's total cost less POUR_W times the depth of the 2-layer variant's
+B.Cu GND pour (generator/pour.py: room in the pour, each point counted up to
+1 mm deep, so merging two narrow gaps into one wide one scores wherever the
+room ends up). Before a planned move is kept, the model measures the whole
+pour with it: the move must lower the score by the pass's minimum gain, and
+must not shrink the pour's largest piece or add a piece. A pack slide lowers
+no cost, so its gain is all pour depth. Each accepted move lowers the score,
+so the tidier ends without any rule about which way copper may move.
+
 Gate (a candidate/batch is rejected on any of): pcb.py failure; drc_summary
 --gate not clean; an unconnected item; schematic parity; check_pcb, via_rules
 or track_rules failing; and the same on the 2-layer variant with zero DRC
-items. A cycle is slow, so a pass plans as many moves as it can before it
-gates: each move is pre-screened geometrically against the board with the
+items. The gate also reads
+KiCad's own fill of the variant: its largest piece may not shrink, nor its
+piece count grow, against the last passing gate. A cycle is slow, so a pass
+plans as many moves as it can before it gates: each move is pre-screened geometrically against the board with the
 moves before it applied (clearance to other-net segments, vias and pad boxes,
 keep-outs and the board edge; every same-net tee end, via or pad the old path
 touched must still touch the new one), and the whole plan goes through one
@@ -113,9 +122,11 @@ COLLINEAR_TOL = 1e-3   # mm perpendicular offset counted as collinear
 SLIDE_MIN = 0.1    # smallest slide worth a gate cycle
 PACK = False       # --pack: group parallel lanes instead of shortening
 PACK_EDGE = 1.0    # mm: packing brings no copper nearer the edge than this
-PACK_MID = 0.5     # mm: a run this near the board centre line stays put
-PACK_REACH = 3.0   # mm: a run packs only towards a parallel lane this near
-PACK_OVERLAP = 0.5 # mm: and only one that runs alongside it this far
+PACK_REACH = 3.0   # mm: the longest pack slide, and the widest gap a follower closes
+PACK_OVERLAP = 0.5 # mm: a follower runs alongside its leader this far
+POUR_W = 1.0       # score: one mm3 of pour depth is worth one mm of cost
+POUR_TOL = 0.05    # mm2: the pour's largest piece may shrink this much (noise)
+PACK_MIN_GAIN = 0.5  # pack slides must win this much pour depth (mm3)
 PACK_STEP = 0.01   # pack slides are scanned outwards on this grid
 PACK_CAP = 200     # most pack moves one plan holds: they lower no cost
 # A refused pack slide is recorded with this path: it refuses every slide of
@@ -330,22 +341,54 @@ def _boards():
             if os.path.exists(f) else None for f in (BOARD, L2BOARD)]
 
 
+POUR_REF = []      # the variant's fill at the last passing gate of this run
+
+
+def _pour_guard():
+    """None, or why the variant's fill is worse than at the last passing
+    gate of this run: its largest piece shrank or it has more pieces. The
+    first gate of a run sets the reference."""
+    import pour
+    area, islands, largest = pour.kicad_fill(L2BOARD)
+    now = {"area": round(area, 3), "islands": islands,
+           "largest": round(largest, 3)}
+    if POUR_REF and now:
+        ref = POUR_REF[-1]
+        if now["largest"] < ref["largest"] - POUR_TOL:
+            return now, (f"2L pour: largest piece {ref['largest']:.1f} -> "
+                         f"{now['largest']:.1f} mm2")
+        if now["islands"] > ref["islands"]:
+            return now, (f"2L pour: pieces {ref['islands']} -> "
+                         f"{now['islands']}")
+    return now, None
+
+
 def gate():
-    """gate_run(), skipped when the sources and both rendered boards are
-    exactly those of the last gate that passed: a pass that changed nothing
-    costs no render."""
+    """gate_run() plus the pour guard, skipped when the sources and both
+    rendered boards are exactly those of the last gate that passed: a pass
+    that changed nothing costs no render."""
     key = _gate_inputs()
     try:
         last = json.load(open(GATE_OK))
         if last["inputs"] == key and last["boards"] == _boards():
             MARKS.clear()
+            if last.get("pour") and not POUR_REF:
+                POUR_REF.append(last["pour"])
             return True, "ok (unchanged since the last passing gate)"
     except (FileNotFoundError, ValueError, KeyError):
         pass
     ok, reason = gate_run()
+    now = None
+    if ok and not FAST:
+        now, why = _pour_guard()
+        if why:
+            return False, why
+        if now:
+            POUR_REF.append(now)
     if ok:
         os.makedirs(os.path.dirname(GATE_OK), exist_ok=True)
-        json.dump({"inputs": key, "boards": _boards()}, open(GATE_OK, "w"))
+        json.dump({"inputs": key, "boards": _boards(), "pour": now},
+                  open(GATE_OK, "w"))
     return ok, reason
 
 
@@ -868,32 +911,6 @@ def slides(pts):
     return out
 
 
-def _lane_beside(net, layer, a, b, sign, world):
-    """Offset of the nearest other-net lane parallel to a-b on its layer,
-    on the +normal (sign 1) or -normal side, within PACK_REACH and running
-    alongside it for PACK_OVERLAP or more; None when there is none."""
-    ln = d(a, b)
-    u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
-    n = (-u[1] * sign, u[0] * sign)
-    best = None
-    for n2, l2, _w2, p2 in world:
-        if n2 == net or l2 != layer:
-            continue
-        for q1, q2 in _segs(p2):
-            lq = d(q1, q2)
-            if lq < PACK_OVERLAP or abs(u[0] * (q2[1] - q1[1])
-                                        - u[1] * (q2[0] - q1[0])) > 1e-6 * lq:
-                continue
-            off = (q1[0] - a[0]) * n[0] + (q1[1] - a[1]) * n[1]
-            if not 1e-6 < off <= PACK_REACH:
-                continue
-            t1 = (q1[0] - a[0]) * u[0] + (q1[1] - a[1]) * u[1]
-            t2 = (q2[0] - a[0]) * u[0] + (q2[1] - a[1]) * u[1]
-            if min(max(t1, t2), ln) - max(min(t1, t2), 0.0) >= PACK_OVERLAP:
-                best = off if best is None else min(best, off)
-    return best
-
-
 JOG = 0.45   # verify/tidy_survey.py: a sideways step this small is a jog
 
 
@@ -922,63 +939,150 @@ def _edge_gap(segs, half, size):
                for s in segs for p in s) - half
 
 
+def _pack_scan(ti, world, wvias, obst, k, mid_at, top, sign):
+    """Slide segment k of world[ti] by sign * t, scanning t up from zero to
+    top and stopping at the first size the screen refuses, so a run never
+    hops over a via or a pad to a clear spot beyond it. Returns the farthest
+    (t, mid) that keeps the track's cost and jog count and leaves no stub,
+    or (0, None)."""
+    net, layer, w, pts = world[ti]
+    size = obst["size"]
+    base, jogs0 = cost(pts), _jogs(pts)
+    floor = min(PACK_EDGE, _edge_gap([(pts[k], pts[k + 1])], w / 2, size))
+    t, mid, nt = 0.0, None, 0.0
+    while nt + PACK_STEP <= top + 1e-9:
+        nt = round(nt + PACK_STEP, 4)
+        m = mid_at(sign * nt)
+        if cost(pts[:k] + list(m) + pts[k + 2:]) > base + 2e-4:
+            break
+        if _edge_gap([(p, p) for p in m], w / 2, size) < floor - 1e-6:
+            break
+        if not prescreen(world, wvias, obst, ti, k - 1, k + 2, m)[0]:
+            break
+        # the neighbours it shortens keep CUT_LEFT or vanish: a stub
+        # between two corners is a jog
+        new = [pts[k - 1], *m, pts[k + 2]]
+        if all(d(new[q], new[q + 1]) >= CUT_LEFT - 1e-6
+               for q in (0, len(new) - 2)) and \
+                _jogs(pts[:k] + list(m) + pts[k + 2:]) <= jogs0:
+            t, mid = nt, m
+    return (t, mid) if mid is not None and t >= SLIDE_MIN else (0.0, None)
+
+
+def _movable(world, ti, k, per_net, vset, blacklist):
+    net, layer, _w, pts = world[ti]
+    return not any(per_net[net][r3(p)] >= 2 or r3(p) in vset
+                   for p in pts[k:k + 2]) and \
+        (net, layer, r3(pts[k - 1]), r3(pts[k + 2]), PACK_KEY) not in blacklist
+
+
+def _followers(ti, ntarget, world, k, sign):
+    """Runs behind segment k of world[ti] (on the side it slides away from):
+    (offset behind, tj, kj) for each slidable segment of another target
+    track on its layer that runs parallel to it, alongside it for
+    PACK_OVERLAP or more, nearest first, each within PACK_REACH of the one
+    before."""
+    net, layer, _w, pts = world[ti]
+    a, b = pts[k], pts[k + 1]
+    ln = d(a, b)
+    u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+    v = (-u[1] * sign, u[0] * sign)
+    found = []
+    for tj in range(ntarget):
+        n2, l2, _w2, p2 = world[tj]
+        if tj == ti or l2 != layer or n2 in SKIP_NETS:
+            continue
+        for kj in range(1, len(p2) - 2):
+            q1, q2 = p2[kj], p2[kj + 1]
+            lq = d(q1, q2)
+            if lq < PACK_OVERLAP or abs(u[0] * (q2[1] - q1[1])
+                                        - u[1] * (q2[0] - q1[0])) > 1e-6 * lq:
+                continue
+            off = -((q1[0] - a[0]) * v[0] + (q1[1] - a[1]) * v[1])
+            if off <= 1e-6:
+                continue
+            t1 = (q1[0] - a[0]) * u[0] + (q1[1] - a[1]) * u[1]
+            t2 = (q2[0] - a[0]) * u[0] + (q2[1] - a[1]) * u[1]
+            if min(max(t1, t2), ln) - max(min(t1, t2), 0.0) >= PACK_OVERLAP:
+                found.append((off, tj, kj))
+    found.sort()
+    chain, last = [], 0.0
+    for off, tj, kj in found:
+        if off - last > PACK_REACH:
+            break
+        if any(c[1] == tj for c in chain):
+            continue
+        chain.append((off, tj, kj))
+        last = off
+    return chain
+
+
 def pack_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
              min_gain):
-    """The pack slide on track ti that frees most area: (area, ti, i, j,
-    mid, centre), or None. A run moves away from the board centre: the
-    sign of its normal's offset from the centre, the same anywhere along
-    the run's line, so a run never turns back as its neighbours move. The
-    slide is scanned outwards
-    from zero and stops at the first size the screen refuses, so a run never
-    hops over a via or a pad to a clear spot beyond it."""
+    """The pack move on track ti that wins most score: (gain, ti, i, j,
+    mid, centre, more), or None; more holds the followers' moves as
+    (tj, i, j, mid). Each run is slid both ways as far as _pack_scan
+    allows. Alone, it leaves its old room behind it as a strip, often an
+    island the pour drops; so the lanes behind it follow, nearest first, each
+    as far towards it as the screen allows, and the room collects behind the
+    last of them. The run alone and the run with its followers are both
+    candidates; the pour score picks."""
     net, layer, _w, pts = tracks[ti]
-    if net in SKIP_NETS:
+    if net in SKIP_NETS or layer != "B.Cu" or not _pour_ready():
         return None
-    base = cost(pts)
     best = None
+    floor = max(min_gain, PACK_MIN_GAIN)
     for k, stops_neg, stops_pos, mid_at in slides(pts):
-        if any(per_net[net][r3(p)] >= 2 or r3(p) in vset
-               for p in pts[k:k + 2]):
-            continue
-        if (net, layer, r3(pts[k - 1]), r3(pts[k + 2]), PACK_KEY) in blacklist:
+        if not _movable(world, ti, k, per_net, vset, blacklist):
             continue
         a, b = pts[k], pts[k + 1]
-        ln = d(a, b)
-        n = (-(b[1] - a[1]) / ln, (b[0] - a[0]) / ln)
-        size = obst["size"]
-        off = (a[0] - size[0] / 2) * n[0] + (a[1] - size[1] / 2) * n[1]
-        if abs(off) < PACK_MID:
-            continue          # on the centre line: no side to pack towards
-        sign = 1 if off > 0 else -1
-        # close a gap to a lane, never move into open board
-        if _lane_beside(net, layer, a, b, sign, world) is None:
-            continue
-        top = min(stops_pos if sign > 0 else stops_neg, default=0.0)
-        floor = min(PACK_EDGE, _edge_gap([(a, b)], _w / 2, size))
-        jogs0 = _jogs(pts)
-        t, mid, nt = 0.0, None, 0.0
-        while nt + PACK_STEP <= top + 1e-9:
-            nt = round(nt + PACK_STEP, 4)
-            m = mid_at(sign * nt)
-            if cost(pts[:k] + list(m) + pts[k + 2:]) > base + 2e-4:
-                break
-            if _edge_gap([(p, p) for p in m], _w / 2, size) < floor - 1e-6:
-                break
-            if not prescreen(world, wvias, obst, ti, k - 1, k + 2, m)[0]:
-                break
-            # the neighbours it shortens keep CUT_LEFT or vanish: a stub
-            # between two corners is a jog
-            new = [pts[k - 1], *m, pts[k + 2]]
-            if all(d(new[q], new[q + 1]) >= CUT_LEFT - 1e-6
-                   for q in (0, len(new) - 2)) and \
-                    _jogs(pts[:k] + list(m) + pts[k + 2:]) <= jogs0:
-                t, mid = nt, m
-        if mid is None or t < SLIDE_MIN:
-            continue
-        area = t * d(a, b)
-        if area >= min_gain and not (best and area <= best[0]):
-            best = (area, ti, k - 1, k + 2, tuple(mid),
-                    ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+        for sign in (-1, 1):
+            top = min(min(stops_pos if sign > 0 else stops_neg, default=0.0),
+                      PACK_REACH)
+            t, mid = _pack_scan(ti, world, wvias, obst, k, mid_at, top, sign)
+            if mid is None:
+                continue
+            moves = [(ti, k, mid)]
+            trial = list(world)
+            trial[ti] = [net, layer, _w, pts[:k] + list(mid) + pts[k + 2:]]
+            options = [list(moves)]
+            for _off, tj, kj in _followers(ti, len(tracks), world, k, sign):
+                if not _movable(trial, tj, kj, per_net, vset, blacklist):
+                    break
+                entry = next((e for e in slides(trial[tj][3]) if e[0] == kj),
+                             None)
+                if entry is None:
+                    break
+                _k, sn, sp, mat = entry
+                tt = min(min(sp if sign > 0 else sn, default=0.0), PACK_REACH)
+                tf, midf = _pack_scan(tj, trial, wvias, obst, kj, mat, tt, sign)
+                if midf is None:
+                    break
+                n2, l2, w2, p2 = trial[tj]
+                trial[tj] = [n2, l2, w2, p2[:kj] + list(midf) + p2[kj + 2:]]
+                moves.append((tj, kj, midf))
+            if len(moves) > 1:
+                options.append(moves)
+            for opt in options:
+                after = list(world)
+                olds, news, dcost, wmax = [], [], 0.0, 0.0
+                for tj, kj, m in opt:
+                    p2 = world[tj][3]
+                    q2 = p2[:kj] + list(m) + p2[kj + 2:]
+                    after[tj] = [world[tj][0], world[tj][1], world[tj][2], q2]
+                    dcost += cost(p2) - cost(q2)
+                    olds += p2[kj - 1:kj + 3]
+                    news += [p2[kj - 1], *m, p2[kj + 2]]
+                    wmax = max(wmax, world[tj][2])
+                import pour
+                box = _box(olds + news, pour.DEPTH_CAP + 1.0 + wmax)
+                gain = dcost + POUR_W * (pour.depth_window(after, wvias, box)
+                                         - pour.depth_window(world, wvias, box))
+                if gain >= floor and not (best and gain <= best[0]):
+                    best = (gain, ti, k - 1, k + 2, tuple(mid),
+                            ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
+                            tuple((tj, kj - 1, kj + 2, tuple(m))
+                                  for tj, kj, m in opt[1:]))
     return best
 
 
@@ -1092,14 +1196,57 @@ def _hit(b1, b2):
     return b1[0] <= b2[2] and b2[0] <= b1[2] and b1[1] <= b2[3] and b2[1] <= b1[3]
 
 
-def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None):
+_POUR = []        # [ready?], decided once a run
+
+
+def _pour_ready():
+    """Whether the pour model can run: it reads pads and outline from the
+    rendered 2-layer board."""
+    if not _POUR:
+        ok = not FAST and os.path.exists(L2BOARD)
+        if ok:
+            try:
+                import pour
+                pour.fixed()
+            except Exception as e:          # noqa: BLE001 - report, go on
+                print(f"pour model unavailable ({e}): moves are scored "
+                      f"by cost alone", flush=True)
+                ok = False
+        _POUR.append(ok)
+    return _POUR[0]
+
+
+def _pour_measure(work, vias):
+    import pour
+    return pour.measure(all_tracks(work), all_vias(vias))
+
+
+def _pour_verdict(m0, m1, dcost, min_gain):
+    """None when the move is worth keeping by the score, else why not."""
+    if m1["largest"] < m0["largest"] - POUR_TOL:
+        return f"pour largest {m0['largest']:.1f}->{m1['largest']:.1f}"
+    if m1["islands"] > m0["islands"]:
+        return f"pour pieces {m0['islands']}->{m1['islands']}"
+    if dcost + POUR_W * (m1["depth"] - m0["depth"]) < min_gain:
+        return "score"
+    return None
+
+
+def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
+         refused=None):
     """Greedy plan: the best move on the board, applied to a working copy,
     then the best move on that, until none is left. Each move is screened
-    against the copy, so lanes nested round a bend close up in one plan.
+    against the copy, so lanes nested round a bend close up in one plan, and
+    a move on B.Cu is kept only if the pour model scores it (_pour_verdict);
+    one it refuses is skipped for the rest of the plan, and counted in
+    refused by reason.
     Returns the moves in order as (gain, ti, i, j, mid, centre, key, old)."""
     work = [[n, l, w, list(pts)] for n, l, w, pts in tracks]
     wvias = all_vias(vias)
     picks, best = [], {}
+    blacklist = set(blacklist)
+    pm = _pour_measure(work, vias) if _pour_ready() else None
+    floor = max(min_gain, PACK_MIN_GAIN) if PACK else min_gain
     stale = set(range(len(work)))
     while cap is None or len(picks) < cap:
         per_net, vset = protected_coords(work, vias)
@@ -1112,19 +1259,47 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None):
         top = max((c for c in best.values() if c), default=None)
         if top is None:
             break
-        gain, ti, i, j, mid, ctr = top
+        gain, ti, i, j, mid, ctr, *more = top
+        more = more[0] if more else ()
+        moves = [(ti, i, j, tuple(mid))] + list(more)
         net, layer, _w, pts = work[ti]
-        key = (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
-        old = list(pts[i:j + 1])
-        new = [pts[i]] + list(mid) + [pts[j]]
-        picks.append((gain, ti, i, j, tuple(mid), ctr, key, (old, new)))
-        work[ti][3] = pts[:i + 1] + list(mid) + pts[j:]
-        # every track with copper near the span, before or after, may now
+        lead = (net, layer, r3(pts[i]), r3(pts[j]), tuple(mid))
+        trial = [list(t) for t in work]
+        for tj, i2, j2, m2 in moves:
+            p2 = trial[tj][3]
+            trial[tj] = trial[tj][:3] + [p2[:i2 + 1] + list(m2) + p2[j2:]]
+        if pm is not None and layer == "B.Cu":
+            m1 = _pour_measure(trial, vias)
+            dcost = sum(cost(work[tj][3]) - cost(trial[tj][3])
+                        for tj in {mv[0] for mv in moves})
+            why = _pour_verdict(pm, m1, dcost, floor)
+            if why:
+                blacklist.add(lead[:4] + (PACK_KEY,) if PACK else lead)
+                if refused is not None:
+                    tag = why.rsplit(" ", 1)[0]
+                    refused[tag] = refused.get(tag, 0) + 1
+                stale = {ti}
+                continue
+            pm = m1
+        zone = None
+        for n, (tj, i2, j2, m2) in enumerate(moves):
+            p2 = work[tj][3]
+            key = (work[tj][0], work[tj][1], r3(p2[i2]), r3(p2[j2]), tuple(m2))
+            old = list(p2[i2:j2 + 1])
+            new = [p2[i2]] + list(m2) + [p2[j2]]
+            picks.append((gain if n == 0 else 0.0, tj, i2, j2, tuple(m2),
+                          ctr, key, (old, new)))
+            work[tj][3] = p2[:i2 + 1] + list(m2) + p2[j2:]
+            b2 = _box(old + new, 3.0)
+            zone = b2 if zone is None else (min(zone[0], b2[0]),
+                                            min(zone[1], b2[1]),
+                                            max(zone[2], b2[2]),
+                                            max(zone[3], b2[3]))
+        # every track with copper near the moves, before or after, may now
         # have a different best move
-        zone = _box(old + new, 3.0)
         stale = {t for t, (_n, lay, _w2, p) in enumerate(work)
                  if lay == layer and _hit(_box(p), zone)}
-        stale.add(ti)
+        stale |= {mv[0] for mv in moves}
     return picks, work
 
 
@@ -1645,8 +1820,9 @@ def main():
     known = len(blacklist)
 
     if dry:
-        screened = {}
-        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst, screened)
+        screened, refused = {}, {}
+        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst, screened,
+                        cap=PACK_CAP if PACK else None, refused=refused)
         print(f"straighten --dry-run  target={TARGET} "
               f"min-gain={MIN_GAIN} span={MAX_SPAN}")
         print(f"  vertices: {v0}  track length: {l0:.1f}mm  cost: {c0:.1f}")
@@ -1656,6 +1832,8 @@ def main():
               f"(skipping {known} recorded rejections)")
         print(f"  pre-screened out on the first look: "
               f"{sum(screened.values())}  {screened}")
+        print(f"  refused by the pour score: {sum(refused.values())}  "
+              f"{refused}")
         for gain, ti, i, j, mid, ctr, key, (old, new) in picks[:60]:
             print(f"    {key[0]:16} {key[1]} {key[2]}..{key[3]} "
                   f"{len(old) - 2} -> {len(mid)} vertices, gain {gain:.2f}")
@@ -1678,12 +1856,13 @@ def main():
           f"({nverts(tracks)} verts, {length(tracks):.1f}mm)", flush=True)
 
     stats = {"gates": 1}
+    refused = {}
     rejected = []
     accepted = 0
     it = 0
     while True:
         picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst,
-                        cap=PACK_CAP if PACK else None)
+                        cap=PACK_CAP if PACK else None, refused=refused)
         if not picks:
             break
         it += 1
@@ -1733,6 +1912,11 @@ def main():
     print(f"moves:        accepted {accepted}, rejected {len(rejected)}, "
           f"skipped {known} recorded rejections")
     print(f"gate cycles:  {stats['gates']};  final gate: {reason}")
+    if _pour_ready():
+        m = _pour_measure(tracks, vias)
+        print(f"pour model:   largest {m['largest']:.1f} mm2, {m['islands']} "
+              f"pieces, depth {m['depth']:.1f};  refused by it (last plan "
+              f"counted each time): {refused}")
     if rejected:
         print("rejections (net @ centre, gain, reason):")
         for r in sorted(rejected, key=lambda r: -r["gain"]):

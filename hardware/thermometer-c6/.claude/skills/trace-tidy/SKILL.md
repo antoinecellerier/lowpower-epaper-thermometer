@@ -48,29 +48,37 @@ nothing.
 
 ## What the mechanical pass cannot do
 
+Every move is judged by one score: total track cost less the depth of the
+2-layer variant's B.Cu GND pour (`generator/pour.py`, a model that matches
+KiCad's fill to within 0.3 %). Depth counts each point of pour up to 1 mm
+deep, so merging narrow gaps into one wide gap scores wherever the room ends
+up, and no rule says which way copper moves. A move must also not shrink
+the pour's largest piece or add a piece; the gate checks the same on KiCad's
+own fill. Every pass uses the same score, so passes cannot undo each other.
+
 `straighten.py` works on one polyline at a time and never lengthens it.
 It replaces a stretch by the shortest 45-degree path, grows a corner's
 chamfer, slides a segment sideways along its neighbours, slides a stitch via
 along its own stub, and moves a signal via that joins just two track ends to
 where the pair is shortest. Lanes nested round a bend close up on each
-other, innermost first. `--pack` slides a straight run away from the board
-centre, towards a parallel lane within 3 mm, when that costs no length, no
-corner and no jog. It never brings copper nearer than 1.0 mm to the edge,
-and leaves runs within 0.5 mm of the centre lines alone. One run at a time
-hands a gap from one neighbour to the next, so it closes little: freeing a
-region takes a re-planned bundle (below). It moves one net at a time, and no via that carries a
-tee or sits in a pad.
+other, innermost first. `--pack` slides a B.Cu segment
+either way, alone or with the parallel lanes behind it following at minimum
+spacing, when that costs no length, no corner and no jog and wins pour
+depth. It never brings copper nearer than 1.0 mm to the edge. Sliding
+existing segments cannot add the corners a lane needs to follow its
+neighbour round a bend, so it frees little on its own. It moves no via that
+carries a tee or sits in a pad.
 
 That leaves three kinds of trial:
 
 - **Topology.** Reordering lanes, moving a via past another net, changing
   which side a pad is entered from, re-planning a detour.
-- **Packing that costs length, or goes towards the centre.** The pass never
-  lengthens a track and packs only away from the board centre, so it will
-  not move a bundle to hand its slack to the far side, nor add the corners
-  that let a bundle step past an obstacle and close up beyond it. Do that as
-  a trial when a logged entry wants the room, and pin the result with the via
-  or track that uses it, or the next pass slides the lanes back.
+- **Packing that re-lays lanes.** The pass never lengthens a track nor
+  adds a corner, so it will not re-lay a bundle to hand its slack to the far
+  side, nor add the corners that let a lane follow its neighbour round a
+  bend and close up beyond it. Do that as a trial when a logged entry
+  wants the room, and pin the result with the via or track that uses it, or
+  the next pass slides the lanes back.
 - **Its variant-only rejections.** A row in `verify/tidy_rejected.json`
   whose reason starts with `2L` passed on the 4-layer board and failed only
   on the 2-layer variant. The fix is to re-lay the variant's own copper
