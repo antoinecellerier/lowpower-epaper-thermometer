@@ -376,3 +376,30 @@ median.
 Source: `local/captures/radio-20261221-hold/hold.bin`.
 
 Open: the whole board on its battery in deep sleep; MISO, left undriven.
+
+## Radio sleep current against the SCK and MOSI level, XIAO rig, 2026-12-21
+
+Tying SCK and MOSI low or high moves the radio's sleep current by 0.5 uA at
+most, no more than it drifts with nothing changed. The 1.5 uA above the
+datasheet's 0.1 uA is not in those two pins.
+
+Same metering, XIAO deep-sleeping on `75835f5-dirty` as in
+[radio pins in deep sleep](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21). 300 s
+from 13:18:39. RST at 13:19:00 to 13:19:08 put the radio to sleep; then the user
+moved both duponts by hand. NSS stayed on its pull-up throughout.
+
+| SCK and MOSI | From | 1 s means |
+|---|---|---|
+| Held low by the XIAO, after the RST | 13:19:08 | 1.42 to 1.72 uA |
+| Held low by the XIAO, after an order | 13:19:45 | 1.79 to 2.48 uA |
+| On the GND row | 13:20:48 | 2.05 to 2.35 uA |
+| On the XIAO's 3V3 rail | 13:21:52 | **1.32 to 1.93 uA**, median 1.67 |
+| Back in their XIAO rows | 13:23:20 | 1.72 to 1.88 uA |
+
+While a wire was in the air the current rose to 12 to 80 uA, as unplugged pins
+did in the -2 dBm session. A pull-down fed from the XIAO's rail would bypass the
+meter, so the high row bounds only pull-ups: 0.5 uA for both pins at most.
+
+Source: `local/captures/radio-20261221-pins/pins.bin`.
+
+Open: module 2 in place of module 1.
