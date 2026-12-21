@@ -511,6 +511,7 @@ from 15:17:37; one is 1.9 s long and not used.
 | Radio's 3.3 V lead off | 14.00 uA (13.95 to 14.10) | 10 | 2.863 mC |
 | Radio module out | 13.94 uA (13.91 to 14.01) | 7 | 2.881 mC |
 | Module out, 100k pull-up out | 13.97 uA (13.94 to 14.02) | 8 | 2.861 mC |
+| Module out, pull-up out, radio-free build `b348c20-dirty` (`RIG=xiao-bigscreen`) | 14.08 uA (13.97 to 14.29) | 45 | 2.915 mC |
 
 Every wake lasts 135 ms above 0.5 mA at 21.1 to 21.2 mA, peaking at 37 to 40 mA,
 whatever the radio's state. Whether the radio had power in the first capture
@@ -523,5 +524,10 @@ mA spikes, a different shape.
 Source: `local/captures/radio-20261221-bat/` (the four `*-PPK2-4200m*-bat*.ppk2`
 files).
 
-Open: the same board on a build without the radio; why the pulse shape differs
-from July.
+The radio-free build shows the same teeth, every 9.47 ms, so the heating
+firmware neither causes them nor raises the floor. This XIAO has no earlier
+BAT-pad capture: its July floor was sourced into the 3V3 rail, past the
+regulator. The July 4.2 V capture is of the other XIAO (`xiao-hat` rig) and
+survives only as a screenshot.
+
+Open: why the pulse shape differs from July's XIAO.
