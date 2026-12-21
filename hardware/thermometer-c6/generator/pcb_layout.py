@@ -761,13 +761,13 @@ SILK = [
                                ("TP4", "DC", 0, TP_N), ("TP5", "CS", 0, TP_N),
                                ("TP6", "SCK", -0.2, TP_N), ("TP7", "MOSI", 0.25, TP_N),
                                ("TP8", "TX / MISO", 0, TP_S + 0.038),  # its slash stands 0.038 above the caps
-                               ("TP9", "RF IRQ", 0, TP_S),
+                               ("TP9", "RF DIO0", 0, TP_S),
                                ("TP10", "3.3V OUT", 0, TP_N),
-                               ("TP11", "RF RESET", 0, TP_N),
+                               ("TP11", "RF RST", 0, TP_N),
                                ("TP12", "PANEL 3.3V", 0, TP_S),
                                ("TP13", "PANEL RST", 0, TP_N),
                                ("TP14", "RF CS", 1.2, TP_N),
-                               ("TP15", "RF DATA", -0.65, TP_S))],  # west of the SCK via
+                               ("TP15", "RF DIO2", -0.65, TP_S))],  # west of the SCK via
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),

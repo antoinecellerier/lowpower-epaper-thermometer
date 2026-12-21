@@ -161,13 +161,13 @@ are the board's only test points (`verify/check_pcb.py` check 15,
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.75, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 21.25, 5.7 | `MOSI` | row under the buttons, east end |
 | TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX / MISO` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO3) | bottom | 14.65, 13.0 | `RF IRQ` | under U1's east half |
+| TP9 | RF_DIO (GPIO3) | bottom | 14.65, 13.0 | `RF DIO0` | under U1's east half |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
-| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
+| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RST` | behind U7's north edge |
 | TP12 | EPD_VCC (switched panel rail) | bottom | 37.75, 12.8 | `PANEL 3.3V` | on the rail's bottom lane, south-east of L1 |
 | TP13 | EPD_RST (GPIO22) | bottom | 49.5, 11.8 | `PANEL RST` | east of J4, north of the panel-bus vias |
 | TP14 | RF_NSS (GPIO8, radio chip select) | bottom | 26.45, 13.61 | `RF CS` | on the radio's chip-select lane, behind U7's east edge |
-| TP15 | RF_DIO2 (radio only, no GPIO) | bottom | 21.95, 12.8 | `RF DATA` | behind U7's west edge |
+| TP15 | RF_DIO2 (radio only, no GPIO) | bottom | 21.95, 12.8 | `RF DIO2` | behind U7's west edge |
 
 Positions are board-relative, origin at the north-west corner of the
 53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
