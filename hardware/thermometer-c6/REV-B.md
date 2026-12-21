@@ -41,6 +41,17 @@ disputed figures are noted in each section and were not re-proved.
 
 ## Before ordering, 2026-12-21
 
+Two items can change a footprint or a pin, so they close before the order.
+Firmware can fix anything else still open. The RF network's part values are the
+exception: they need a rev B board to tune.
+
+| Item | State |
+|---|---|
+| [Sleep-floor gap](#sleep-floor-gap) | open, bench |
+| [Pins that rev B reuses](#pins-that-rev-b-reuses) | open, bench |
+
+### Sleep-floor gap
+
 Rev A sleeps about 4 to 5 µA above the XIAO at the same battery voltage, and
 part of that is unexplained. Rev B keeps rev A's power tree, so the gap is
 attributed before the order.
@@ -66,6 +77,22 @@ battery-pin leakage, and temperature.
 D2 is a hardware decision: the low-leakage fallback, PMEG6010 class, has no SMA
 drop-in, so taking it changes the footprint. A VBUS reading does not separate
 D2 from leakage through U4 into VBUS. If it is high, lift D2 and read again.
+
+### Pins that rev B reuses
+
+Rev B puts the radio's chip select on GPIO8, a boot strap, its MISO on GPIO16,
+the boot ROM's log output, and the three buttons on GPIO5. The XIAO rig used
+other pins for the radio and has no buttons, so none of the three is tested.
+Rev A brings all of them out on J5. The wiring is in
+[`BRINGUP.md`](BRINGUP.md#phase-3--first-article-measurements-open-items-ppk2--scope).
+
+| Gate | Expected | Observed | Date |
+|---|---|---|---|
+| Radio on J5: 20 power-ups and 20 EN resets | every one boots the app and reads the radio's version register, 0x24 | | |
+| Same wiring: BOOT held through an EN reset, then a flash over USB | download mode, flash succeeds | | |
+| Button ladder on J5 pin 7, ADC reading per button | 33, 300 and 595 mV (computed) | | |
+| Same wiring: each button from deep sleep | wakes the chip, and the reading names the button | | |
+| Same wiring: sleep floor, no button pressed | equal to the floor without the ladder | | |
 
 ## Layout state, 2026-11-13
 
@@ -123,7 +150,8 @@ Nothing here is measured on hardware, and the board is not ordered.
 
 Conditions: `6ec65fa` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
 (the 4-layer board and the 2-layer variant) and `make fab` (stamp
-`rev B 6ec65fa 2026-12-21`) pass.
+`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `8b8c70c`, which moves C42
+and is the board to order from. The table is as of `6ec65fa`.
 
 | Figure | `18dcdd3`, no radio | `6ec65fa` | Source |
 |---|---|---|---|
@@ -148,7 +176,7 @@ battery connector and the USB connector keep the south edge.
 
 The radio's parts and values are Semtech's +13dBm reference design, SX1231H
 datasheet rev 1, figure 41 and table 32, 868MHz column. The RF path from U7
-to AE1 is on F.Cu over the solid In1 plane, 13.1 mm of track in five nets.
+to AE1 is on F.Cu over the solid In1 plane, 12.9 mm of track in five nets.
 In2 carries no signal. RF_DIO crosses U1's east pad column on F.Cu through
 NC pad 21, and VDIV_EN crosses its south pad row through NC pad 7. The
 module datasheet, v1.5 figure 8-1, shows its NC pins open inside. U1's
@@ -211,16 +239,14 @@ Open, radio:
 - 2.4GHz RSSI with U7 13 mm east of U1's centre, against rev A.
 
 Open, layout:
-- C42, the antenna-side shunt, has no ground via within 3 mm. The EPD lanes
-  on B.Cu run under it.
 - The crystal's two ground groups have one tie each. Y2.4, C38.2, R30.2 and
   R31.2 reach ground through one 0.2 mm F.Cu neck.
-- `verify/gnd_islands.py` counts 45 single-via ground ties and 15 narrow
+- `verify/gnd_islands.py` counts 46 single-via ground ties and 15 narrow
   necks on the board. J1.2, Q6.1, the SW3 to SW5 rail, U4.2, C33.2, C39.2
   with C5.2, C19.2 with C20.2 and C14.2 with TP2 have a second via. No
   legal spot was found for a second via on the sensor island, at Y2.2 and
-  C37.2, at C42.2, at Q5.2 clear of the back-side text, or at the rail's
-  east end. The audit's own "stitch-fixable" sites all lie in a pad.
+  C37.2, at Q5.2 clear of the back-side text, or at the rail's east end.
+  The audit's own "stitch-fixable" sites all lie in a pad.
 - EN is 73 mm long at `35f1b25`, 56 mm of it on B.Cu along the west and
   north edges to SW1. C9 filters it at the pin.
 - AE1 is 0.79 mm from SW1.2 and 0.80 mm from SW5.2, both ground pads.

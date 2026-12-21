@@ -172,6 +172,19 @@ transients.
       EPD_VCC, the sleep floor and the panel image. Repeat with EPD_CS
       released and a 100k bodged from EPD_CS to EPD_VCC, then with EPD_CS
       driven high. Rev B fits the 100k unmeasured.
+- [ ] **VBUS leakage at room temperature, a rev B order gate.** Battery in,
+      USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
+      above is its warm half. Expected values are in
+      [`REV-B.md`](REV-B.md#sleep-floor-gap).
+- [ ] **Rev B's reused pins, on J5, a rev B order gate.** The gates are in
+      [`REV-B.md`](REV-B.md#pins-that-rev-b-reuses). Fit the header and unplug
+      the panel. The radio and the ladder share pin 7, so test one at a time.
+      - [ ] Radio, RFM69CW: 3V3 from pin 2, GND pin 1, NSS pin 8 with 10k to
+            3V3, MISO pin 4. The panel's SCK and MOSI are not on J5, so SCK
+            goes to pin 5 (GPIO17) and MOSI to pin 7 (GPIO5). This needs a
+            bench build: the panel's SPI shim accepts only GPIO19 and 18.
+      - [ ] Buttons: 100k from pin 7 to 3V3, then 1k, 10k and 22k from pin 7
+            to GND through a jumper or button each.
 
 ## What a board off soak unblocks
 
@@ -187,6 +200,8 @@ USB; anything marked open above waited for a board to come off, not for time.
 | crystal cold start, warm sleep floor | a board that can go in the fridge or a warm box |
 | WiFi PPK2 captures | a board on the PPK2 |
 | shared-bus back-feed (rev B, R32) | a board on the PPK2 and the RFM69CW module |
+| VBUS leakage (rev B order gate) | a battery and a DMM |
+| rev B's reused pins (rev B order gate) | a J5 header, an RFM69CW module, five resistors, the PPK2 for the floor |
 
 Two soak results worth carrying into rev B thinking: the two BMP581s on
 boards 2 and 4 agreed closely over 279 hours in the same air
