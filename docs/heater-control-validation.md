@@ -21,6 +21,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Sensor self-heating on USB on this rig | unmeasured | |
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
 | Radio current: asleep, per order, per redraw | 1.2 to 2.1 uA; 3.0 mC; 31 uC, awake on USB | [radio current](#radio-current-xiao-rig-2026-12-21) |
+| Radio current with the board in deep sleep | 1.7 to 2.5 uA with SCK and MOSI held low; 140 to 175 uA without | [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -321,3 +322,57 @@ Source: `local/captures/radio-20261221/` (`radio-branch-usb.bin` and its sidecar
 `analysis.txt`, `boot.log`).
 
 Open: the board on its battery in deep sleep; a power loss mid-order.
+
+## Radio at -2 dBm, and its pins, XIAO rig, 2026-12-21
+
+At -2 dBm an order costs 1.71 mC. Left undriven, the radio's inputs raise its
+sleep current from 2 uA to over 100 uA.
+
+Same metering as [radio current](#radio-current-xiao-rig-2026-12-21). XIAO awake
+on USB, `seeed_xiao_esp32c6_heat_debug`,
+`-DHEAT_COMFORT_C=21.0f -DHEAT_COMFORT_START=660 -DHEAT_COMFORT_END=900 -DHEAT_X2D_POWER_DBM=-2`,
+`c1660b9-dirty`. 30 min from 11:51:30.
+
+| Figure | Value | n |
+|---|---|---|
+| Order: charge | **1.708 to 1.716 mC** | 4 |
+| Order: above 1 mA, mean | 89.9 to 90.1 ms, 18.96 to 19.09 mA | 4 |
+| Order: carrier on, carrier off, 10 us samples | 29 to 31 mA, 8 to 10 mA | 4 |
+| Each redraw | 30.6 uC | 2 |
+| RST held 14 s, pins undriven, 0.5 s means | 121 to 163 uA | 1 |
+| 7 s of deep sleep after that boot, 0.5 s means | 106 to 155 uA | 1 |
+| Fingertip on the chip 30 s, 5 s means | 1.46 to 1.80 uA, no rise | 1 |
+| SCK, MOSI, MISO unplugged about 1 min, 2 s means | 160 uA, then 84 to 95 uA | 1 |
+| After they went back, 20 s means | 1.44 to 1.64 uA | 1 |
+
+From +10 to -2 dBm the carrier-on current halves and the carrier-off current
+stays. The deep sleep after the RST boot is not a restart: the log holds none.
+Warming the chip changed nothing, so the drift in the sleep current is not its
+temperature.
+
+Source: `local/captures/radio-20261221-m2dbm/` (`radio-branch-m2dbm.bin`,
+`after-heat.bin`).
+
+## Radio pins in deep sleep, XIAO rig, 2026-12-21
+
+Holding SCK and MOSI low through deep sleep keeps the radio at about 2 uA; left
+to float they cost it 140 to 175 uA.
+
+Same metering. XIAO deep-sleeping on USB, `seeed_xiao_esp32c6_heat_debug`,
+`-DDISABLE_USB_WINDOW`, default settings, made-up address. One 25 min capture
+from 12:36:28: `3cea0c3-dirty` with the hold disabled by a working-tree edit
+until 12:50:40, then `75835f5-dirty` with it.
+
+| Figure | Without the hold | With it | n |
+|---|---|---|---|
+| 1 s means while asleep | 139 to 175 uA | **1.68 to 2.52 uA** | 546 s, 617 s |
+| Median over the window, wakes and orders in | 150 uA | 2.26 uA | 780 s, 619 s |
+| Order at +10 dBm | 3.020, 3.033 mC | 3.036, 3.043 mC | 2, 2 |
+
+Without the hold the current also falls to about 2 uA at each wake, while the
+pins are driven. Unheld, it would cost about 12 C a day, an estimate from the
+median.
+
+Source: `local/captures/radio-20261221-hold/hold.bin`.
+
+Open: the whole board on its battery in deep sleep; MISO, left undriven.
