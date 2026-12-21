@@ -20,8 +20,8 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Cycle timing on air over a few hours | 35 orders of 35 decoded, awake and from deep sleep | [awake](#three-hours-with-radio-module-1-xiao-rig-2026-12-20), [deep sleep](#deep-sleep-with-radio-module-1-xiao-rig-2026-12-20) |
 | Sensor self-heating on USB on this rig | unmeasured | |
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
-| Radio current: asleep, per order, per redraw | 0.14 uA, an upper bound, on a bench-fed rail; 3.0 mC; 31 uC | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [order and redraw](#radio-current-xiao-rig-2026-12-21) |
-| Radio current with the board in deep sleep | 0.14 uA with SCK and MOSI held low; 140 to 175 uA without | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
+| Radio current: asleep, per order, per redraw | 0.14 to 0.21 uA on a bench-fed rail; 1.70 mC at -2 dBm, 3.0 mC at 10; 33 uC | [asleep and -2 dBm](#radio-on-a-bench-fed-3v3-rail-with-marks-and-sdr-xiao-rig-2026-12-21), [10 dBm](#radio-current-xiao-rig-2026-12-21) |
+| Radio current with the board in deep sleep | 0.14 to 0.21 uA with SCK and MOSI held low; 140 to 175 uA without | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -575,3 +575,36 @@ Source: the `1557-*` export in `local/captures/xiao-20261221-app/`, indexed in i
 `README.txt`.
 
 Open: an order at 10 dBm on this supply; the steps while the board is awake.
+
+## Radio on a bench-fed 3V3 rail, with marks and SDR, XIAO rig, 2026-12-21
+
+On a clean supply the radio sleeps at 0.207 uA and an order at -2 dBm costs
+1.70 mC. The SDR decoded the order it heard, both copies good.
+
+As [the entry above](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21),
+with D0 on NSS and D1 on the panel gate, captured by `tools/ppk2.py live`, whose
+stream keeps negative samples. 719 s from 16:03:32; RST at 16:04:00; a finger
+on the sensor 16:09:00 to 16:09:30. SDR: acova-sdr `x2d_live.py` from 16:05:57.
+
+| Figure | Value | n |
+|---|---|---|
+| Asleep, 1 s means | **median 0.207 uA**, 0.193 to 0.245 | 633 |
+| 10 us samples asleep, 1st and 99th percentile | -0.07 and 0.50 uA; 0.01 % at the floor | 633 s |
+| Boot guard: NSS edges, charge | 8, 4.92 uC | 1 |
+| Order at -2 dBm: NSS edges, charge | 144, 1.695 and 1.699 mC | 2 |
+| Order: above 1 mA, carrier on, carrier off, peak | 89.7 to 89.8 ms, 26.2 to 29.3 mA, 9.5 to 11.4 mA, 30.3 mA | 2 |
+| Each redraw: panel on, pickup on the radio | 4.13 to 4.14 s, 33.0 to 33.2 uC, peak 0.46 mA | 6 |
+| Orders decoded by the SDR, house `1234`, both copies good | 1 of 1 heard | 1 |
+| XIAO awake after the boot, 1 s means | 0.32 to 1.95 uA, median 0.36 | 28 |
+
+The pickup lasts exactly as long as the panel has power, so it comes from the
+panel's side of the shared lines. The app's export read the same sleep as
+0.136 uA; the two readings differ by 0.07 uA, the resolution of this meter
+here. The redraw with an order inside it read 63.1 uC and is left out. The
+order at 16:04:32 came before the SDR started. No order followed the one at
+16:07:02 within the capture.
+
+Source: `local/captures/radio-20261221-clean/` (`clean.bin`, `clean.txt`; the
+SDR log there is local only, as it holds another house's messages).
+
+Open: an order at 10 dBm on this supply.
