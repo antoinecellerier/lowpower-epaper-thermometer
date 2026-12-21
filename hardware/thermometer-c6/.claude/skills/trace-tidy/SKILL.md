@@ -59,15 +59,16 @@ own fill. Every pass uses the same score, so passes cannot undo each other.
 `straighten.py` works on one polyline at a time and never lengthens it.
 It replaces a stretch by the shortest 45-degree path, grows a corner's
 chamfer, slides a segment sideways along its neighbours, slides a stitch via
-along its own stub, and moves a signal via that joins just two track ends to
-where the pair is shortest. Lanes nested round a bend close up on each
-other, innermost first. `--pack` slides a B.Cu segment
-either way, alone or with the parallel lanes behind it following at minimum
+along its own stub, and moves a signal via that carries two to four track
+arms to where they are shortest together. Lanes nested round a bend close
+up on each other, innermost first. `--pack` slides a B.Cu segment either
+way, alone or with the parallel lanes behind it following at minimum
 spacing, when that costs no length, no corner and no jog and wins pour
 depth. It never brings copper nearer than 1.0 mm to the edge. Sliding
 existing segments cannot add the corners a lane needs to follow its
-neighbour round a bend, so it frees little on its own. It moves no via that
-carries a tee or sits in a pad.
+neighbour round a bend, so it frees little on its own. No move takes a via
+out of a pad, and no move pushes other copper out of the way: a via whose
+better place is blocked by another net's track stays put.
 
 That leaves three kinds of trial:
 
