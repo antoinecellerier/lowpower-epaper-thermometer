@@ -10,6 +10,8 @@ public:
   virtual bool transfer(const uint8_t *tx, uint8_t *rx, size_t n) = 0;
   virtual int64_t now_us() = 0;
   virtual void wait_us(uint32_t us) = 0;
+  // A wait nothing touches the bus in: the board may sleep through it.
+  virtual void sleep_us(uint32_t us) { wait_us(us); }
   // Seconds, running through deep sleep and untouched by time syncs.
   virtual int64_t clock_s() = 0;
 };

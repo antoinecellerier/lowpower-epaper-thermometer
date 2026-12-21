@@ -211,6 +211,14 @@ struct FakeSx1231 : RadioBus {
     us += n;
     run();
   }
+  int sleeps = 0;
+  int64_t slept_us = 0;
+  void sleep_us(uint32_t n) override
+  {
+    sleeps++;
+    slept_us += n;
+    wait_us(n);
+  }
   int64_t clock_s() override { return wall_s; }
 };
 

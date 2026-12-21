@@ -215,7 +215,7 @@ RadioResult Sx1231::send(const RadioBurst &b)
     const int64_t quiet_until = start + total_us - QUIET_END_US;
     const int64_t now = _bus.now_us();
     if (quiet_until > now)
-      _bus.wait_us((uint32_t)(quiet_until - now));
+      _bus.sleep_us((uint32_t)(quiet_until - now));
     do
     {
       const bool on_air = read(REG_IRQFLAGS1) & IRQ1_AUTOMODE;

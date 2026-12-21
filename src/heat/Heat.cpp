@@ -12,6 +12,7 @@
 #include <string.h>
 #include "esp_rom_sys.h"
 #include "esp_rtc_time.h"
+#include "esp_sleep.h"
 #ifdef USE_HEATER_CONTROL
 #include "HeatHistory.h"
 #include "HeatLog.h"
@@ -29,6 +30,11 @@ RTC_NOINIT_ATTR static AirtimeLog s_airtime_log;
 // time sync moves.
 static int64_t heat_clock_s() { return (int64_t)(esp_rtc_get_time_us() / 1000000ULL); }
 RTC_DATA_ATTR static uint8_t s_radio_result = 0; // RadioResult of the last contact
+static bool s_light_sleep = true;
+// Light sleep's exit is not instant; unmeasured, so generous.
+#define WAKE_MARGIN_US 3000
+
+void heat_allow_light_sleep(bool allowed) { s_light_sleep = allowed; }
 
 namespace {
 
@@ -87,6 +93,33 @@ public:
     const int64_t left = until - now_us();
     if (left > 0)
       esp_rom_delay_us((uint32_t)left);
+  }
+  // The radio sends from its buffer on its own, so the processor can sleep
+  // until just before the burst ends. It wakes early by WAKE_MARGIN_US and
+  // waits the rest, so a late wake costs margin, not the end of the burst.
+  void sleep_us(uint32_t us) override
+  {
+    if (!s_light_sleep || us <= 2 * WAKE_MARGIN_US)
+    {
+      wait_us(us);
+      return;
+    }
+    const int64_t until = now_us() + us;
+    esp_sleep_enable_timer_wakeup(us - WAKE_MARGIN_US);
+#if SOC_PM_SUPPORT_TOP_PD
+    // GPSPI keeps its registers for the end-of-burst reads.
+    esp_sleep_pd_config(ESP_PD_DOMAIN_TOP, ESP_PD_OPTION_ON);
+#endif
+    esp_light_sleep_start();
+#if SOC_PM_SUPPORT_TOP_PD
+    esp_sleep_pd_config(ESP_PD_DOMAIN_TOP, ESP_PD_OPTION_AUTO);
+#endif
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_TIMER);
+    const int64_t left = until - now_us();
+    LOGI("Radio: slept %u us of %u, %d us left on waking", (unsigned)(us - (left > 0 ? left : 0)),
+         (unsigned)us, (int)left);
+    if (left > 0)
+      wait_us((uint32_t)left);
   }
   int64_t clock_s() override { return heat_clock_s(); }
 

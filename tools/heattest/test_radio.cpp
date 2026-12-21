@@ -53,6 +53,15 @@ void test_radio()
     CHECK(r.chip.transfers_on_air < 25, "%d", r.chip.transfers_on_air);
   }
   {
+    CASE("the processor may sleep through the burst, up to just before its end");
+    Rig r;
+    CHECK(r.send() == RadioResult::Ok && r.off());
+    const int64_t total_us = 53 * 8 * 208;
+    CHECK(r.chip.sleeps == 1, "%d", r.chip.sleeps);
+    CHECK(r.chip.slept_us > total_us - 5000 && r.chip.slept_us < total_us, "%lld",
+          (long long)r.chip.slept_us);
+  }
+  {
     CASE("the settings on the chip");
     Rig r;
     r.send();

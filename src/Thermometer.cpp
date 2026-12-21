@@ -2549,6 +2549,9 @@ static void usb_service_window(void)
   // clock, and the port may not come back without replugging the cable. The
   // energy that costs is irrelevant — the window only ever runs on USB power.
   display_set_busy_wait_plain(true);
+#ifdef USE_RADIO_SX1231
+  heat_allow_light_sleep(false);
+#endif
 
   // VBUS is the only thing that closes this. SOF silence cannot: an idle port is
   // suspended within seconds and stays that way until something opens it, which
@@ -2590,6 +2593,9 @@ static void usb_service_window(void)
   // cable is in, matching the rule setup() applies: light sleep and an
   // enumerated port do not coexist.
   display_set_busy_wait_plain(vbus_present());
+#ifdef USE_RADIO_SX1231
+  heat_allow_light_sleep(!vbus_present());
+#endif
   // The panel must not keep claiming the port is held open.
   if (s_panel_has_usb_badge)
     usb_window_cycle();
@@ -2973,7 +2979,12 @@ void setup()
   // that render would have killed the port before the question was put, on
   // exactly the boot the window exists to cover.
   if (vbus_present())
+  {
     display_set_busy_wait_plain(true);
+#ifdef USE_RADIO_SX1231
+    heat_allow_light_sleep(false);
+#endif
+  }
 #endif
 
   setup_serial();
