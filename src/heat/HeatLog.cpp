@@ -260,11 +260,21 @@ __attribute__((noinline)) static int64_t same_settings(LogFlash &flash, uint32_t
     return -1;
 
   HeatLogBlocks<256> blocks(flash);
+  uint32_t after = UINT32_MAX; // the clock of the record after this one
   for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
   {
     uint32_t at = (end + size - back * HEAT_LOG_SLOT) % size;
     const uint8_t *rec = blocks.slot(at);
-    if (!rec || !heat_log_good(rec) || rec[0] != HEAT_REC_EVENT || rec[1] != (uint8_t)HeatEvent::Build)
+    if (!rec || !heat_log_good(rec) || (rec[0] != HEAT_REC_EVENT && rec[0] != HEAT_REC_DECISION))
+      continue;
+    // A power loss since: the new run gets its own, as a reader starts a run there.
+    uint32_t clock_s;
+    memcpy(&clock_s, rec + offsetof(HeatLogEvent, clock_s), sizeof(clock_s));
+    if (clock_s > after || (rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart &&
+                            rec[offsetof(HeatLogEvent, data)] == HEAT_RESET_POWER_ON))
+      return -1;
+    after = clock_s;
+    if (rec[0] != HEAT_REC_EVENT || rec[1] != (uint8_t)HeatEvent::Build)
       continue;
     HeatLogEvent first;
     memcpy(&first, rec, sizeof(first));

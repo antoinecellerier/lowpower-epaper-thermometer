@@ -228,18 +228,21 @@ static void restarts()
       const HeatLogSettings &after;
       int64_t clock; // of the first step after the restart
       int blocks;
+      uint8_t reason = 4;
     };
     for (const Case &c : {Case{"a restart with the same settings does not log them again", same, 700, 1},
                           Case{"other settings after a restart are logged", warmer, 700, 2},
                           Case{"another build after a restart is logged", rebuilt, 700, 2},
                           Case{"after a power loss, the clock back at zero, they are logged", same, 5, 2},
+                          Case{"after a power loss, the clock already past the last ones, they are logged", same,
+                               605, 2, HEAT_RESET_POWER_ON},
                           Case{"a day after the last ones, they are logged", same, 600 + 86400, 2}})
     {
       CASE(c.name);
       RamFlash f(8);
       HeatLogState s = {};
       HeatRecorder(f, s, same, {1797764400000, 2, 0}).decided(600, true, 1800, 17.5f, off, PiState(), true);
-      restart(f, s, c.clock, 4);
+      restart(f, s, c.clock, c.reason);
       HeatRecorder(f, s, c.after, {1797764400000 + c.clock * 1000, 2, 0})
           .decided(c.clock, true, 1800, 17.5f, off, PiState(), true);
       int blocks = 0, records = 0;
