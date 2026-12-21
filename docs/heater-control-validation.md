@@ -490,7 +490,7 @@ starts the train is not known. A faster-pulsing XIAO regulator after a redraw
 would do it, which would mean the XIAO draws more in sleep after one; that is
 an inference.
 
-Source: `local/captures/radio-20261221-bat/ppk2-20261221T141033.ppk2`.
+Source: `local/captures/xiao-20261221-app/1509-radio-ampere_xiao-bat-bench-4200mV.ppk2`.
 
 Open: the radio's sleep current on a meter that averages both directions; the
 whole board's sleep current before and after its first redraw.
@@ -503,7 +503,7 @@ off, so the train is the board's own.
 
 PPK2 source mode at 4200 mV on the BAT pads, no USB, logic leads off; Power
 Profiler app (v4.4.1). `75835f5-dirty`, `-DDISABLE_USB_WINDOW`. Five captures
-from 15:17:37; one is 1.9 s long and not used.
+from 15:16:08; one is 1.9 s long and not used.
 
 | Set-up | Sleep, median of 1 s means | n | Wake, charge |
 |---|---|---|---|
@@ -512,6 +512,7 @@ from 15:17:37; one is 1.9 s long and not used.
 | Radio module out | 13.94 uA (13.91 to 14.01) | 7 | 2.881 mC |
 | Module out, 100k pull-up out | 13.97 uA (13.94 to 14.02) | 8 | 2.861 mC |
 | Module out, pull-up out, radio-free build `b348c20-dirty` (`RIG=xiao-bigscreen`) | 14.08 uA (13.97 to 14.29) | 45 | 2.915 mC |
+| The same, sourced at 3300 mV into the 3V3 pin, BAT open | 14.59 uA (14.56 to 14.77) | 59 | 3.446 mC |
 
 Every wake lasts 135 ms above 0.5 mA at 21.1 to 21.2 mA, peaking at 37 to 40 mA,
 whatever the radio's state. Whether the radio had power in the first capture
@@ -521,13 +522,19 @@ That fits the XIAO's buck regulator in pulse mode, an inference. In the
 pre-radio 4.2 V capture of 2026-07 (`notes.md`) its pulses were narrow 2 to 8
 mA spikes, a different shape.
 
-Source: `local/captures/radio-20261221-bat/` (the four `*-PPK2-4200m*-bat*.ppk2`
-files).
+Source: `local/captures/xiao-20261221-app/` (`1516-*` to `1533-*`, indexed in
+its `README.txt`).
 
 The radio-free build shows the same teeth, every 9.47 ms, so the heating
 firmware neither causes them nor raises the floor. This XIAO has no earlier
 BAT-pad capture: its July floor was sourced into the 3V3 rail, past the
 regulator. The July 4.2 V capture is of the other XIAO (`xiao-hat` rig) and
 survives only as a screenshot.
+
+Into the 3V3 pin, past the regulator, the current is flat: 10 us samples
+14.18 to 15.10 uA (1st to 99th percentile), no teeth, a 50 Hz trace. The teeth
+are the regulator's. 14.59 uA at 3.3 V is 48.1 uW against 58.6 uW in at 4.2 V,
+so the regulator is about 82 % efficient at this load, if the board draws the
+same either way.
 
 Open: why the pulse shape differs from July's XIAO.
