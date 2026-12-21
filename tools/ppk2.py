@@ -1821,6 +1821,8 @@ def _overcurrent_msg(peak_ma, rail):
 # The PPK2's LED, as a check on the mode it is in. Nordic's user guide does not
 # document the colours; these were seen on this bench: flashing green before a
 # mode is set, blue once `live` set ampere mode (2026-12-21), red when sourcing.
+# Flashing blue after an ampere capture ended, with VOUT unpowered (2026-12-21);
+# what it means is not documented either.
 PPK2_LED = {
     "ampere": "PPK2 LED: blue in ampere-meter mode (flashing green means no mode set yet)",
     "source": "PPK2 LED: red in source-meter mode (flashing green means no mode set yet)",
@@ -1849,8 +1851,8 @@ def capture_live(args):
         ppk.current_vdd = args.vdd
         # The output switch, closed as for sourcing: with it on, a radio behind
         # the meter answered (2026-12-21); whether ampere mode needs it was not
-        # tested. It stays on after the capture, so the external supply keeps
-        # feeding the DUT as if wired straight.
+        # tested. It does not stay on: after a capture the radio had no power
+        # (2026-12-21), see the warning at the end.
         print(f"leads, as confirmed: {args.leads}")
         ppk.toggle_DUT_power("ON")
         print(f"ampere meter on {port} (PPK2 is not sourcing, VIN passed to VOUT), "
@@ -1911,6 +1913,9 @@ def capture_live(args):
         stream.stop()
         if sourcing:
             ppk.toggle_DUT_power("OFF")
+        else:
+            print("ampere capture over: what VOUT feeds has had no power after "
+                  "earlier captures (2026-12-21), and the LED flashed blue")
 
     stream.print_capture_stats()
 
