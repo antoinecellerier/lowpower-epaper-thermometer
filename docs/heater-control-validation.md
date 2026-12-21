@@ -462,3 +462,35 @@ Source: `local/captures/radio-20261221-source/source.bin`.
 
 Open: the spikes' path; the radio's sleep current with the XIAO not
 deep-sleeping, from a quiet supply.
+
+## Radio sleep current with the XIAO on a bench supply, 2026-12-21
+
+With no USB on the XIAO the spikes remain, as a regular train that starts after
+the first redraw. Once it runs, the teeth are the whole reading: 1.22 uA.
+
+XIAO on its BAT pads from a bench supply at 4.2 V, no USB; PPK2 ampere mode, VIN
+on the XIAO's 3V3 rail, VOUT on the radio's 3.3 V. `75835f5-dirty`, 10 dBm.
+Recorded in the Power Profiler app (v4.4.1), 60.6 s from 15:09:20, radio
+powered at about 2 s. The app's export stores below-zero current as 0.
+
+| Window | Mean | Teeth above 2.5 uA | Samples at 0 |
+|---|---|---|---|
+| 6 to 16 s, before the order | 0.95 uA | 17 per second, irregular | 29.5 % |
+| 25 to 60 s, after the order at 17 s and the redraw at 20 s | **1.226 uA** | 315 per second, every 3.08 to 3.25 ms | 55.7 % |
+
+After the redraw each tooth jumps to 5.2 uA and falls to 0 within 1.6 ms; 3.88
+nC each, 315 a second, is 1.22 uA, the whole mean. The order cost 3.03 mC.
+Earlier captures agree that the train follows a redraw: `pins.bin` had 13 teeth
+a second after the RST and 145 after an order and its redraw; in `source.bin`
+the train ran from the redraw at boot, before any order.
+
+Every tooth starts with a rise and the app records no negative current, so the
+radio's sleep current is below 1.22 uA by an unknown amount. Why a redraw
+starts the train is not known. A faster-pulsing XIAO regulator after a redraw
+would do it, which would mean the XIAO draws more in sleep after one; that is
+an inference.
+
+Source: `local/captures/radio-20261221-bat/ppk2-20261221T141033.ppk2`.
+
+Open: the radio's sleep current on a meter that averages both directions; the
+whole board's sleep current before and after its first redraw.
