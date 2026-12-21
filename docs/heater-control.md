@@ -195,7 +195,8 @@ The temperature archive knows nothing of it.
 - A step within a minute of the last record that changed nothing is left out. On USB
   there is one every 5 s.
 - Events: restarts and their cause, changes of target, an unknown sensor identity,
-  shutdown by the button. All settings and the firmware version once a day.
+  shutdown by the button. All settings and the firmware version once a day, and after
+  a restart unless the same ones are among the last records on a clock that went on.
 - Times are the controller's clock. Its offset to the wall clock is recorded at the
   start, once a day and whenever it moves by more than 30 s.
 - The controller is given the reading rounded to the 0.01 C the log holds, so a

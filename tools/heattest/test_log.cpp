@@ -217,6 +217,43 @@ static void restarts()
         .decided(16 * 60, true, 1800, 17.5f, off, PiState(), true);
     CHECK(clocks() == 2, "%d", clocks());
   }
+  {
+    const HeatLogSettings same = {{{17.5f, 14, 660, 1320}, 25, PiConfig(), false, X2dConfig()}, 60, "0123456"};
+    HeatLogSettings warmer = same, rebuilt = same;
+    warmer.heat.schedule.comfort_c = 18;
+    rebuilt.build = "abcdef0-dirty";
+    const HeatRequest off = {HeatDemand::Off, true, 0, false, 0};
+    struct Case {
+      const char *name;
+      const HeatLogSettings &after;
+      int64_t clock; // of the first step after the restart
+      int blocks;
+    };
+    for (const Case &c : {Case{"a restart with the same settings does not log them again", same, 700, 1},
+                          Case{"other settings after a restart are logged", warmer, 700, 2},
+                          Case{"another build after a restart is logged", rebuilt, 700, 2},
+                          Case{"after a power loss, the clock back at zero, they are logged", same, 5, 2},
+                          Case{"a day after the last ones, they are logged", same, 600 + 86400, 2}})
+    {
+      CASE(c.name);
+      RamFlash f(8);
+      HeatLogState s = {};
+      HeatRecorder(f, s, same, {1797764400000, 2, 0}).decided(600, true, 1800, 17.5f, off, PiState(), true);
+      restart(f, s, c.clock, 4);
+      HeatRecorder(f, s, c.after, {1797764400000 + c.clock * 1000, 2, 0})
+          .decided(c.clock, true, 1800, 17.5f, off, PiState(), true);
+      int blocks = 0, records = 0;
+      for (uint32_t i = 0; i < s.cursor; i += HEAT_LOG_SLOT)
+      {
+        blocks += f.mem[i] == HEAT_REC_EVENT && f.mem[i + 1] == (uint8_t)HeatEvent::Build;
+        records += i % HEAT_LOG_SECTOR != 0;
+      }
+      CHECK(blocks == c.blocks, "%d blocks", blocks);
+      if (c.blocks == 1)
+        CHECK(records == 18 + 4, "%d records: the restart, the clock, the target and the step", records);
+      CHECK(s.result == 0);
+    }
+  }
   CASE("a restart a day is no loop");
   RamFlash f(128);
   HeatLogState s = {};

@@ -208,30 +208,85 @@ void HeatLog::decision(HeatLogDecision &record)
   _s.result = (uint8_t)append((uint8_t *)&record);
 }
 
-void HeatRecorder::settings(int64_t now_s)
+// The block of settings, a record at a time: the firmware version first.
+template <typename F> static void settings_events(const HeatLogSettings &c, F &&emit)
 {
   char build[8] = {};
-  const char *dash = strchr(_c.build, '-');
-  const size_t len = dash ? (size_t)(dash - _c.build) : strlen(_c.build);
-  memcpy(build, _c.build, len < 7 ? len : 7);
+  const char *dash = strchr(c.build, '-');
+  const size_t len = dash ? (size_t)(dash - c.build) : strlen(c.build);
+  memcpy(build, c.build, len < 7 ? len : 7);
   build[7] = dash ? '+' : 0;
-  _log.event(now_s, HeatEvent::Build, build, sizeof(build));
+  emit(HeatEvent::Build, build, sizeof(build));
 
-  const int16_t targets[4] = {heat_centi(_c.heat.schedule.comfort_c), heat_centi(_c.heat.schedule.eco_c),
-                              heat_centi(_c.heat.max_c), (int16_t)_c.sample_s};
-  _log.event(now_s, HeatEvent::Targets, targets, sizeof(targets));
+  const int16_t targets[4] = {heat_centi(c.heat.schedule.comfort_c), heat_centi(c.heat.schedule.eco_c),
+                              heat_centi(c.heat.max_c), (int16_t)c.sample_s};
+  emit(HeatEvent::Targets, targets, sizeof(targets));
   uint8_t schedule[8] = {};
-  memcpy(schedule, &_c.heat.schedule.start_min, 2);
-  memcpy(schedule + 2, &_c.heat.schedule.end_min, 2);
-  schedule[4] = _c.heat.real_address;
-  _log.event(now_s, HeatEvent::Schedule, schedule, sizeof(schedule));
+  memcpy(schedule, &c.heat.schedule.start_min, 2);
+  memcpy(schedule + 2, &c.heat.schedule.end_min, 2);
+  schedule[4] = c.heat.real_address;
+  emit(HeatEvent::Schedule, schedule, sizeof(schedule));
   uint8_t number = 0;
-  pi_config_fields(_c.heat.control, [&](const char *, auto value) {
+  pi_config_fields(c.heat.control, [&](const char *, auto value) {
     uint8_t data[8] = {number++};
     const float f = (float)value;
     memcpy(data + 4, &f, sizeof(f));
-    _log.event(now_s, HeatEvent::Setting, data, sizeof(data));
+    emit(HeatEvent::Setting, data, sizeof(data));
   });
+}
+
+void HeatRecorder::settings(int64_t now_s)
+{
+  settings_events(_c, [&](HeatEvent kind, const void *data, size_t n) { _log.event(now_s, kind, data, n); });
+}
+
+// The clock of the newest block of settings among the last records, if it is the
+// one this build would write, else -1. Out of line: its buffers are on the stack
+// only while it runs.
+__attribute__((noinline)) static int64_t same_settings(LogFlash &flash, uint32_t end, uint32_t size,
+                                                       const HeatLogSettings &c)
+{
+  HeatLogEvent want[HEAT_LOG_SETTINGS_RECORDS] = {};
+  int n = 0;
+  settings_events(c, [&](HeatEvent kind, const void *data, size_t len) {
+    if (n < HEAT_LOG_SETTINGS_RECORDS)
+    {
+      want[n].kind = (uint8_t)kind;
+      memcpy(want[n].data, data, len);
+    }
+    n++;
+  });
+  if (n != HEAT_LOG_SETTINGS_RECORDS)
+    return -1;
+
+  HeatLogBlocks<256> blocks(flash);
+  for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
+  {
+    uint32_t at = (end + size - back * HEAT_LOG_SLOT) % size;
+    const uint8_t *rec = blocks.slot(at);
+    if (!rec || !heat_log_good(rec) || rec[0] != HEAT_REC_EVENT || rec[1] != (uint8_t)HeatEvent::Build)
+      continue;
+    HeatLogEvent first;
+    memcpy(&first, rec, sizeof(first));
+    for (int i = 0; i < n; i++)
+    {
+      rec = at == end ? nullptr : blocks.slot(at);
+      if (!rec || !heat_log_good(rec) || rec[0] != HEAT_REC_EVENT || rec[1] != want[i].kind ||
+          memcmp(rec + offsetof(HeatLogEvent, data), want[i].data, sizeof(want[i].data)))
+        return -1;
+      at = (at + HEAT_LOG_SLOT) % size;
+      if (at % HEAT_LOG_SECTOR == 0)
+        at += HEAT_LOG_SLOT; // a sector's header
+    }
+    return first.clock_s;
+  }
+  return -1;
+}
+
+int64_t HeatLog::settings_at(const HeatLogSettings &c)
+{
+  const uint32_t size = _flash.size() / HEAT_LOG_SECTOR * HEAT_LOG_SECTOR;
+  return size >= 2 * HEAT_LOG_SECTOR ? same_settings(_flash, find().cursor, size, c) : -1;
 }
 
 void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float target_c,
@@ -240,11 +295,24 @@ void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float 
   const uint32_t clock_s = (uint32_t)now_s;
   if (clock_s < _s.paused_until_s)
     return; // whatever is due stays due
-  if (_s.paused_until_s)
+  const bool resumed = _s.paused_until_s != 0;
+  if (resumed)
     _log.event(now_s, HeatEvent::Resumed);
   _s.paused_until_s = 0;
   // Once a day, as the ring overwrites the ones before.
-  const bool due = clock_s >= _s.settings_due_s || _s.settings_due_s - clock_s > HEAT_LOG_SETTINGS_S;
+  bool due = clock_s >= _s.settings_due_s || _s.settings_due_s - clock_s > HEAT_LOG_SETTINGS_S;
+  // A restart forgot when they were logged. The same ones just before, on a clock
+  // that went on, are not written again: a crash loop then costs a few records a
+  // boot. After a pause they are, for whoever reads from there.
+  if (due && !_s.settings_due_s && !resumed)
+  {
+    const int64_t at = _log.settings_at(_c);
+    if (at >= 0 && at <= now_s && now_s - at < HEAT_LOG_SETTINGS_S)
+    {
+      _s.settings_due_s = (uint32_t)at + HEAT_LOG_SETTINGS_S;
+      due = false;
+    }
+  }
   if (due)
   {
     settings(now_s);

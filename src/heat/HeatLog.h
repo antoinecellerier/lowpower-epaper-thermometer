@@ -17,13 +17,15 @@
 // A board on a flat pack restarts over and over, and must not write over the run
 // that ended that way: this many restarts in the last so many records, and nothing
 // is written until the board has run for the pause. Resets a host asks for do not
-// count. A boot writes about 20, the settings included.
+// count. A boot writes about 20 with the settings, 4 when the same ones are there.
 #define HEAT_LOG_LOOP_RESTARTS 8
 #define HEAT_LOG_LOOP_RECORDS 256
 #define HEAT_LOG_PAUSE_S 3600
 
 // The settings, the clock offset and the target are logged again this often.
 #define HEAT_LOG_SETTINGS_S 86400
+// Records in that block: version, targets, schedule and each controller setting.
+#define HEAT_LOG_SETTINGS_RECORDS 15
 // The clock offset is logged when it moves by more than this. The charts have a
 // minute to a column, and on USB the two clocks drift a second apart every few
 // minutes.
@@ -152,6 +154,8 @@ private:
   uint8_t _buf[N];
 };
 
+struct HeatLogSettings;
+
 class HeatLog
 {
 public:
@@ -160,6 +164,9 @@ public:
   void restart(int64_t now_s, const uint8_t data[8]); // the data of HeatEvent::Restart
   void event(int64_t now_s, HeatEvent kind, const void *data = nullptr, size_t n = 0);
   void decision(HeatLogDecision &record);
+  // The clock of the newest block of settings among the last records, if it holds
+  // these, else -1.
+  int64_t settings_at(const HeatLogSettings &settings);
 
 private:
   friend class HeatLogRecords;
