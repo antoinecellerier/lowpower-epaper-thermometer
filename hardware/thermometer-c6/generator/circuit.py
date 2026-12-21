@@ -252,7 +252,7 @@ COMPONENTS = [
     # ---- K: Bench pads ----
     # Bare 1.5mm pads for a soldered wire or a probe tip (user decision
     # 2026-11-12). Nothing is assembled on them: no LCSC number keeps them out
-    # of the BOM, the TP prefix out of the placement file. These fourteen are the
+    # of the BOM, the TP prefix out of the placement file. These fifteen are the
     # board's only test points; check_pcb.py and invariants.py hold the roster.
     dict(ref="TP1", lib_id="Connector:TestPoint", value="GND", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # top, north of the booster
@@ -282,6 +282,8 @@ COMPONENTS = [
          lcsc="", zone="K: Bench pads"),  # panel reset, east of the FPC connector
     dict(ref="TP14", lib_id="Connector:TestPoint", value="RF_NSS", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # radio chip select (GPIO8 strap), on its B.Cu lane
+    dict(ref="TP15", lib_id="Connector:TestPoint", value="RF_DIO2", footprint=TP,
+         lcsc="", zone="K: Bench pads"),  # radio DIO2 (raw data, burst in progress), no processor pin
 
     # ---- L: 868MHz radio (optional; acova-sdr INTEGRATION.md plan V3) ----
     # A bare SX1231H, the chip inside the RFM69CW module the bench work used,
@@ -434,12 +436,13 @@ NETS = {
     # serial adapter the ROM and console output.
     "RF_MISO": [("U1", 31), ("TP8", 1), ("U7", 16)],
     # GPIO3: the radio's DIO0 (packet interrupt), probed on TP9. GPIO3 is a
-    # low-power pin, so the radio can wake the chip from deep sleep. DIO2, the
-    # data line of continuous mode, is left unconnected: plan V3 runs packet
-    # mode only.
+    # low-power pin, so the radio can wake the chip from deep sleep.
     "RF_DIO": [("U1", 6), ("U1", 21), ("TP9", 1), ("U7", 7)],
     # radio RESET: no processor pin is left, so it goes to a bench pad
     "RF_RESET": [("U7", 6), ("TP11", 1)],
+    # radio DIO2, the data line of continuous mode: plan V3 runs packet mode
+    # only, so it goes to a bench pad and no processor pin
+    "RF_DIO2": [("U7", 9), ("TP15", 1)],
     # RF chain, chip to antenna: RFIO, L3, node ~RF_PA (C39 to ground, L4 up
     # to VR_PA), C40, L5, node ~RF_FLT (C41 to ground), L6, RF_ANT (C42 to
     # ground). The three nodes between RF_IO and RF_ANT are anonymous: nothing
@@ -519,7 +522,7 @@ NC = [
     ("U1", 4), ("U1", 32), ("U1", 33), ("U1", 34), ("U1", 35),
     # radio DIO1, DIO3, DIO4, DIO5: unused in packet mode. RXTX would drive an
     # RF switch and PA_BOOST a +17dBm stage; the design has neither.
-    ("U7", 8), ("U7", 9), ("U7", 10), ("U7", 11), ("U7", 12), ("U7", 19), ("U7", 23),
+    ("U7", 8), ("U7", 10), ("U7", 11), ("U7", 12), ("U7", 19), ("U7", 23),
     # BMP58x INT pins unconnected: firmware must set int_en=1, int_od=0,
     # pad_int_drv=0 per datasheet (protects against future int_en=push-pull
     # into a hard short that a grounded pad would have been)

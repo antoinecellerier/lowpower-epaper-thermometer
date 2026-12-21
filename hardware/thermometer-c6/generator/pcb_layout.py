@@ -274,12 +274,13 @@ PLACE = {
     "TP6": (18.75, 5.7, 0, 'B'),
     "TP7": (21.25, 5.7, 0, 'B'),
     "TP8": (10.25, 8.6, 0, 'B'),
-    "TP9": (20.6, 12.85, 0, 'B'),
+    "TP9": (14.65, 13.0, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
     "TP11": (24.5, 9.05, 0, 'B'),
     "TP12": (37.75, 12.8, 0, 'B'),
     "TP13": (49.5, 11.8, 0, 'B'),
     "TP14": (26.45, 13.61, 0, 'B'),
+    "TP15": (21.95, 12.8, 0, 'B'),
 }
 
 # The h1-corner plane keep-out ends at SW3's courtyard.
@@ -745,10 +746,10 @@ SILK = [
     ("Low Power ePaper Thermometer\ngithub.com/antoinecellerier\n"
      f"CHARGE INDOORS 0-45°C\nrev {REV}", 6.57, 25.96, 0.8, 0, "B.SilkS", "R", "T"),
     # AE1 (the 868MHz wire land): one label on the back, under the land's
-    # anchor hole, on the line of the bench-pad row's names and 0.4 mm east
-    # of centre to stand clear of MOSI. It is read once, when the wire goes
+    # anchor hole, 1.1 mm east of centre so that C42's via hole (30.6, 3.72)
+    # falls between two letters. It is read once, when the wire goes
     # on; 86 mm is the quarter-wave length.
-    ("868 MHz ANTENNA\nWIRE 86 mm", round(PLACE["AE1"][0] + 0.4, 3), 3.64, 0.8, 0, "B.SilkS", "C", "T"),
+    ("868 MHz ANTENNA\nWIRE 86 mm", round(PLACE["AE1"][0] + 1.1, 3), 3.79, 0.8, 0, "B.SilkS", "C", "T"),
     # bench pads: each name sits TP_S south of its pad, centred; the
     # panel-bus row under the buttons, TP10 (GND's name is south of TP2
     # beside it), TP11 (U7's ground vias lie south of it) and TP13 carry
@@ -765,7 +766,8 @@ SILK = [
                                ("TP11", "RF RESET", 0, TP_N),
                                ("TP12", "PANEL 3.3V", 0, TP_S),
                                ("TP13", "PANEL RST", 0, TP_N),
-                               ("TP14", "RF CS", 1.2, TP_N))],
+                               ("TP14", "RF CS", 1.2, TP_N),
+                               ("TP15", "RF DATA", -0.65, TP_S))],  # west of the SCK via
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
@@ -812,8 +814,8 @@ TRACKS_2L = [
     ('GND', 'F.Cu', 0.2, [(33.0, 21.45), (32.45, 20.9), (31.1, 20.9)]),
     # C39 / C41 / C5 / D5 pour east of the RF chain, south to the main pour
     ('GND', 'F.Cu', 0.2, [(31.2, 14.6), (34.0, 14.6), (34.5, 15.1), (34.5, 16.45), (34.7, 16.65), (34.7, 18.0), (33.5, 19.2)]),
-    # C33's via to U7's exposed-pad via, north of bench pad TP9
-    ('GND', 'B.Cu', 0.2, [(19.0, 13.2), (18.4, 12.6), (18.4, 12.35), (18.95, 11.8), (22.7, 11.8), (23.3, 12.4)]),
+    # C33's via to U7's exposed-pad via, between bench pad TP15 and MOSI
+    ('GND', 'B.Cu', 0.2, [(19.0, 13.2), (19.65, 13.85), (22.4, 13.85), (23.3, 12.95), (23.3, 12.4)]),
     # U7: GND pin 20 east between L3 and the pull-ups, then south to C39.2
     ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (27.03, 12.415), (29.94, 12.415), (30.2, 12.675), (30.2, 13.2), (30.68, 13.68), (30.85, 13.68)]),
     # D5's pocket (between the EPD_PWR_EN lane at x 32.55 and the panel

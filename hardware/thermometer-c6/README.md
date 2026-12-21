@@ -146,7 +146,7 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Fourteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
+Fifteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
 is assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
 `verify/invariants.py`). The mounting holes are not grounded.
@@ -161,12 +161,13 @@ are the board's only test points (`verify/check_pcb.py` check 15,
 | TP6 | EPD_SCK (GPIO19) | bottom | 18.75, 5.7 | `SCK` | row under the buttons |
 | TP7 | EPD_MOSI (GPIO18) | bottom | 21.25, 5.7 | `MOSI` | row under the buttons, east end |
 | TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX / MISO` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO3) | bottom | 20.6, 12.85 | `RF IRQ` | between U1 and U7 |
+| TP9 | RF_DIO (GPIO3) | bottom | 14.65, 13.0 | `RF IRQ` | under U1's east half |
 | TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
 | TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RESET` | behind U7's north edge |
 | TP12 | EPD_VCC (switched panel rail) | bottom | 37.75, 12.8 | `PANEL 3.3V` | on the rail's bottom lane, south-east of L1 |
 | TP13 | EPD_RST (GPIO22) | bottom | 49.5, 11.8 | `PANEL RST` | east of J4, north of the panel-bus vias |
 | TP14 | RF_NSS (GPIO8, radio chip select) | bottom | 26.45, 13.61 | `RF CS` | on the radio's chip-select lane, behind U7's east edge |
+| TP15 | RF_DIO2 (radio only, no GPIO) | bottom | 21.95, 12.8 | `RF DATA` | behind U7's west edge |
 
 Positions are board-relative, origin at the north-west corner of the
 53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
@@ -193,13 +194,14 @@ Firmware does not exist yet. Layout state and open items:
 | 16 MISO | RF_MISO | GPIO16, bench pad TP8 |
 | 7 DIO0 | RF_DIO | GPIO3, bench pad TP9; the packet interrupt, able to wake the chip from deep sleep |
 | 6 RESET | RF_RESET | bench pad TP11 only; active high, left floating in use |
+| 9 DIO2 | RF_DIO2 | bench pad TP15 only; the raw data line of continuous mode, or AutoMode, high while a burst is on air |
 | 4, 5 XTA, XTB | RF_XTA, RF_XTB | Y2 32MHz with C37 and C38, 15pF each |
 | 1, 13 VBAT | +3V3 | always-on rail; C31, C33 100nF and C32 10µF |
 | 2, 3 VR_ANA, VR_DIG | RF_VRANA, RF_VRDIG | C34, C35 100nF regulator capacitors |
 | 21 RFIO | RF_IO | L3, then C40, L5 and L6 in series to AE1 |
 | 24 VR_PA | RF_VRPA | PA choke L4 and C36 10nF |
 | 14, 20, 22, 25 | GND | 25 is the exposed pad, with eight vias |
-| 8 to 12, 19, 23 | none | DIO1 to DIO5, RXTX and PA_BOOST are unconnected |
+| 8, 10 to 12, 19, 23 | none | DIO1, DIO3 to DIO5, RXTX and PA_BOOST are unconnected |
 
 The radio has no power switch and no reset line to the processor. Firmware
 puts it to sleep over SPI. The chip's power-on reset covers a cold start.

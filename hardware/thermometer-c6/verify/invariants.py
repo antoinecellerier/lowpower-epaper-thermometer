@@ -172,9 +172,11 @@ def main():
           nets.get(N("U1", 6), set()) ==
           {("U1", "6"), ("U1", "21"), ("TP9", "1"), ("U7", "7")})
     check("Radio RESET (pin 6) goes to bench pad TP11 and nothing else; "
-          "DIO1..DIO5, RXTX and PA_BOOST are unconnected",
+          "DIO2 (pin 9) to TP15 and nothing else; DIO1, DIO3..DIO5, RXTX "
+          "and PA_BOOST are unconnected",
           nets.get(N("U7", 6), set()) == {("U7", "6"), ("TP11", "1")}
-          and all(unconnected("U7", p) for p in (8, 9, 10, 11, 12, 19, 23)))
+          and nets.get(N("U7", 9), set()) == {("U7", "9"), ("TP15", "1")}
+          and all(unconnected("U7", p) for p in (8, 10, 11, 12, 19, 23)))
     check("RF chain, chip to antenna: RFIO (21), 4.7nH series, 5.6pF shunt "
           "with a 33nH choke to VR_PA (24, 10nF to GND), 47pF series, then "
           "6.8nH / 8.2pF / 6.8nH / 6.8pF low-pass into the wire land AE1",
@@ -302,8 +304,8 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly fourteen test points, TP1..TP14",
-          tps == {f"TP{i}" for i in range(1, 15)})
+    check("Exactly fifteen test points, TP1..TP15",
+          tps == {f"TP{i}" for i in range(1, 16)})
     check("TP10 is the 3V3 pad",
           N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
