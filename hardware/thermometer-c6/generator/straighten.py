@@ -20,6 +20,14 @@ repeats until no move improves the board:
              clearance allows (at most PACK_REACH), when the track gets no
              longer, gains no corner and no jog. The side and the move are
              chosen by the pour score below, not by a direction.
+  hug        (--pack) re-lay a span of a lane as the parallel offset of a
+             neighbouring lane at the minimum pitch, round the neighbour's
+             corners, joined to the lane's own path by 45-degree connectors.
+             It may add corners: the score prices them. The lanes behind
+             follow as a group, each hugging the one before, so the room
+             collects outside the last of them.
+  join       (--join) merge two polylines that meet end to end with nothing
+             else there, so the other moves can work across the cut.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
   via move   (--sigvias) move a signal via that carries two to four track
@@ -27,7 +35,7 @@ repeats until no move improves the board:
              they are shortest together, and re-lay the last segment or two
              of each arm, kept only if the pour score agrees.
 
-    python3 generator/straighten.py [--layout | --vias | --sigvias | --pack] [--dry-run] [--fast]
+    python3 generator/straighten.py [--layout | --vias | --sigvias | --pack | --join] [--dry-run] [--fast]
                                     [--min-gain MM] [--span N] [--retry]
 
 Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
@@ -46,16 +54,19 @@ B.Cu GND pour (generator/pour.py: room in the pour, each point counted up to
 1 mm deep, so merging two narrow gaps into one wide one scores wherever the
 room ends up). Before a planned move is kept, the model measures the whole
 pour with it: the move must lower the score by the pass's minimum gain, and
-must not shrink the pour's largest piece or add a piece. A pack slide lowers
-no cost, so its gain is all pour depth. Each accepted move lowers the score,
+must not add a piece to the pour or take its largest piece POUR_TOL below the
+best of the run. A pack slide lowers
+no cost, so its gain is all pour depth; a hug pays for its corners out of
+it. Each accepted move lowers the score,
 so the tidier ends without any rule about which way copper may move.
 
 Gate (a candidate/batch is rejected on any of): pcb.py failure; drc_summary
---gate not clean; an unconnected item; schematic parity; check_pcb, via_rules
-or track_rules failing; and the same on the 2-layer variant with zero DRC
+--gate not clean; an unconnected item; schematic parity; check_pcb, via_rules,
+track_rules or silk_rules failing; and the same on the 2-layer variant with zero DRC
 items. The gate also reads
-KiCad's own fill of the variant: its largest piece may not shrink, nor its
-piece count grow, against the last passing gate. A cycle is slow, so a pass
+KiCad's own fill of the variant: its largest piece may not fall POUR_TOL
+below the best of the run, nor its piece count grow. A checker that crashes
+twice stops the run: it is no verdict on the move. A cycle is slow, so a pass
 plans as many moves as it can before it gates: each move is pre-screened geometrically against the board with the
 moves before it applied (clearance to other-net segments, vias and pad boxes,
 keep-outs and the board edge; every same-net tee end, via or pad the old path
@@ -126,8 +137,9 @@ PACK_EDGE = 1.0    # mm: packing brings no copper nearer the edge than this
 PACK_REACH = 3.0   # mm: the longest pack slide, and the widest gap a follower closes
 PACK_OVERLAP = 0.5 # mm: a follower runs alongside its leader this far
 POUR_W = 1.0       # score: one mm3 of pour depth is worth one mm of cost
-POUR_TOL = 0.05    # mm2: the pour's largest piece may shrink this much (noise)
-PACK_MIN_GAIN = 0.5  # pack slides must win this much pour depth (mm3)
+POUR_TOL = 5.0     # mm2: how far the pour's largest piece may fall below the
+                   # best seen since the run began; the model is off by up to 4
+PACK_MIN_GAIN = 0.05  # pack slides must win this much pour depth (mm3)
 PACK_STEP = 0.01   # pack slides are scanned outwards on this grid
 PACK_CAP = 200     # most pack moves one plan holds: they lower no cost
 # A refused pack slide is recorded with this path: it refuses every slide of
@@ -220,6 +232,14 @@ def _fmt(pts):
     return "[" + ", ".join(f"({x}, {y})" for x, y in pts) + "]"
 
 
+def _put(path, text):
+    """Write a source file whole or not at all."""
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def write(tracks, vias):
     """Replace only the changed polylines in the target file, as text, so
     comments, order and every untouched row stay byte-identical. `tracks` is
@@ -233,9 +253,7 @@ def write(tracks, vias):
             raise SystemExit(f"straighten: {_fmt(old)[:70]}... is not unique "
                              f"in {os.path.basename(path)}")
         src = src.replace(_fmt(old), _fmt(pts))
-    tmp = path + ".tmp"
-    open(tmp, "w").write(src)
-    os.replace(tmp, path)
+    _put(path, src)
     _ON_DISK[:] = [list(t[3]) for t in tracks]
 
 
@@ -266,7 +284,13 @@ def length(tracks):
 L2DIR = os.path.join(PROJECT, "out", "2layer")
 L2BOARD = os.path.join(L2DIR, "thermometer-c6.kicad_pcb")
 DRC2_JSON = os.path.join(PROJECT, "out", "drc2.json")
-RULE_CHECKS = ("check_pcb.py", "via_rules.py", "track_rules.py")
+RULE_CHECKS = ("check_pcb.py", "via_rules.py", "track_rules.py",
+               "silk_rules.py")
+
+
+class ToolCrash(SystemExit):
+    """A checker died: that says nothing about the copper, so the run stops
+    and records no refusal."""
 
 
 def _run(cmd, **extra):
@@ -279,13 +303,29 @@ def _run(cmd, **extra):
                           env=env)
 
 
+def _check(cmd, **env):
+    """_run for a rule check, run again once when it crashes instead of
+    reporting."""
+    for _try in range(2):
+        r = _run(cmd, **env)
+        if r.returncode in (0, 1) and "Traceback (most recent" not in r.stderr:
+            return r
+    raise ToolCrash(f"straighten: {os.path.basename(cmd[1])} crashed twice: "
+                    f"{_tail(r)}")
+
+
 def _drc(board, out):
-    r = _run(["kicad-cli", "pcb", "drc", "--severity-all",
-              "--schematic-parity", "--refill-zones", "--format", "json",
-              "-o", out, board])
-    if r.returncode not in (0, 5):   # 5 = violations found (judged from json)
-        return None, "drc-cli:" + r.stderr.strip()[:80]
-    return json.load(open(out)), ""
+    for _try in range(2):
+        if os.path.exists(out):
+            os.remove(out)      # never judge an earlier run's report
+        r = _run(["kicad-cli", "pcb", "drc", "--severity-all",
+                  "--schematic-parity", "--refill-zones", "--format", "json",
+                  "-o", out, board])
+        # 5 = violations found (judged from json)
+        if r.returncode in (0, 5) and os.path.exists(out):
+            return json.load(open(out)), ""
+    raise ToolCrash(f"straighten: kicad-cli drc crashed twice "
+                    f"({r.returncode}): {r.stderr.strip()[:200]}")
 
 
 def _tail(r):
@@ -343,25 +383,51 @@ def _boards():
 
 
 POUR_REF = []      # the variant's fill at the last passing gate of this run
+_BEST = {}         # largest pour piece seen since the run began
+
+
+def _best_largest(kind, value=None):
+    """The biggest `largest` seen for kind ("kicad" or "model") since the run
+    began, value included when given. generator/tidy.py names a file in
+    TIDY_POUR_BEST that carries it from pass to pass, so POUR_TOL is spent
+    once a run and not once a move."""
+    path = os.environ.get("TIDY_POUR_BEST")
+    if path and not _BEST and os.path.exists(path):
+        _BEST.update(json.load(open(path)))
+    if value is not None and value > _BEST.get(kind, 0.0):
+        _BEST[kind] = value
+        if path:
+            _put(path, json.dumps(_BEST))
+    return _BEST.get(kind, 0.0)
 
 
 def _pour_guard():
-    """None, or why the variant's fill is worse than at the last passing
-    gate of this run: its largest piece shrank or it has more pieces. The
-    first gate of a run sets the reference."""
+    """(fill, None or why it is refused): the largest piece fell POUR_TOL
+    below the best of the run, or there are more pieces than at the last
+    passing gate. The first gate of a run sets the reference."""
     import pour
     area, islands, largest = pour.kicad_fill(L2BOARD)
     now = {"area": round(area, 3), "islands": islands,
            "largest": round(largest, 3)}
     if POUR_REF and now:
         ref = POUR_REF[-1]
-        if now["largest"] < ref["largest"] - POUR_TOL:
-            return now, (f"2L pour: largest piece {ref['largest']:.1f} -> "
+        best = _best_largest("kicad")
+        if now["largest"] < best - POUR_TOL:
+            return now, (f"2L pour: largest piece {best:.1f} -> "
                          f"{now['largest']:.1f} mm2")
         if now["islands"] > ref["islands"]:
             return now, (f"2L pour: pieces {ref['islands']} -> "
                          f"{now['islands']}")
+    _best_largest("kicad", now["largest"])
     return now, None
+
+
+_PASSED = {}       # the copper sources' text at the last passing gate
+
+
+def _keep_passed():
+    for path in (ROUTES, LAYOUT):
+        _PASSED[path] = open(path).read()
 
 
 def gate():
@@ -373,8 +439,10 @@ def gate():
         last = json.load(open(GATE_OK))
         if last["inputs"] == key and last["boards"] == _boards():
             MARKS.clear()
+            _keep_passed()
             if last.get("pour") and not POUR_REF:
                 POUR_REF.append(last["pour"])
+                _best_largest("kicad", last["pour"]["largest"])
             return True, "ok (unchanged since the last passing gate)"
     except (FileNotFoundError, ValueError, KeyError):
         pass
@@ -387,6 +455,7 @@ def gate():
         if now:
             POUR_REF.append(now)
     if ok:
+        _keep_passed()
         os.makedirs(os.path.dirname(GATE_OK), exist_ok=True)
         json.dump({"inputs": key, "boards": _boards(), "pour": now},
                   open(GATE_OK, "w"))
@@ -404,7 +473,7 @@ def _chain(env, board, drc_json, check_args):
     checks = RULE_CHECKS[:1] if FAST else RULE_CHECKS
     with ThreadPoolExecutor(len(checks) + 1) as ex:
         drc = ex.submit(_drc, board, drc_json)
-        res = {c: ex.submit(_run, [sys.executable,
+        res = {c: ex.submit(_check, [sys.executable,
                                    os.path.join(PROJECT, "verify", c),
                                    *check_args], **env) for c in checks}
         out = {"pcb": r, "drc": drc.result()}
@@ -583,6 +652,8 @@ def load_obstacles():
                 circ[rect] = (c.x / 1e6 - ox, c.y / 1e6 - oy, sz.x / 2e6)
     sys.path.insert(0, os.path.join(PROJECT, "verify"))
     import via_rules
+    global silk_rules
+    import silk_rules
     bodies = []
     for ref in via_rules.METAL_BODIES:
         fp = board.FindFootprintByReference(ref)
@@ -592,6 +663,7 @@ def load_obstacles():
                            x2 / 1e6 - ox, y2 / 1e6 - oy))
     return dict(
         pads=pads, circ=circ, hv=set(pcbgen.HV_NETS), bodies=bodies,
+        silk=silk_rules.texts(board),
         fanout=next(k["rect"] for k in pl.KEEPOUTS if k["name"] == "fpc-fanout"),
         keepouts=[(k["layers"], k["rect"]) for k in pl.KEEPOUTS
                   if k.get("tracks", True)],
@@ -1027,6 +1099,391 @@ def _followers(ti, ntarget, world, k, sign):
     return chain
 
 
+# --- hug: re-lay a lane as the parallel offset of its neighbour -------------
+
+HUG_REACH = 5.0    # mm: the longest connector, and how far a hug runs on past a leader's corner
+HUG_GRID = 0.01    # mm: hugged lines are rounded outwards to this grid
+HUG_AREA = 0.25    # mm2: a hug moves at least this much room towards its leader
+HUG_CHAIN = 12     # most lanes one group hug moves
+HUG_NEXT = 1.0     # mm: the next lane of a group has copper this near the last one's span
+_D8 = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))
+
+
+def _dir8(a, b):
+    """Grid direction of a-b as a pair from _D8, or None off the grid."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    m = max(abs(dx), abs(dy))
+    if m < 1e-6:
+        return None
+    ang = math.degrees(math.atan2(dy, dx)) % 45
+    if min(ang, 45 - ang) > 0.6:
+        return None
+    return (round(dx / m), round(dy / m))
+
+
+def _tidy(path):
+    """path without repeated points and without vertices on the straight
+    line between their neighbours."""
+    out = []
+    for p in path:
+        if out and d(out[-1], p) < 1e-6:
+            continue
+        while len(out) >= 2:
+            a, b = out[-2], out[-1]
+            cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+            dot = (b[0] - a[0]) * (p[0] - b[0]) + (b[1] - a[1]) * (p[1] - b[1])
+            if abs(cross) < COLLINEAR_TOL * d(a, p) and dot > 0:
+                out.pop()
+            else:
+                break
+        out.append(p)
+    return out
+
+
+def _sharp(pts, free=()):
+    """Turns of more than 45 degrees, but for those on a vertex of free:
+    a track leaves a via or a tee any way."""
+    return sum(1 for q in range(1, len(pts) - 1)
+               if r3(pts[q]) not in free
+               and _turn(pts[q - 1], pts[q], pts[q + 1]) > 46)
+
+
+def _hug_lines(lead, side, pitch):
+    """The centre line of a lane hugging polyline `lead` on `side` (+1 left
+    of its direction, -1 right), one line per leader segment at
+    pitch(a, b), rounded outwards to HUG_GRID:
+    [(m, c, u, start, length, g)] with the line m.x = c, its direction as
+    a unit vector u and a grid pair g, and the run between its corners with
+    the lines before and after.
+    None when a leader segment is off the grid or two lines never meet."""
+    raw = []
+    for a, b in _segs(lead):
+        g = _dir8(a, b)
+        if g is None:
+            if d(a, b) < 1e-6:
+                continue
+            return None
+        m = (-g[1] * side, g[0] * side)
+        nm = math.hypot(*m)
+        c = m[0] * a[0] + m[1] * a[1] + pitch(a, b) * nm
+        c = math.ceil(c / HUG_GRID - 1e-6) * HUG_GRID
+        if raw and raw[-1][0] == m:
+            if abs(raw[-1][1] - c) > 1e-9:
+                return None
+            continue
+        raw.append((m, c, (g[0] / nm, g[1] / nm), g))
+    if not raw:
+        return None
+
+    def foot(p, m, c):
+        k = (c - m[0] * p[0] - m[1] * p[1]) / (m[0] ** 2 + m[1] ** 2)
+        return (round(p[0] + k * m[0], 4), round(p[1] + k * m[1], 4))
+
+    vs = [foot(lead[0], *raw[0][:2])]
+    for (m1, c1, *_), (m2, c2, *_) in zip(raw, raw[1:]):
+        det = m1[0] * m2[1] - m1[1] * m2[0]
+        if abs(det) < 1e-9:
+            return None
+        vs.append((round((c1 * m2[1] - c2 * m1[1]) / det, 4),
+                   round((m1[0] * c2 - m2[0] * c1) / det, 4)))
+    vs.append(foot(lead[-1], *raw[-1][:2]))
+    return [(m, c, u, vs[k],
+             (vs[k + 1][0] - vs[k][0]) * u[0] + (vs[k + 1][1] - vs[k][1]) * u[1],
+             g) for k, (m, c, u, g) in enumerate(raw)]
+
+
+def _hug_rays(p, run, prev, free):
+    """Connectors that may leave p: (start, direction, corner before it,
+    longest). `run` is the direction and length of the track's own segment
+    from p, kept as far as it goes and HUG_REACH on; prev the direction the
+    track arrives by. An ordinary vertex may also turn 45 degrees off prev;
+    a free one (a track end, a via, a tee) may leave any way, by one leg or
+    by a first leg of CUT_LEFT and a second 45 degrees off it."""
+    rays = [(p, run[0], (), run[1] + HUG_REACH)]
+    if free:
+        dirs = [e for e in _D8 if prev is None
+                or e[0] * prev[0] + e[1] * prev[1] >= 0]
+    else:
+        k8 = _D8.index(prev)
+        dirs = [_D8[(k8 + 1) % 8], _D8[k8 - 1]]
+    for e in dirs:
+        if e != run[0]:
+            rays.append((p, e, (), HUG_REACH))
+        if free:
+            # a diagonal first leg is rounded up to the grid
+            n = CUT_LEFT if 0 in e else \
+                math.ceil(CUT_LEFT / math.sqrt(2) / HUG_GRID) * HUG_GRID
+            q = (round(p[0] + n * e[0], 4), round(p[1] + n * e[1], 4))
+            k8 = _D8.index(e)
+            rays += [(q, _D8[(k8 + 1) % 8], (q,), HUG_REACH),
+                     (q, _D8[k8 - 1], (q,), HUG_REACH)]
+    return rays
+
+
+def _hug_hits(rays, lines):
+    """Where each connector meets a hugged line: (k, s, x, pre) with x the
+    point, on line k at s mm past its start, pre the connector's corner."""
+    out = []
+    for start, e, pre, top in rays:
+        ne = math.hypot(*e)
+        for k, (m, c, u, v0, ln, _g) in enumerate(lines):
+            den = (m[0] * e[0] + m[1] * e[1]) / ne
+            if abs(den) < 1e-9 or ln < CUT_LEFT:
+                continue
+            t = (c - m[0] * start[0] - m[1] * start[1]) / den
+            if not (CUT_LEFT if pre else -1e-6) <= t <= top:
+                continue
+            x = (round(start[0] + t * e[0] / ne, 4),
+                 round(start[1] + t * e[1] / ne, 4))
+            s = (x[0] - v0[0]) * u[0] + (x[1] - v0[1]) * u[1]
+            if -HUG_REACH <= s <= ln + HUG_REACH:
+                out.append((k, s, x, pre))
+    return out
+
+
+def _hug_local(ti, zone, world, wvias, obst):
+    """The screen's inputs cut down to what lies in zone, world[ti] first:
+    the many connectors of one lane are screened against these."""
+    layer = world[ti][1]
+    return ([world[ti]] + [t for k, t in enumerate(world) if k != ti
+                           and t[1] == layer and _hit(_box(t[3]), zone)],
+            [v for v in wvias if _hit(_box([v[1:]]), zone)],
+            dict(obst, pads=[p for p in obst["pads"] if _hit(p[3], zone)]))
+
+
+def _hugs(ti, leader, side, world, wvias, per_net, vset, obst, blacklist):
+    """Ways to re-lay a span of world[ti] alongside the polyline `leader`
+    (net, layer, width, points) on `side` of it:
+    [(rank, i, j, mid, forward)], best first, screened only against the
+    copper near the leader. The new span leaves pts[i], meets the hugged
+    line, follows it (round the leader's corners) and returns to pts[j].
+    Ends and the vertices of tees and vias stay; no turn over 45 degrees
+    that was not there, no stub under CUT_LEFT between corners, no new jog,
+    nothing nearer the edge than PACK_EDGE or than the span was. rank is the
+    area the span moves towards the leader less the cost it adds: it orders
+    candidates for the screen and the pour score, which decide.
+    A leader segment that ends on a via is hugged twice: at the track's
+    pitch, for a lane that stops short of the via, and at the via's, for one
+    that passes it; a step between the two would be a jog."""
+    net, layer, w, pts = world[ti]
+    n2, _l2, w2, lead = leader
+    zone = _box(lead, HUG_REACH + 1.0)
+    if not any(_hit(_box([p]), zone) for p in pts):
+        return []
+    local = _hug_local(ti, _box(lead, HUG_REACH + 3.5), world, wvias, obst)
+    on_via = {r3((x, y)) for n, x, y in wvias if n == n2}
+    found = {}
+    for via in ((False, True) if any(r3(p) in on_via for p in lead)
+                else (False,)):
+        lines = _hug_lines(lead, side, lambda a, b: w / 2 + _clr(
+            net, n2, obst, a, b) + (VIA_R if via and (
+                r3(a) in on_via or r3(b) in on_via) else w2 / 2))
+        if lines:
+            _hugs_on(lines, side, zone, leader, local, per_net, vset,
+                     blacklist, found)
+    return sorted((v for v in found.values() if v), reverse=True)
+
+
+def _hugs_on(lines, side, zone, leader, local, per_net, vset, blacklist,
+             found):
+    """_hugs for one set of hugged lines, into found."""
+    ltracks, lvias, lobst = local
+    net, layer, w, pts = ltracks[0]
+    size = lobst["size"]
+    last = len(pts) - 1
+    base = _tidy(pts)
+    old_segs = {(r3(a), r3(b)) for a, b in _segs(base)}
+    fixed = [per_net[net][r3(p)] >= 2 or r3(p) in vset for p in pts]
+    held = {r3(p) for p, f in zip(pts, fixed) if f}
+    cost0, jogs0, sharp0 = cost(pts), _jogs(base), _sharp(base, held)
+    near = [q for q, p in enumerate(pts) if _hit(_box([p]), zone)]
+
+    passed = {}
+    bare = dict(lobst, pads=[], keepouts=[])
+
+    def off(p, hits):
+        """hits whose connector is clear of the leader, the first test of
+        many: most connectors cross it."""
+        return [h for h in hits if clear([leader], [], bare, net, layer, w,
+                                         _segs([p, *h[3], h[2]]))[0]]
+
+    def ok(p, h):
+        """Whether the screen passes the connector from p of hit h."""
+        key = (p, h[2], h[3])
+        if key not in passed:
+            passed[key] = clear(ltracks, lvias, lobst, net, layer, w,
+                                _segs([p, *h[3], h[2]]))[0]
+        return passed[key]
+
+    ins, outs = {}, {}
+    for q in near:
+        p = pts[q]
+        prev = _dir8(pts[q - 1], p) if q else None
+        nxt = _dir8(p, pts[q + 1]) if q < last else None
+        back = prev and (-prev[0], -prev[1])
+        ahead = nxt and (-nxt[0], -nxt[1])
+        free = fixed[q] or q in (0, last)
+        if nxt and (prev or not q):
+            ins[q] = off(p, _hug_hits(_hug_rays(
+                p, (nxt, d(p, pts[q + 1])), prev, free), lines))
+        if back and (ahead or q == last):
+            outs[q] = off(p, _hug_hits(_hug_rays(
+                p, (back, d(p, pts[q - 1])), ahead, free), lines))
+    # connectors that leave the hugged line at one of its corners, 45
+    # degrees outwards, and meet the track where they cross it
+    for k, (m, _c, u, v0, ln, g) in enumerate(lines):
+        if ln < CUT_LEFT:
+            continue
+        v1 = (round(v0[0] + ln * u[0], 4), round(v0[1] + ln * u[1], 4))
+        for v, s, e in ((v0, 0.0, (m[0] - g[0], m[1] - g[1])),
+                        (v1, ln, (m[0] + g[0], m[1] + g[1]))):
+            ne = math.hypot(*e)
+            e = (e[0] / ne, e[1] / ne)
+            for q in near:
+                for a, b, hits, at in ((pts[q], pts[q + 1], ins, q),
+                                       (pts[q - 1], pts[q], outs, q)) \
+                        if 0 < q < last else \
+                        ((pts[0], pts[1], ins, 0),) if not q else \
+                        ((pts[q - 1], pts[q], outs, q),):
+                    r = _line_x(v, e, a, (b[0] - a[0], b[1] - a[1]))
+                    if r is None or seg_pt_dist(r, a, b) > 1e-4 or not \
+                            CUT_LEFT <= (r[0] - v[0]) * e[0] \
+                            + (r[1] - v[1]) * e[1] <= HUG_REACH:
+                        continue
+                    h = (k, s, v, () if d(r, pts[at]) < 1e-4 else (r,))
+                    hits.setdefault(at, []).extend(off(pts[at], [h]))
+    for i in sorted(ins):
+        for j in range(i + 1, last + 1):
+            if j > i + 1 and fixed[j - 1]:
+                break
+            floor = min(PACK_EDGE, _edge_gap(_segs(pts[i:j + 1]), w / 2, size))
+            for k1, s1, x1, pre1 in ins[i]:
+                for k2, s2, x2, pre2 in outs.get(j, ()):
+                    if k1 == k2:
+                        mid, fwd = [x1, x2], s2 > s1
+                    elif k1 < k2:
+                        if s1 > lines[k1][4] + 1e-6 or s2 < -1e-6 or any(
+                                ln[4] < CUT_LEFT for ln in lines[k1 + 1:k2]):
+                            continue
+                        mid = [x1] + [ln[3] for ln in lines[k1 + 1:k2 + 1]] + [x2]
+                        fwd = True
+                    else:
+                        if s1 < -1e-6 or s2 > lines[k2][4] + 1e-6 or any(
+                                ln[4] < CUT_LEFT for ln in lines[k2 + 1:k1]):
+                            continue
+                        mid = [x1] + [ln[3] for ln in
+                                      lines[k1:k2:-1]] + [x2]
+                        fwd = False
+                    span = _tidy([pts[i], *pre1, *mid, *pre2[::-1], pts[j]])
+                    mid = tuple(span[1:-1])
+                    if d(span[0], pts[i]) > 1e-6 or d(span[-1], pts[j]) > 1e-6 \
+                            or list(mid) == pts[i + 1:j]:
+                        continue
+                    key = (i, j, mid)
+                    if key in found or (net, layer, r3(pts[i]), r3(pts[j]),
+                                        mid) in blacklist:
+                        continue
+                    found[key] = None
+                    full = _tidy(pts[:i + 1] + list(mid) + pts[j:])
+                    news = [(a, b) for a, b in _segs(full)
+                            if (r3(a), r3(b)) not in old_segs]
+                    if not news or any(_dir8(a, b) is None
+                                       or d(a, b) < CUT_LEFT - 1e-6
+                                       for a, b in news):
+                        continue
+                    if _sharp(full, held) > sharp0 or _jogs(full) > jogs0:
+                        continue
+                    if _edge_gap(news, w / 2, size) < floor - 1e-6:
+                        continue
+                    loop = [pts[i]] + list(mid) + pts[j:i:-1]
+                    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in
+                               zip(loop, loop[1:] + loop[:1])) / 2
+                    toward = area * side * (1 if fwd else -1)
+                    if toward < HUG_AREA:
+                        continue
+                    # the new copper does not cross the rest of its track
+                    if any(seg_seg_dist(a, b, c, e) < EPS
+                           for a, b in news for c, e in _segs(full)
+                           if d(a, c) > EPS and d(a, e) > EPS
+                           and d(b, c) > EPS and d(b, e) > EPS):
+                        continue
+                    if not (ok(pts[i], (k1, s1, x1, pre1))
+                            and ok(pts[j], (k2, s2, x2, pre2))
+                            and prescreen(ltracks, lvias, lobst, 0, i, j,
+                                          mid)[0]):
+                        continue
+                    found[key] = (toward + cost0 - cost(pts[:i + 1] + list(mid)
+                                                        + pts[j:]),
+                                  i, j, mid, fwd)
+
+
+def _hug_near(segs, pad, world, pool, skip):
+    """Tracks of `pool` on B.Cu, not in skip, with copper within pad of
+    one of segs."""
+    boxes = [_box(sg, pad) for sg in segs]
+    return [tj for tj in pool if tj not in skip and world[tj][1] == "B.Cu"
+            and any(_hit(_box(s2), bx) and seg_seg_dist(*sg, *s2) <= pad
+                    for s2 in _segs(world[tj][3])
+                    for sg, bx in zip(segs, boxes))]
+
+
+def _hug_pick(ti, lead, side, world, wvias, obst, per_net, vset, blacklist):
+    """The best hug of world[ti] on polyline `lead` that the screen passes
+    against the whole board: (rank, i, j, mid, forward), or None."""
+    for got in _hugs(ti, lead, side, world, wvias, per_net, vset, obst,
+                     blacklist):
+        if prescreen(world, wvias, obst, ti, *got[1:4])[0]:
+            return got
+    return None
+
+
+def hug_options(ti, ntarget, world, wvias, obst, per_net, vset, blacklist):
+    """Hug moves that start with track ti: chains of (tj, i, j, mid), the
+    first on ti. Alone, a lane re-laid against its neighbour leaves its old
+    room behind it as a strip the pour drops; so the lane behind it hugs the
+    span it moved, and the next that one, and the room collects behind the
+    last. A chain's prefixes are moves too."""
+    net, layer, _w, pts = world[ti]
+    chains, seen = [], set()
+    for tl in _hug_near(_segs(pts), PACK_REACH, world, range(len(world)),
+                        {ti}):
+        if world[tl][0] in ("GND", net):
+            continue
+        for side in (1, -1):
+            got = _hug_pick(ti, world[tl], side, world, wvias, obst, per_net,
+                            vset, blacklist)
+            if not got or got[1:4] in seen:
+                continue
+            seen.add(got[1:4])
+            trial = list(world)
+            moves, used = [(ti,) + got[1:4]], {ti, tl}
+            s = side if got[4] else -side
+            while True:
+                tk, i, j, mid = moves[-1]
+                n2, l2, w2, p2 = trial[tk]
+                span = p2[max(i - 1, 0):i + 1] + list(mid) + p2[j:j + 2]
+                around = _segs(p2[i:j + 1]) + _segs([p2[i], *mid, p2[j]])
+                trial[tk] = [n2, l2, w2, p2[:i + 1] + list(mid) + p2[j:]]
+                if len(moves) >= HUG_CHAIN:
+                    break
+                best = None
+                for tj in _hug_near(around, HUG_NEXT, trial, range(ntarget),
+                                    used):
+                    if trial[tj][0] in SKIP_NETS or trial[tj][0] == n2:
+                        continue
+                    got = _hug_pick(tj, [n2, l2, w2, span], s, trial, wvias,
+                                    obst, per_net, vset, blacklist)
+                    if got and not (best and got[0] <= best[0]):
+                        best = got + (tj,)
+                if best is None:
+                    break
+                moves.append((best[5],) + best[1:4])
+                used.add(best[5])
+                s = s if best[4] else -s
+            chains.append(moves)
+    return chains
+
+
 def pack_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
              min_gain):
     """The pack move on track ti that wins most score: (gain, ti, i, j,
@@ -1036,7 +1493,8 @@ def pack_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
     island the pour drops; so the lanes behind it follow, nearest first, each
     as far towards it as the screen allows, and the room collects behind the
     last of them. The run alone and the run with its followers are both
-    candidates; the pour score picks."""
+    candidates; the pour score picks. So are the hugs of hug_options,
+    which come back with "hug" as an eighth field."""
     net, layer, _w, pts = tracks[ti]
     if net in SKIP_NETS or layer != "B.Cu" or not _pour_ready():
         return None
@@ -1093,6 +1551,42 @@ def pack_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
                             ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
                             tuple((tj, kj - 1, kj + 2, tuple(m))
                                   for tj, kj, m in opt[1:]))
+    import pour
+
+    def score(opt):
+        after = list(world)
+        seen, dcost, wmax = [], 0.0, 0.0
+        for tj, i, j, m in opt:
+            n2, l2, w2, p2 = world[tj]
+            q2 = p2[:i + 1] + list(m) + p2[j:]
+            after[tj] = [n2, l2, w2, q2]
+            dcost += cost(p2) - cost(q2)
+            seen += p2[i:j + 1] + list(m)
+            wmax = max(wmax, w2)
+        box = _box(seen, pour.DEPTH_CAP + 1.0 + wmax)
+        return dcost + POUR_W * (pour.depth_window(after, wvias, box)
+                                 - pour.depth_window(world, wvias, box))
+
+    for chain in hug_options(ti, len(tracks), world, wvias, obst, per_net,
+                             vset, blacklist):
+        # the whole chain, then shorter ones while dropping its last lane
+        # scores more, and the lane alone
+        n, top = len(chain), None
+        while n:
+            gain = score(chain[:n])
+            if top and gain <= top[0]:
+                break
+            top = (gain, n)
+            n -= 1
+        if n > 1:
+            top = max(top, (score(chain[:1]), 1))
+        gain, n = top
+        if gain >= floor and not (best and gain <= best[0]):
+            _tj, i, j, m = chain[0]
+            bx = _box(pts[i:j + 1])
+            best = (gain, ti, i, j, tuple(m),
+                    ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2),
+                    tuple(chain[1:n]), "hug")
     return best
 
 
@@ -1233,13 +1727,22 @@ def _pour_measure(work, vias):
 
 def _pour_verdict(m0, m1, dcost, min_gain):
     """None when the move is worth keeping by the score, else why not."""
-    if m1["largest"] < m0["largest"] - POUR_TOL:
-        return f"pour largest {m0['largest']:.1f}->{m1['largest']:.1f}"
+    best = _best_largest("model", m0["largest"])
+    if m1["largest"] < best - POUR_TOL:
+        return f"pour largest {best:.1f}->{m1['largest']:.1f}"
     if m1["islands"] > m0["islands"]:
         return f"pour pieces {m0['islands']}->{m1['islands']}"
     if dcost + POUR_W * (m1["depth"] - m0["depth"]) < min_gain:
         return "score"
     return None
+
+
+JOBS = min(16, os.cpu_count() or 1)   # processes that look for pack moves
+_FORK = []         # best_for's arguments, for the forked workers
+
+
+def _best_forked(ti):
+    return best_for(ti, *_FORK[0])
 
 
 def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
@@ -1250,7 +1753,8 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
     a move on B.Cu is kept only if the pour model scores it (_pour_verdict);
     one it refuses is skipped for the rest of the plan, and counted in
     refused by reason.
-    Returns the moves in order as (gain, ti, i, j, mid, centre, key, old)."""
+    Returns the moves in order as (gain, ti, i, j, mid, centre, key,
+    (old, new), kind), kind "hug" for a hug and its followers."""
     work = [[n, l, w, list(pts)] for n, l, w, pts in tracks]
     wvias = all_vias(vias)
     picks, best = [], {}
@@ -1261,15 +1765,26 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
     while cap is None or len(picks) < cap:
         per_net, vset = protected_coords(work, vias)
         world = all_tracks(work)
-        for ti in stale:
-            best[ti] = best_for(ti, work, world, wvias, obst, per_net, vset,
-                                blacklist, min_gain,
-                                screened if not picks else None)
+        if PACK and len(stale) > 1 and JOBS > 1 and _pour_ready():
+            # hug candidates are slow to find and independent per track
+            import multiprocessing
+            _FORK[:] = [(work, world, wvias, obst, per_net, vset, blacklist,
+                         min_gain)]
+            order = sorted(stale)
+            with multiprocessing.get_context("fork").Pool(JOBS) as pool:
+                best.update(zip(order, pool.map(_best_forked, order,
+                                                chunksize=1)))
+        else:
+            for ti in stale:
+                best[ti] = best_for(ti, work, world, wvias, obst, per_net,
+                                    vset, blacklist, min_gain,
+                                    screened if not picks else None)
         stale = set()
         top = max((c for c in best.values() if c), default=None)
         if top is None:
             break
         gain, ti, i, j, mid, ctr, *more = top
+        kind = more[1] if len(more) > 1 else None
         more = more[0] if more else ()
         moves = [(ti, i, j, tuple(mid))] + list(more)
         net, layer, _w, pts = work[ti]
@@ -1284,7 +1799,8 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
                         for tj in {mv[0] for mv in moves})
             why = _pour_verdict(pm, m1, dcost, floor)
             if why:
-                blacklist.add(lead[:4] + (PACK_KEY,) if PACK else lead)
+                blacklist.add(lead[:4] + (PACK_KEY,)
+                              if PACK and kind != "hug" else lead)
                 if refused is not None:
                     tag = why.rsplit(" ", 1)[0]
                     refused[tag] = refused.get(tag, 0) + 1
@@ -1298,7 +1814,7 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
             old = list(p2[i2:j2 + 1])
             new = [p2[i2]] + list(m2) + [p2[j2]]
             picks.append((gain if n == 0 else 0.0, tj, i2, j2, tuple(m2),
-                          ctr, key, (old, new)))
+                          ctr, key, (old, new), kind))
             work[tj][3] = p2[:i2 + 1] + list(m2) + p2[j2:]
             b2 = _box(old + new, 3.0)
             zone = b2 if zone is None else (min(zone[0], b2[0]),
@@ -1310,6 +1826,9 @@ def plan(tracks, vias, blacklist, min_gain, obst, screened=None, cap=None,
         stale = {t for t, (_n, lay, _w2, p) in enumerate(work)
                  if lay == layer and _hit(_box(p), zone)}
         stale |= {mv[0] for mv in moves}
+        # a cached group move holds vertex indices into its followers too
+        stale |= {t for t, c in best.items() if c and len(c) > 6
+                  and any(mv[0] in stale for mv in c[6])}
     return picks, work
 
 
@@ -1475,7 +1994,16 @@ def via_ok(p, world, wvias, obst, self_xy, net="GND"):
     """Pre-screen a via of `net` at p: clear of other-net tracks on both
     layers, 0.8 mm from other vias, the mask dam from every pad, keep-outs,
     metal part bodies (via_rules rule b), and no nearer the board edge than
-    1.0 mm of copper."""
+    1.0 mm of copper, and clear of silkscreen text (silk_rules)."""
+    bw, bh = obst["size"]
+    if min(p[0], p[1], bw - p[0], bh - p[1]) < VIA_R + 1.0:
+        return False
+    for _n2, _f, _b, (x1, y1, x2, y2) in obst["pads"]:
+        if math.hypot(max(x1 - p[0], 0, p[0] - x2),
+                      max(y1 - p[1], 0, p[1] - y2)) < VIA_R + VIA_DAM - SLACK:
+            return False
+    if silk_rules.gap(obst["silk"], p) < silk_rules.MIN_GAP:
+        return False
     for n2, _l2, w2, p2 in world:
         if n2 == net:
             continue
@@ -1488,9 +2016,6 @@ def via_ok(p, world, wvias, obst, self_xy, net="GND"):
             continue
         if d(p, (x, y)) < 0.8 - SLACK:
             return False
-    for _n2, _f, _b, rect in obst["pads"]:
-        if seg_rect_dist(p, p, rect) < VIA_R + VIA_DAM - SLACK:
-            return False
     for _layers, rect in obst["keepouts"]:
         if seg_rect_dist(p, p, rect) < VIA_R - SLACK:
             return False
@@ -1500,8 +2025,7 @@ def via_ok(p, world, wvias, obst, self_xy, net="GND"):
     cuts, sw = obst["slot"]
     if min(seg_pt_dist(p, c, e) for c, e in cuts) < sw + VIA_R + 0.3:
         return False
-    bw, bh = obst["size"]
-    return min(p[0], p[1], bw - p[0], bh - p[1]) >= VIA_R + 1.0
+    return True
 
 
 def via_candidates(tracks, obst, blacklist):
@@ -1566,9 +2090,7 @@ def write_via(tracks, ti, old_xy, new_xy, new_pts):
         return False
     src = src.replace(a, b)
     src = re.sub(re.escape(va) + r"([,)])", vb + r"\1", src)
-    tmp = LAYOUT + ".tmp"
-    open(tmp, "w").write(src)
-    os.replace(tmp, LAYOUT)
+    _put(LAYOUT, src)
     return True
 
 
@@ -1591,6 +2113,10 @@ def vias_main(dry):
         for gain, ti, v, p, _new in cands:
             print(f"  GND via {v} -> {p}  stub -{gain:.2f} mm")
         return
+    ok, reason = gate()     # also the reference the moves are held to
+    if not ok:
+        sys.exit(f"straighten: the board does not pass the gate as it stands "
+                 f"({reason}); nothing changed")
     while True:
         cands = via_candidates(tracks, obst, blacklist)
         if not cands:
@@ -1607,7 +2133,7 @@ def vias_main(dry):
             print(f"GND via {v} -> {p}  stub -{gain:.2f} mm", flush=True)
             tracks, _ = load()
         else:
-            open(LAYOUT, "w").write(before)
+            _put(LAYOUT, before)
             blacklist.add(v)
             refused[v] = ("GND", p, gain, reason)
             print(f"GND via {v} -> {p}  rejected: {reason}", flush=True)
@@ -1646,7 +2172,8 @@ def _sigvia_sites(anchors, v):
             out.add((round(v[0] + k * VIA_STEP * dx / m, 4),
                      round(v[1] + k * VIA_STEP * dy / m, 4)))
             k += 1
-    return sorted(out)
+    out = {(round(x, 2), round(y, 2)) for x, y in out}
+    return sorted(x for x in out if d(x, v) > 0.02)
 
 
 SIGVIA_ARMS = 4    # most track arms a moved signal via may carry
@@ -1783,10 +2310,12 @@ def write_sigvia(tracks, vias, cand):
     Returns the new (tracks, vias), or None when the VIAS row is not unique."""
     _gain, net, v, x, new = cand
     src = open(ROUTES).read()
-    row, row2 = f"('{net}', {v[0]}, {v[1]})", f"('{net}', {x[0]}, {x[1]})"
+    # the row as the file writes it: v is rounded, a harvested via is not
+    a, b = next((a, b) for n, a, b in vias if (n, r3((a, b))) == (net, v))
+    row, row2 = f"('{net}', {a}, {b})", f"('{net}', {x[0]}, {x[1]})"
     if src.count(row) != 1:
         return None
-    open(ROUTES, "w").write(src.replace(row, row2))
+    _put(ROUTES, src.replace(row, row2))
     tracks = [[n, l, w, list(p)] for n, l, w, p in tracks]
     for ti, pts in new:
         tracks[ti][3] = pts
@@ -1824,6 +2353,10 @@ def sigvias_main(dry):
         for gain, net, v, x, _new in cands:
             print(f"  {net:14} via {v} -> {x}  gain {gain:.2f}")
         return
+    ok, reason = gate()     # also the reference the moves are held to
+    if not ok:
+        sys.exit(f"straighten: the board does not pass the gate as it stands "
+                 f"({reason}); nothing changed")
     moved = gates = 0
     soft = set()       # refused by the pour score this run
     while True:
@@ -1850,7 +2383,7 @@ def sigvias_main(dry):
             moved += 1
             print(f"{net} via {v} -> {x}  gain {gain:.2f}", flush=True)
         else:
-            open(ROUTES, "w").write(before)
+            _put(ROUTES, before)
             _ON_DISK[:] = disk
             blacklist.add(v)
             refused[v] = (net, x, gain, reason)
@@ -1867,6 +2400,77 @@ def sigvias_main(dry):
 
 # --- main ------------------------------------------------------------------
 
+# --- join (--join) -----------------------------------------------------------
+
+def join_main(dry):
+    """Merge polylines of the target that meet end to end with nothing else
+    there: same net, layer and width, no via, no pad, no third vertex of the
+    net. Such a joint is an accident of how the copper was harvested, but it
+    counts as a fixed vertex for every move, so a lane cut in two cannot be
+    re-laid across the cut."""
+    tracks, vias = load()
+    obst = load_obstacles()
+    wvias = {r3((x, y)) for _n, x, y in all_vias(vias)}
+    count = {}
+    for net, _l, _w, pts in all_tracks(tracks):
+        for p in pts:
+            count[net, r3(p)] = count.get((net, r3(p)), 0) + 1
+
+    def plain(net, layer, p):
+        return count[net, r3(p)] == 2 and r3(p) not in wvias and not any(
+            n2 == net and (on_f if layer == "F.Cu" else on_b)
+            and seg_rect_dist(p, p, rect) == 0.0
+            for n2, on_f, on_b, rect in obst["pads"])
+
+    rows = [[n, l, w, list(pts)] for n, l, w, pts in tracks]
+    base = [_fmt(t[3]) for t in rows]       # each row's text in the file
+    gone, joined = set(), 0
+    again = True
+    while again:
+        again = False
+        for a in range(len(rows)):
+            for b in range(len(rows)):
+                if a == b or a in gone or b in gone \
+                        or rows[a][:3] != rows[b][:3]:
+                    continue
+                pa, pb = rows[a][3], rows[b][3]
+                for qa in (pa, pa[::-1]):
+                    for qb in (pb, pb[::-1]):
+                        if b not in gone and r3(qa[-1]) == r3(qb[0]) \
+                                and r3(qa[0]) != r3(qb[-1]) \
+                                and plain(rows[a][0], rows[a][1], qa[-1]):
+                            rows[a][3] = qa + qb[1:]
+                            gone.add(b)
+                            joined += 1
+                            again = True
+    print(f"moves:        joined {joined} polyline pairs"
+          + ("  (dry run: nothing written)" if dry else ""), flush=True)
+    for t in rows:
+        if _fmt(t[3]) != base[rows.index(t)] and rows.index(t) not in gone:
+            print(f"  {t[0]:16} {t[1]} {t[3][0]}..{t[3][-1]}")
+    if dry or not joined:
+        return
+    path = target_file()
+    before = open(path).read()
+    src = before
+    for k, t in enumerate(rows):
+        if k in gone:
+            lines = [ln for ln in src.split("\n") if base[k] in ln]
+            if len(lines) != 1 or not lines[0].rstrip().endswith("]),"):
+                raise SystemExit(f"straighten: cannot drop the row {base[k][:60]}")
+            src = src.replace(lines[0] + "\n", "", 1)
+        elif _fmt(t[3]) != base[k]:
+            src = src.replace(base[k], _fmt(t[3]))
+    _put(path, src)
+    ok, reason = gate()
+    if not ok:
+        _put(path, before)
+        _run([sys.executable, os.path.join(HERE, "pcb.py")])
+        print(f"straighten: joined board fails the gate ({reason}); restored")
+        sys.exit(1)
+    print(f"gate cycles:  1;  final gate: {reason}")
+
+
 def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
@@ -1882,6 +2486,8 @@ def main():
         return vias_main(dry)
     if "--sigvias" in args:
         return sigvias_main(dry)
+    if "--join" in args:
+        return join_main(dry)
     if "--layout" in args:
         TARGET = "layout"
 
@@ -1889,7 +2495,8 @@ def main():
     v0, l0 = nverts(tracks), length(tracks)
     c0 = sum(cost(t[3]) for t in tracks)
 
-    coll = collinear_pass(tracks, vias)
+    all_tracks(tracks)      # fixes the rest of the board's copper while the
+    coll = collinear_pass(tracks, vias)         # target still matches its file
     obst = load_obstacles()
     blacklist, kept = (set(), []) if "--retry" in args else \
         load_rejected(all_tracks(tracks), all_vias(vias))
@@ -1910,9 +2517,10 @@ def main():
               f"{sum(screened.values())}  {screened}")
         print(f"  refused by the pour score: {sum(refused.values())}  "
               f"{refused}")
-        for gain, ti, i, j, mid, ctr, key, (old, new) in picks[:60]:
+        for gain, ti, i, j, mid, ctr, key, (old, new), kind in picks[:60]:
             print(f"    {key[0]:16} {key[1]} {key[2]}..{key[3]} "
-                  f"{len(old) - 2} -> {len(mid)} vertices, gain {gain:.2f}")
+                  f"{len(old) - 2} -> {len(mid)} vertices, gain {gain:.2f}"
+                  + (f"  hug {list(mid)}" if kind == "hug" else ""))
         print("  (dry run: nothing written, no DRC)")
         return
 
@@ -1923,7 +2531,7 @@ def main():
     if not ok:
         # restore the pre-run file and re-render: never leave the tree in a
         # failed intermediate state
-        open(target_file(), "w").write(baseline)
+        _put(target_file(), baseline)
         _run([sys.executable, os.path.join(HERE, "pcb.py")])
         print(f"straighten: the board does not pass the gate as it stands "
               f"({reason}); restored, nothing changed")
@@ -1956,7 +2564,7 @@ def main():
             k, why, good = culprit(tracks, picks, vias, stats)
             reason, how = why or reason, "bisection"
         bad = picks[k]
-        if PACK:
+        if PACK and bad[8] != "hug":
             bad = bad[:6] + (bad[6][:4] + (PACK_KEY,),) + bad[7:]
         rejected.append({
             "target": TARGET, "net": bad[6][0], "layer": bad[6][1],
@@ -2004,4 +2612,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ToolCrash:
+        for _path, _text in _PASSED.items():    # drop the untested move
+            _put(_path, _text)
+        raise

@@ -24,9 +24,12 @@ nothing.
 
 1. **Mechanical pass.** `make tidy` runs `generator/tidy.py`, which repeats
    `generator/straighten.py`'s passes in rounds until a round changes
-   nothing: pack the signal lanes, then shorten the signal tracks, the GND
-   tracks, the stitch vias and the signal vias. Each move is gated on both
-   board variants. It prints one line per pass; full logs are in
+   nothing: join polylines that meet end to end, pack the signal lanes, then
+   shorten the signal tracks, the GND tracks, the stitch vias and the signal
+   vias. Each move is gated on both board variants. It works in
+   `out/tidy/work/` and copies a pass back once its final gate is clean, so
+   a killed run leaves the project's copper as of the last whole pass. Do
+   not edit the copper while it runs. It prints one line per pass; full logs are in
    `out/tidy/`. Exit 2 is a loop: a round's copper repeats an earlier one,
    which means a move misbehaves, so read the named rounds' logs. Exit 3 is
    the round cap: rerun if each round's moves and length change shrink,
@@ -50,25 +53,32 @@ nothing.
 
 Every move is judged by one score: total track cost less the depth of the
 2-layer variant's B.Cu GND pour (`generator/pour.py`, a model that matches
-KiCad's fill to within 0.3 %). Depth counts each point of pour up to 1 mm
-deep, so merging narrow gaps into one wide gap scores wherever the room ends
-up, and no rule says which way copper moves. A move must also not shrink
-the pour's largest piece or add a piece; the gate checks the same on KiCad's
-own fill. Every pass uses the same score, so passes cannot undo each other.
+KiCad's fill to within 0.3 %). Depth counts each point of pour up to 1 mm deep,
+so merging narrow gaps into one wide gap scores wherever the room ends up, and
+no rule says which way copper moves. A move must also not add a piece to the
+pour, nor take its largest piece more than `POUR_TOL` below the best of the run;
+the gate checks the same on KiCad's own fill. Every pass uses the same score, so
+passes cannot undo each other.
 
-`straighten.py` works on one polyline at a time and never lengthens it.
-It replaces a stretch by the shortest 45-degree path, grows a corner's
-chamfer, slides a segment sideways along its neighbours, slides a stitch via
-along its own stub, and moves a signal via that carries two to four track
-arms to where they are shortest together. Lanes nested round a bend close
-up on each other, innermost first. `--pack` slides a B.Cu segment either
-way, alone or with the parallel lanes behind it following at minimum
-spacing, when that costs no length, no corner and no jog and wins pour
-depth. It never brings copper nearer than 1.0 mm to the edge. Sliding
-existing segments cannot add the corners a lane needs to follow its
-neighbour round a bend, so it frees little on its own. No move takes a via
-out of a pad, and no move pushes other copper out of the way: a via whose
-better place is blocked by another net's track stays put.
+Outside `--pack`, `straighten.py` works on one polyline at a time and never
+lengthens it. It replaces a stretch by the shortest 45-degree path, grows a
+corner's chamfer, slides a segment sideways along its neighbours, slides a
+stitch via along its own stub, and moves a signal via that carries two to
+four track arms to where they are shortest together. Lanes nested round a
+bend close up on each other, innermost first.
+
+`--pack` works on B.Cu only. It slides a segment either way, or re-lays a
+track as its neighbour's parallel at minimum spacing ("hug"), alone or with
+the lanes behind it following as a group. A hug may add corners and length
+when the pour depth it wins is worth more. It never brings copper nearer
+than 1.0 mm to the edge.
+
+It takes one improving move at a time, so it does not find a layout that
+needs lanes reordered, or lanes and their end vias moved together. F.Cu gets
+no grouping. The score does not price coupling between close lanes or the
+distance from a signal via to a ground via. No move takes a via out of a
+pad, and a via whose better place is blocked by another net's track stays
+put.
 
 That leaves three kinds of trial:
 

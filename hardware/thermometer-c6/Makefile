@@ -173,16 +173,18 @@ gate: check
 	python3 verify/check_pcb.py
 	python3 verify/via_rules.py
 	python3 verify/track_rules.py
+	python3 verify/silk_rules.py
 	python3 verify/hand_diff.py $(PCB)
 	$(MAKE) --no-print-directory drc2
 	PCB_LAYERS=2 python3 verify/check_pcb.py $(L2PCB)
 	PCB_LAYERS=2 python3 verify/via_rules.py $(L2PCB)
 	PCB_LAYERS=2 python3 verify/track_rules.py $(L2PCB)
+	PCB_LAYERS=2 python3 verify/silk_rules.py $(L2PCB)
 	@echo "GATE: clean (4-layer board and 2-layer variant)"
 
 # Mechanical trace clean-up, each move gated on both variants (trace-tidy
-# skill). Slow: one render + DRC pair per candidate batch. Rerun until the
-# three summaries accept nothing, then `make gate` and commit.
+# skill), in rounds until one changes nothing. Works in out/tidy/work/ and
+# copies back what passed. Then `make gate` and commit.
 tidy:
 	PYTHONDONTWRITEBYTECODE=1 python3 generator/tidy.py
 	python3 verify/tidy_survey.py

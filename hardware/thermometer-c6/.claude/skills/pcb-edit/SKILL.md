@@ -135,6 +135,7 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `copper_stats.py [BOARD] [--vs REF]` | routed-copper census; `--vs` takes a board file or git rev and prints the A/B delta |
 | `via_rules.py [BOARD]` | rev B via rules (in-pad, metal bodies, 0.35mm mask dam, 32k crystal); `check_pcb.py` runs it too |
 | `track_rules.py [BOARD]` | track hygiene DRC misses: ends off a pad centre, micron slivers, width changes at a joint |
+| `silk_rules.py [BOARD]` | via holes drilled through silkscreen text |
 | `gnd_islands.py [BOARD] [--png OUT]` | GND connectivity + single-point-of-failure audit; pass `out/hand/…` to audit a GUI copy |
 | `crossings.py [BOARD] [--exclude NETS] [--vs REF]` | placement quality: airwire crossings and length from pad positions only, with a before/after delta |
 | `adjacency.py [BOARD] [--all] [--gnd-pairs]` | placement quality: parts sitting far from, or facing away from, the pads they connect to |
