@@ -55,6 +55,16 @@
 #define HEAT_X2D_SRC 0x00
 #endif
 
+// Transmit power. The radio layer caps it at 10 dBm whatever is asked here.
+// acova-sdr: a real heater decoded single orders at -2 dBm, not at -4
+// (docs/integration-battery.md there).
+#ifndef HEAT_X2D_POWER_DBM
+#define HEAT_X2D_POWER_DBM 10
+#endif
+#if HEAT_X2D_POWER_DBM < -18 || HEAT_X2D_POWER_DBM > 10
+#error "HEAT_X2D_POWER_DBM is -18 to 10 dBm"
+#endif
+
 #if HEAT_COMFORT_START < 0 || HEAT_COMFORT_START >= 1440 || HEAT_COMFORT_END < 0 || HEAT_COMFORT_END >= 1440
 #error "HEAT_COMFORT_START and HEAT_COMFORT_END are minutes after midnight, 0 to 1439"
 #endif

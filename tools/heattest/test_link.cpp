@@ -53,6 +53,17 @@ void test_link()
     CHECK(r.radio.last.len == 53, "%zu", r.radio.last.len);
   }
   {
+    CASE("the power the link is set to reaches the radio");
+    X2dState state = {};
+    X2dConfig c;
+    c.power_dbm = -2;
+    X2dLink link{state, c};
+    RecordingRadio radio;
+    radio.now_s = 100;
+    link.step(100, ON, radio);
+    CHECK(radio.last.power_dbm == -2, "%d", radio.last.power_dbm);
+  }
+  {
     CASE("from silence: demand, then the level two minutes later");
     Rig r;
     CHECK(r.step(100, ON).next_s == 220);

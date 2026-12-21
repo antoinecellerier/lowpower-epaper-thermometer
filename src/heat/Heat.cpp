@@ -157,6 +157,7 @@ static HeatSettings heat_settings()
   s.schedule = {HEAT_COMFORT_C, HEAT_ECO_C, HEAT_COMFORT_START, HEAT_COMFORT_END};
   s.max_c = HEAT_MAX_C;
   s.link.address = {HEAT_X2D_HOUSE, HEAT_X2D_SRC};
+  s.link.power_dbm = HEAT_X2D_POWER_DBM;
   s.real_address = HEAT_X2D_HOUSE != HEAT_X2D_TEST_HOUSE;
   return s;
 }
