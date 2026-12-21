@@ -6,6 +6,7 @@
 #include "AirtimeGuard.h"
 #include "SPI.h"
 #include "Sx1231.h"
+#include "driver/gpio.h"
 #include "esp_attr.h"
 #include <math.h>
 #include <string.h>
@@ -113,6 +114,30 @@ void heat_radio_boot_guard()
   s_radio_result = (uint8_t)r;
   LOGI("Radio: boot guard: %s, version %02x", r == RadioResult::Ok ? "asleep" : radio_result_name(r),
        stack.radio.version());
+}
+
+static const gpio_num_t RADIO_HELD[] = {(gpio_num_t)RADIO_SCK, (gpio_num_t)RADIO_MOSI};
+
+// Low, not high: the panel shares both lines and has no power while the board
+// sleeps.
+void heat_radio_pins_hold()
+{
+  for (gpio_num_t p : RADIO_HELD)
+  {
+    gpio_set_level(p, 0);
+    gpio_set_direction(p, GPIO_MODE_OUTPUT);
+    gpio_set_level(p, 0);
+    gpio_hold_en(p);
+  }
+#if !SOC_GPIO_SUPPORT_HOLD_SINGLE_IO_IN_DSLP
+  gpio_deep_sleep_hold_en();
+#endif
+}
+
+void heat_radio_pins_release()
+{
+  for (gpio_num_t p : RADIO_HELD)
+    gpio_hold_dis(p);
 }
 
 #ifdef USE_HEATER_CONTROL

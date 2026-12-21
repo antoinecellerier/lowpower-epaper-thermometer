@@ -990,6 +990,9 @@ void start_deep_sleep()
   fflush(stdout);
   PPK2_CPU_ACTIVE_LOW();
   crash_log.stage = STAGE_SLEEP;
+#ifdef USE_RADIO_SX1231
+  heat_radio_pins_hold();
+#endif
   esp_deep_sleep_start();
 }
 
@@ -2081,6 +2084,9 @@ void handle_permanent_shutdown(uint32_t battery_mv)
     for (int domain = 0; domain < ESP_PD_DOMAIN_MAX; domain++)
       esp_sleep_pd_config((esp_sleep_pd_domain_t)domain, ESP_PD_OPTION_OFF);
     LOGI("Shutting down until reset. All sleep pd domains have been shutdown.");
+#ifdef USE_RADIO_SX1231
+    heat_radio_pins_hold();
+#endif
     esp_deep_sleep_start();
   }
 }
@@ -2972,6 +2978,7 @@ void setup()
 
   setup_serial();
 #ifdef USE_RADIO_SX1231
+  heat_radio_pins_release();
   // First, before anything that can fail or hang. Not on a deep-sleep wake: the
   // radio keeps its state through one.
   if (s_wake_cause == ESP_SLEEP_WAKEUP_UNDEFINED)

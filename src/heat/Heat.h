@@ -11,6 +11,12 @@
 // before anything that can fail: it powers up drawing 1.25 mA (datasheet), and a
 // crash may have left it transmitting.
 void heat_radio_boot_guard();
+// Deep sleep lets go of every pin not held, and the radio's SCK and MOSI inputs,
+// undriven, draw it over 100 uA where it sleeps at 2 uA (2026-12-21). Hold them
+// low as the last thing before esp_deep_sleep_start(); release them first thing
+// at boot, before the panel or the radio uses the bus.
+void heat_radio_pins_hold();
+void heat_radio_pins_release();
 #endif
 
 #ifdef USE_HEATER_CONTROL
