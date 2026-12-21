@@ -21,7 +21,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Sensor self-heating on USB on this rig | unmeasured | |
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
 | Radio current: asleep, per order, per redraw | 1.2 to 2.1 uA; 3.0 mC; 31 uC, awake on USB | [radio current](#radio-current-xiao-rig-2026-12-21) |
-| Radio current with the board in deep sleep | 1.7 to 2.5 uA with SCK and MOSI held low; 140 to 175 uA without | [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
+| Radio current with the board in deep sleep | at most 1.7 to 2.5 uA with SCK and MOSI held low, an upper bound; 140 to 175 uA without | [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21), [clipped](#radio-sleep-current-ripple-and-the-meters-floor-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -403,3 +403,35 @@ meter, so the high row bounds only pull-ups: 0.5 uA for both pins at most.
 Source: `local/captures/radio-20261221-pins/pins.bin`.
 
 Open: module 2 in place of module 1.
+
+## Radio sleep current, ripple and the meter's floor, XIAO rig, 2026-12-21
+
+While the XIAO deep-sleeps, the radio's current is a train of spikes and the
+meter clips the troughs. The deep-sleep radio figures of the two entries above
+are upper bounds.
+
+Same capture as [the SCK and MOSI level](#radio-sleep-current-against-the-sck-and-mosi-level-xiao-rig-2026-12-21),
+10 us samples, 40 s windows of steady sleep. Spikes counted as rises through 5 uA,
+merged within 1 ms.
+
+| Figure | XIAO in deep sleep | XIAO awake on USB |
+|---|---|---|
+| Spikes above 5 uA | 212 to 238 per second, median spacing 3.7 to 4.0 ms | 0 and 29 per second |
+| Samples at the lowest value the stream holds, -1.35 uA | **22.6 %** | under 1 % |
+| Samples below zero | 47 to 49 % | 28 % |
+| Charge inside the 3 ms after each spike | 71 to 95 % | unmeasured |
+| Windows | `pins.bin`, 140 to 180 s, 200 to 250 s, 280 to 298 s | `radio-branch-usb.bin` 721 to 761 s, `radio-branch-m2dbm.bin` 1244 to 1284 s |
+
+Each spike rises to 10 to 17 uA and decays over 1 to 2 ms. A spike followed
+by a negative return is what a supply ripple charging and discharging the
+radio's decoupling through the meter would draw. That reading, and the XIAO's
+3V3 regulator in light-load pulse mode as the ripple's source, are inferences.
+With the negative half clipped, the mean overstates the current by an unknown
+amount. The XIAO-awake figures, 1.2 to 2.1 uA, are barely clipped and stand.
+
+Source: `local/captures/radio-20261221-pins/pins.bin`,
+`local/captures/radio-20261221/radio-branch-usb.bin`,
+`local/captures/radio-20261221-m2dbm/radio-branch-m2dbm.bin`.
+
+Open: the radio's sleep current from a quiet supply; the 3V3 rail's ripple,
+on a scope.
