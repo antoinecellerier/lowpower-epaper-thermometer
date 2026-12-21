@@ -609,6 +609,11 @@ def prescreen(tracks, vias, obst, ti, i, j, mid):
         if min(seg_rect_dist(a, b, rect) for a, b in old) == 0.0 \
                 and min(seg_rect_dist(a, b, rect) for a, b in new) > 0.0:
             return False, "own-pad"
+        # a round pad (a bench pad) keeps its track through the centre: the
+        # corners of its box are bare board
+        c = obst["circ"].get(rect)
+        if c and _touch(c[:2], old) and not _touch(c[:2], new):
+            return False, "own-pad"
     return clear(tracks, vias, obst, net, layer, w, new)
 
 
