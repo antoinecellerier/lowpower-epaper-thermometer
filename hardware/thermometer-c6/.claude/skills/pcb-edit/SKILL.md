@@ -137,6 +137,7 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `track_rules.py [BOARD]` | track hygiene DRC misses: ends off a pad centre, micron slivers, width changes at a joint |
 | `silk_rules.py [BOARD]` | via holes drilled through silkscreen text |
 | `gnd_islands.py [BOARD] [--png OUT]` | GND connectivity + single-point-of-failure audit; pass `out/hand/…` to audit a GUI copy |
+| `gnd_map.py [BOARD] [--png OUT]` | resistance of each GND pad to the battery terminal, where it comes from, and what removing each GND via or F.Cu link would cost |
 | `crossings.py [BOARD] [--exclude NETS] [--vs REF]` | placement quality: airwire crossings and length from pad positions only, with a before/after delta |
 | `adjacency.py [BOARD] [--all] [--gnd-pairs]` | placement quality: parts sitting far from, or facing away from, the pads they connect to |
 | `freespot.py W H [--ignore=…] [--near=…]` | courtyard-aware free rectangles — has a starved part anywhere else to go? |
