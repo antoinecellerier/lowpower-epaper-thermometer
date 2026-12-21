@@ -282,18 +282,36 @@ power gate. 20 min at 100 kSps, 11:16 to 11:36 local.
 |---|---|---|
 | Asleep, whole capture after boot | **1.76 uA** mean, 1.12 uA median | 1067 s |
 | Asleep, 1 s means | 1.21 to 2.10 uA, rising over the run | 1106 |
-| Order step: charge | **3.00 to 3.05 mC** | 4 |
+| Order step: charge | 3.00 to 3.05 mC | 4 |
 | Order step: above 1 mA | 90.1 to 91.8 ms, mean 33.3 mA, peaks 62.6 to 68.0 mA | 4 |
 | Order step: SPI accesses on NSS | 72 | 4 |
+| Order step: carrier on, carrier off, 10 us samples | 56 to 60 mA, 8 to 10 mA | 4 |
 | Power-up: standby until the boot guard sleeps it | 1.37 mA for 330 ms, 488 uC | 1 |
-| Each redraw, with no NSS activity | **31 uC**, 0.53 s from 2.47 s after the panel powers up | 7 |
+| Each redraw, with no NSS activity | 31 uC, 0.53 s from 2.47 s after the panel powers up | 7 |
 | The first redraw after power-up | 62 uC | 1 |
 
 An order step opens with 3 ms near 1.35 mA, then 87 ms at 28 to 40 mA in 1 ms
-means, then sleep. The radio draws during each redraw although NSS stays high.
-SCK and MOSI are shared with the panel, so the likely cause is the frame upload
-clocking the radio's pins; unproven. The rise in the sleep current over the run
-is not explained.
+means, then sleep.
+
+Against the datasheet figures acova-sdr's battery estimate uses
+(`docs/integration-battery.md` there):
+
+| | Datasheet | Measured |
+|---|---|---|
+| Standby | 1.25 mA | 1.31 to 1.44 mA |
+| Carrier off in a burst | 9 mA, a guess | 8 to 10 mA |
+| Carrier on, +10 dBm | 33 mA, implied by the upper bound | 56 to 60 mA |
+| One order, 2 copies | 1.9 to 2.9 mC | 3.0 mC |
+| Asleep | 0.1 uA, 1 uA at most | 1.2 to 2.1 uA |
+
+The order lands at the top of the estimate only because its upper bound counted
+the transmit current for the whole burst: the carrier is on for half of it, at
+nearly twice that current. Whether the module's matching or more output power
+than set explains that is not known. The meter read -0.21 uA before the radio
+had power, so the sleep figure is not an offset; it has no periodic peaks. The
+radio draws during each redraw although NSS stays high. SCK and MOSI are shared
+with the panel, so the likely cause is the frame upload clocking the radio's
+pins; unproven. The rise in the sleep current over the run is not explained.
 
 Estimate, not measured: 65 orders in the 15 h overnight run is about 100 a day,
 or 0.3 C a day, and the sleep current about 0.15 C a day. The number of orders
