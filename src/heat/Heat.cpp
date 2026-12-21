@@ -193,6 +193,7 @@ void heat_step(const HeatInputs &in)
 }
 
 static_assert(HEAT_RESET_POWER_ON == ESP_RST_POWERON);
+static_assert(HEAT_RESET_USB == ESP_RST_USB && HEAT_RESET_JTAG == ESP_RST_JTAG);
 void heat_log_restart(uint8_t reset_reason, uint8_t crash_stage, uint32_t crash_address)
 {
   uint8_t data[8] = {reset_reason, crash_stage, heat_state_check(s_control)};

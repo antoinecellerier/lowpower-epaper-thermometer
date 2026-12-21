@@ -16,8 +16,8 @@
 #define HEAT_LOG_FORMAT 2
 // A board on a flat pack restarts over and over, and must not write over the run
 // that ended that way: this many restarts in the last so many records, and nothing
-// is written until the board has run for the pause. A boot writes about 20, the
-// settings included.
+// is written until the board has run for the pause. Resets a host asks for do not
+// count. A boot writes about 20, the settings included.
 #define HEAT_LOG_LOOP_RESTARTS 8
 #define HEAT_LOG_LOOP_RECORDS 256
 #define HEAT_LOG_PAUSE_S 3600
@@ -26,6 +26,9 @@
 #define HEAT_LOG_SETTINGS_S 86400
 
 #define HEAT_RESET_POWER_ON 1 // ESP_RST_POWERON, in the data of HeatEvent::Restart
+// Resets a host asks for, by flashing or opening the port: no sign of a loop.
+#define HEAT_RESET_USB 11  // ESP_RST_USB
+#define HEAT_RESET_JTAG 12 // ESP_RST_JTAG
 
 class LogFlash
 {

@@ -119,9 +119,9 @@ static void ring()
   }
 }
 
-static void restart(RamFlash &f, HeatLogState &s, int64_t t)
+static void restart(RamFlash &f, HeatLogState &s, int64_t t, uint8_t reason = 0)
 {
-  const uint8_t data[8] = {};
+  const uint8_t data[8] = {reason};
   s = {}; // not kept over a restart
   HeatLog(f, s).restart(t, data);
 }
@@ -175,6 +175,27 @@ static void restarts()
     want.insert(want.end(), {6, 7, 0, 0});
     CHECK(kinds == want, "%zu records", kinds.size());
     CHECK(s.result == 0);
+  }
+  for (uint8_t reason : {HEAT_RESET_USB, HEAT_RESET_JTAG})
+  {
+    CASE("restarts a host asks for are no loop");
+    RamFlash f(8);
+    HeatLogState s = {};
+    int64_t t = 0;
+    int refused = 0;
+    for (int boot = 0; boot < 100; boot++, t += 5)
+    {
+      restart(f, s, t, reason);
+      refused += s.result != 0;
+      for (int i = 0; i < 8; i++)
+        refused += put(f, s, t + i) != HeatLogResult::Ok;
+    }
+    CHECK(refused == 0, "%d refused", refused);
+    CASE("but a loop among them still is");
+    for (int boot = 0; boot < HEAT_LOG_LOOP_RESTARTS; boot++)
+      restart(f, s, t, HEAT_RESET_POWER_ON);
+    restart(f, s, t, HEAT_RESET_POWER_ON);
+    CHECK(put(f, s, t + 1) == HeatLogResult::Paused);
   }
   CASE("a restart a day is no loop");
   RamFlash f(128);

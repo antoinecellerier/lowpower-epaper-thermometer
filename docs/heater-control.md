@@ -204,7 +204,8 @@ The temperature archive knows nothing of it.
   or so a day of a simulated run.
 - After 8 restarts within 256 records nothing is written until the board has run for
   an hour. A board on a flat pack restarts over and over, and would write over the run
-  that ended that way.
+  that ended that way. Resets a host asks for, by flashing or opening the port, do not
+  count.
 
 `! NOLOG` means there is no such area (a build flashed with the other partition
 table), the flash refused, or that pause. Heating goes on without it.

@@ -5,6 +5,7 @@
 #include "HeatLog.h"
 #include "HeatLoop.h"
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -128,7 +129,10 @@ __attribute__((noinline)) static int restarts_before(LogFlash &flash, uint32_t e
   for (uint32_t back = 1; back <= HEAT_LOG_LOOP_RECORDS; back++)
   {
     const uint8_t *rec = blocks.slot((end + size - back * HEAT_LOG_SLOT) % size);
-    restarts += rec && heat_log_good(rec) && rec[0] == HEAT_REC_EVENT && rec[1] == (uint8_t)HeatEvent::Restart;
+    if (!rec || !heat_log_good(rec) || rec[0] != HEAT_REC_EVENT || rec[1] != (uint8_t)HeatEvent::Restart)
+      continue;
+    const uint8_t reason = rec[offsetof(HeatLogEvent, data)];
+    restarts += reason != HEAT_RESET_USB && reason != HEAT_RESET_JTAG;
   }
   return restarts;
 }
