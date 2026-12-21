@@ -30,8 +30,8 @@ Sizes are those of the mock-ups, in pixels.
 | Target | 1 thick, dashes of 9 with gaps of 5, dotted risers at each change. Its value at the right end, in a margin of 62 |
 | Target off the scale | the scale stretches by up to 1.5 C. Past that the line runs along the top or bottom edge, with a small arrow by its value |
 | Gap between curve and target | not shaded, the strip already shows the heating |
-| Strip | 7 high, black while the heater is on, no figure |
-| Heat per day | bars 7 wide and up to 17 high, no figure. A full bar is the longest day shown, or 4 hours if that is more |
+| Strip | 7 high, black while the heater is on, no figure. Between the chart and its hour labels |
+| Heat per day | bars 7 wide and up to 17 high, no figure. A full bar is the longest day shown, or 4 hours if that is more. Between the chart and its date labels, as the strip is; the mock-ups show them under the dates |
 | 30-day chart | same right margin as the 24 h chart, so that the two line up |
 | Sign | 100 wide, from y = 28 to 122, midway between the temperature and the right edge. The temperature stays centred on the panel, so the sign moves with the width of its digits: by up to 13 between 10 and 25 C |
 

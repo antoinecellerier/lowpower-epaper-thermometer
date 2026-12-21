@@ -433,7 +433,9 @@ static void draw_heat_strip(Adafruit_GFX &gfx, const HeatPlot &p, const HeatChar
   }
 }
 
-// Hours of heat per calendar day, at the foot of the 30-day chart.
+// Hours of heat per calendar day, between the 30-day chart and its date labels, as
+// the strip sits above the hour labels of the 24 h chart.
+static const int16_t HEAT_DAYS_H = 24;
 static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t chart_x, int16_t chart_w,
                             int16_t bottom, time_t oldest, float seconds, time_t now)
 {
@@ -800,11 +802,12 @@ static HourlyEntry get_hourly_entry(const DisplayStats &stats, int i)
 
 // --- Monthly chart: X-axis date labels at midnight boundaries ---
 
+// `below`: rows between the chart and its labels.
 static void draw_monthly_xlabels(Adafruit_GFX &gfx,
                                    int16_t chart_x, int16_t chart_y,
                                    int16_t chart_w, int16_t chart_h,
                                    bool large, time_t oldest_time,
-                                   float total_seconds)
+                                   float total_seconds, int16_t below = 0)
 {
   if (chart_h <= 20) return;
 
@@ -838,7 +841,8 @@ static void draw_monthly_xlabels(Adafruit_GFX &gfx,
     int16_t mark_x = chart_x + (int16_t)((float)(midnight - oldest_time) / total_seconds * chart_w);
     if (mark_x >= chart_x + 5 && mark_x <= chart_x + chart_w - 10)
     {
-      gfx.drawLine(mark_x, chart_y + chart_h - 2, mark_x, chart_y + chart_h + 1, EPD_BLACK);
+      const int16_t axis_y = chart_y + chart_h + below;
+      gfx.drawLine(mark_x, axis_y - (below ? 0 : 2), mark_x, axis_y + 1, EPD_BLACK);
 
       struct tm label_tm;
       localtime_r(&midnight, &label_tm);
@@ -847,7 +851,7 @@ static void draw_monthly_xlabels(Adafruit_GFX &gfx,
       snprintf(dlabel, sizeof(dlabel), "%s %d", mon, label_tm.tm_mday);
       int16_t dlx, dly; uint16_t dlw, dlh;
       gfx.getTextBounds(dlabel, 0, 0, &dlx, &dly, &dlw, &dlh);
-      gfx.setCursor(mark_x - dlw / 2 - dlx, chart_y + chart_h + 3 + dlh);
+      gfx.setCursor(mark_x - dlw / 2 - dlx, axis_y + 3 + dlh);
       gfx.print(dlabel);
     }
     midnight += stride_sec;
@@ -933,10 +937,11 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   // X-axis date labels every 7 days
   time_t oldest_time = stats.hourly_latest_time - (time_t)(stats.hourly_count - 1) * 3600;
   float total_seconds = (float)(total_pts - 1) * 3600;
+  const HeatDisplay *heat = heat_of(stats);
   draw_monthly_xlabels(gfx, chart_x, chart_y, chart_w, chart_h,
-                        true, oldest_time, total_seconds);
-  if (const HeatDisplay *heat = heat_of(stats))
-    draw_heat_days(gfx, *heat->chart, chart_x, chart_w, zone.y + zone.h - 5,
+                        true, oldest_time, total_seconds, heat ? HEAT_DAYS_H : 0);
+  if (heat)
+    draw_heat_days(gfx, *heat->chart, chart_x, chart_w, chart_y + chart_h + HEAT_DAYS_H - 3,
                    oldest_time, total_seconds, now);
 
   free(py_avg); free(py_min); free(py_max);
@@ -1091,7 +1096,7 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
   {
     pad_right = heat_margin(large);
     if (large)
-      pad_bot += 24; // the heat per day
+      pad_bot += HEAT_DAYS_H;
   }
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
