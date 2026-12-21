@@ -73,6 +73,11 @@ the lanes behind it following as a group. A hug may add corners and length
 when the pour depth it wins is worth more. It never brings copper nearer
 than 1.0 mm to the edge.
 
+`--widen` runs from the second round on. It widens the F.Cu GND tracks that
+hold the most resistance to the battery terminal (`verify/gnd_map.py` on the
+2-layer variant), as far as neighbours and pads allow. A link boxed in on one
+side has to be re-laid by hand first; the map's `weak` list says which.
+
 It takes one improving move at a time, so it does not find a layout that
 needs lanes reordered, or lanes and their end vias moved together. F.Cu gets
 no grouping. The score does not price coupling between close lanes or the

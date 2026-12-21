@@ -2,7 +2,7 @@
 """Resistance map of the GND copper: how well each GND pad is tied to the
 battery terminal, and what each via, F.Cu link and pour neck is worth.
 
-Usage: python3 verify/gnd_map.py [BOARD] [--png OUT.png] [--all]
+Usage: python3 verify/gnd_map.py [BOARD] [--png OUT.png] [--all] [--json]
   default board: thermometer-c6.kicad_pcb; the 2-layer variant is
   out/2layer/thermometer-c6.kicad_pcb. The .kicad_pro must sit beside it.
 
@@ -14,7 +14,8 @@ Prints
   vias     GND vias by what the worst-hit pad loses when the via is removed
   links    the same for each F.Cu GND track run of LINK_MIN or more
   necks    places where the pour narrows, by what cutting there costs
---all prints every row. --png draws the B.Cu pour with the current density
+--all prints every row. --json prints only
+[x1, y1, x2, y2, mohm] for each piece of F.Cu GND track, for straighten.py. --png draws the B.Cu pour with the current density
 for the same current drawn at every GND pad, and the pads by resistance.
 
 Model: B.Cu and the inner planes are KiCad's own refill on a 0.1 mm grid;
@@ -24,6 +25,7 @@ an assumption (PLATING). These are DC figures. At signal frequencies the
 return current follows the track above it, so read them as a ranking of weak
 ties, not as an impedance.
 """
+import json
 import math
 import os
 import sys
@@ -450,6 +452,10 @@ def main():
     b = pcbnew.LoadBoard(files[0] if files else DEFAULT_BOARD)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     net = Net(b)
+    if "--json" in args:
+        print(json.dumps([[*p, *q, net.share([net.edges[i]]).sum() * 1e3]
+                          for i, (p, q, _w) in net.fedge.items()]))
+        return
     top = None if full else 12
 
     print(f"{b.GetCopperLayerCount()} layers, {len(net.pads)} GND pads, "

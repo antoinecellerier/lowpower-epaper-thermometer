@@ -5,7 +5,8 @@
 
 One round is: join the signal polylines that meet end to end, pack the
 signal lanes, shorten the signal tracks, the GND tracks, the stitch vias and
-the signal vias (generator/straighten.py). The passes run in a scratch copy,
+the signal vias (generator/straighten.py); from the second round on, widen the F.Cu GND
+tracks that hold the most resistance. The passes run in a scratch copy,
 out/tidy/work/; copper comes back to the project after each pass that ends
 on a clean gate, the rendered boards at the end. Each pass prints one line as it ends; its full
 output is in out/tidy/round<R>-<pass>.log.
@@ -39,6 +40,7 @@ BOARDS = ("thermometer-c6.kicad_pcb", "out/2layer/thermometer-c6.kicad_pcb")
 PASSES = [("join", ["--join"]), ("pack", ["--pack"]), ("signal", []),
           ("gnd", ["--layout"]),
           ("stitch", ["--vias"]), ("sigvias", ["--sigvias"])]
+LAST = [("widen", ["--widen"])]     # once the shorter tracks have settled
 PASS_TIMEOUT = 3600   # s; a pass is a few minutes, a hung one is a bug
 # summary lines worth one line on the console
 SUMMARY = re.compile(r"^(moves:|track length:|moved \d+ vias)")
@@ -107,7 +109,7 @@ def main():
     code = 3
     for r in range(1, rounds + 1):
         changed = False
-        for name, args in PASSES:
+        for name, args in PASSES + (LAST if r > 1 or rounds == 1 else []):
             log = os.path.join(LOGS, f"round{r}-{name}.log")
             t0 = time.time()
             try:

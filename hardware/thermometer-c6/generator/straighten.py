@@ -28,6 +28,10 @@ repeats until no move improves the board:
              collects outside the last of them.
   join       (--join) merge two polylines that meet end to end with nothing
              else there, so the other moves can work across the cut.
+  widen      (--widen) widen an F.Cu GND track as far as its neighbours and
+             its pads allow, up to WIDEN_MAX, where that takes WIDEN_MIN off
+             the pads' summed resistance to the battery terminal
+             (verify/gnd_map.py on the 2-layer variant).
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
   via move   (--sigvias) move a signal via that carries two to four track
@@ -35,7 +39,8 @@ repeats until no move improves the board:
              they are shortest together, and re-lay the last segment or two
              of each arm, kept only if the pour score agrees.
 
-    python3 generator/straighten.py [--layout | --vias | --sigvias | --pack | --join] [--dry-run] [--fast]
+    python3 generator/straighten.py [--layout | --vias | --sigvias | --pack |
+                                     --join | --widen] [--dry-run] [--fast]
                                     [--min-gain MM] [--span N] [--retry]
 
 Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
@@ -2398,6 +2403,138 @@ def sigvias_main(dry):
         sys.exit(1)
 
 
+# --- widen (--widen) ---------------------------------------------------------
+
+WIDEN_MAX = 0.6    # mm
+WIDEN_STEP = 0.05
+WIDEN_PAD = 0.75   # of the pad's narrow side: a track as wide as a small pad
+                   # draws solder and heat from that end only
+WIDEN_MIN = 5.0    # mohm a wider track must take off the pads' summed
+                   # resistance to the battery terminal (verify/gnd_map.py)
+
+
+def _widen_groups(rows, both, obst):
+    """Rows that must share a width: track_rules refuses a width change where
+    just two segments meet outside a pad, on either board."""
+    lead = list(range(len(rows)))
+
+    def find(k):
+        while lead[k] != k:
+            k = lead[k]
+        return k
+    for count in (both, len(rows)):         # the 4-layer board, the variant
+        at = {}
+        for k, (_w, pts) in enumerate(rows[:count]):
+            for a, b in _segs(pts):
+                at.setdefault(r3(a), []).append(k)
+                at.setdefault(r3(b), []).append(k)
+        for p, ks in at.items():
+            if len(ks) == 2 and not any(
+                    n == "GND" and f and r[0] <= p[0] <= r[2]
+                    and r[1] <= p[1] <= r[3] for n, f, _b, r in obst["pads"]):
+                lead[find(ks[0])] = find(ks[1])
+    out = {}
+    for k in range(len(rows)):
+        out.setdefault(find(k), []).append(k)
+    return list(out.values())
+
+
+def widen_plan(obst):
+    """[(mohm saved, [(width, points)], new width)], best first."""
+    tracks, _ = load()
+    import pcb_layout as pl
+    import pcb_routes as pr
+    both = [(w, pts) for n, l, w, pts in tracks if l == "F.Cu"]
+    rows = both + [(w, [tuple(p) for p in pts])
+                   for _n, l, w, pts in pl.TRACKS_2L if l == "F.Cu"]
+    world = all_tracks(tracks)
+    vias = [tuple(v) for v in pr.VIAS]
+    r = _check([sys.executable, os.path.join(PROJECT, "verify", "gnd_map.py"),
+                L2BOARD, "--json"])
+    share = [0.0] * len(rows)
+    for x1, y1, x2, y2, mohm in json.loads(r.stdout.strip().splitlines()[-1]):
+        mid = ((x1 + x2) / 2, (y1 + y2) / 2)
+        for k, (_w, pts) in enumerate(rows):
+            if min(seg_pt_dist(mid, a, b) for a, b in _segs(pts)) < 0.005:
+                share[k] += mohm
+                break
+    out = []
+    for ks in _widen_groups(rows, len(both), obst):
+        w0 = rows[ks[0]][0]
+        segs = [s for k in ks for s in _segs(rows[k][1])]
+        cap = min([WIDEN_MAX] + [
+            WIDEN_PAD * min(r[2] - r[0], r[3] - r[1])
+            for n, f, _b, r in obst["pads"]
+            if n == "GND" and f and any(seg_rect_dist(a, b, r) == 0
+                                        for a, b in segs)])
+        w = w0
+        while w + WIDEN_STEP <= cap + 1e-6 and clear(
+                world, vias, obst, "GND", "F.Cu", w + WIDEN_STEP, segs)[0]:
+            w = round(w + WIDEN_STEP, 3)
+        saved = sum(share[k] for k in ks) * (1 - w0 / w)
+        if saved >= WIDEN_MIN:
+            out.append((saved, [rows[k] for k in ks], w))
+    return sorted(out, key=lambda c: -c[0])
+
+
+def write_widths(cands):
+    src = open(LAYOUT).read()
+    for _saved, rows, new in cands:
+        for w, pts in rows:
+            row = f"'F.Cu', {w}, {_fmt(pts)}"
+            if src.count(row) != 1:
+                raise SystemExit(f"straighten: {row[:70]}... is not unique")
+            src = src.replace(row, f"'F.Cu', {new}, {_fmt(pts)}")
+    _put(LAYOUT, src)
+
+
+def widen_main(dry):
+    """Widen the F.Cu GND tracks that hold the most resistance."""
+    if not dry:
+        ok, reason = gate()
+        if not ok:
+            sys.exit(f"straighten: the board does not pass the gate as it "
+                     f"stands ({reason}); nothing changed")
+    cands = widen_plan(load_obstacles())
+
+    def show(c, note=""):
+        saved, rows, w = c
+        a, b = rows[0][1][0], rows[0][1][-1]
+        print(f"  GND {a}..{b} {rows[0][0]} -> {w} mm, "
+              f"-{saved:.1f} mohm {note}", flush=True)
+    if dry:
+        print(f"straighten --widen --dry-run: {len(cands)} GND tracks")
+        for c in cands:
+            show(c)
+        return
+    kept, before = [], open(LAYOUT).read()
+    if cands:
+        write_widths(cands)
+        ok, reason = gate()
+        if ok:
+            kept = cands
+        else:
+            print(f"  all together refused ({reason}); one at a time")
+            _put(LAYOUT, before)
+            for c in cands:
+                last = open(LAYOUT).read()
+                write_widths([c])
+                ok, reason = gate()
+                if ok:
+                    kept.append(c)
+                else:
+                    _put(LAYOUT, last)
+                    show(c, f"rejected: {reason}")
+        for c in kept:
+            show(c)
+    ok, reason = gate()
+    print(f"\n=== straighten --widen summary ===\nmoves:        widened "
+          f"{len(kept)} GND tracks, -{sum(c[0] for c in kept):.0f} mohm summed "
+          f"over the pads; final gate: {reason}")
+    if not ok:
+        sys.exit(1)
+
+
 # --- main ------------------------------------------------------------------
 
 # --- join (--join) -----------------------------------------------------------
@@ -2488,6 +2625,9 @@ def main():
         return sigvias_main(dry)
     if "--join" in args:
         return join_main(dry)
+    if "--widen" in args:
+        TARGET = "layout"
+        return widen_main(dry)
     if "--layout" in args:
         TARGET = "layout"
 
