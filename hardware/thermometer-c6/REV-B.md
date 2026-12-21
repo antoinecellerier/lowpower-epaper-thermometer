@@ -151,7 +151,7 @@ Nothing here is measured on hardware, and the board is not ordered.
 
 Conditions: `6ec65fa` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
 (the 4-layer board and the 2-layer variant) and `make fab` (stamp
-`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `3b714a2`, the board to
+`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `6487669`, the board to
 order from. The table is as of `6ec65fa`.
 
 | Figure | `18dcdd3`, no radio | `6ec65fa` | Source |
