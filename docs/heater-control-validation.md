@@ -673,3 +673,22 @@ Source: `local/captures/radio-20261221-batwake-ls/batwake.bin.zst`, its
 
 Open: the light sleep's exit time to finer than 0.5 ms; a burst at 10 dBm
 with the processor asleep.
+
+## Room B, run 1, XIAO rig, from 2026-12-21
+
+Running. The heater obeyed the boot's order at -2 dBm through a wall.
+
+`seeed_xiao_esp32c6_heat_release` with `-DUSE_HEATER_CONTROL_ROOM_B`,
+`c8aec7e-dirty` (dirty from an editor setting only): comfort 17.5 C 11:00 to
+22:00, eco 14 C, a real heater. 400 mAh pack, no USB.
+
+| Time, 2026-12-21 | Event |
+|---|---|
+| 17:17 | flashed on an erased heating log, outside the room |
+| after 17:17 | pack connected and charging from USB |
+| 19:16 | placed in room B |
+
+Readings before 19:16 are not of room B, and charging may have warmed the
+sensor.
+
+Open: everything the heating log answers, at the harvest in about a week.
