@@ -40,7 +40,7 @@ The land is centred in the gap between SW5 and SW1. The SCL track that wraps
 the anchor hole on B.Cu clears it at this position; DRC is clean. Solder
 mask covers the gaps to SW1.2 and SW5.2.
 
-RF_ANT runs 5.33 mm on F.Cu from L6 past C42 to the land.
+RF_ANT runs 5.12 mm on F.Cu from L6 through C42.1 to the land (2026-12-21).
 
 ## Not covered
 
