@@ -1814,6 +1814,15 @@ def _overcurrent_msg(peak_ma, rail):
             f"this capture.")
 
 
+# The PPK2's LED, as a check on the mode it is in. Nordic's user guide does not
+# document the colours: blue was seen here (2026-12-21, after `live` set ampere
+# mode); red and green come from community write-ups only.
+PPK2_LED = {
+    "ampere": "PPK2 LED: blue in ampere-meter mode (seen on this bench)",
+    "source": "PPK2 LED: red reported for source-meter mode (community sources, not yet seen here)",
+}
+
+
 def capture_live(args):
     ppk, port = _connect(args)
 
@@ -1830,8 +1839,14 @@ def capture_live(args):
         # offset term of the raw->current conversion, so it has to be the DUT's
         # actual rail voltage to decode correctly.
         ppk.current_vdd = args.vdd
-        print(f"ampere meter on {port} (PPK2 is not sourcing), "
+        # The output switch, closed as for sourcing: with it on, a radio behind
+        # the meter answered (2026-12-21); whether ampere mode needs it was not
+        # tested. It stays on after the capture, so the external supply keeps
+        # feeding the DUT as if wired straight.
+        ppk.toggle_DUT_power("ON")
+        print(f"ampere meter on {port} (PPK2 is not sourcing, VIN passed to VOUT), "
               f"DUT rail declared as {args.vdd} mV for the conversion")
+        print(PPK2_LED["ampere"])
     else:
         spec = RAILS[args.rail]
         mv = args.voltage if args.voltage is not None else spec["max_mv"]
@@ -1854,6 +1869,7 @@ def capture_live(args):
         print(f"source meter on {port} at {mv} mV, rail {args.rail}"
               + (", output held off until the power cycle" if args.power_cycle
                  else ", output ON"))
+        print(PPK2_LED["source"])
 
     meta = {"modifiers": ppk.modifiers,
             "mode": "SOURCE_MODE" if sourcing else "AMPERE_MODE",
