@@ -283,7 +283,9 @@ all three at once.
   whenever the board is externally powered. **VOUT loses power when the
   capture ends** (LED flashing blue): a part fed through the meter is unpowered
   between captures while the MCU still drives its pins. Keep a capture running,
-  or pull its signal wires, until it is wired straight again.
+  or pull its signal wires, until it is wired straight again. The nRF Connect
+  Power Profiler app's ampere mode leaves VOUT off too until "Enable power
+  output" is on (2026-12-21); a radio so fed shows `! NORF`.
 - **The PPK2's LED shows its mode**, a check at a glance: flashing green before
   a mode is set, blue in ampere-meter mode, red in source mode, all seen on this
   bench. Nordic's user guide does not document the colours. `live` prints the
