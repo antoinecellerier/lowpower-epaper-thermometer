@@ -4,7 +4,8 @@
 Two data sources, one analysis path:
 
     ppk2.py csv  trace.csv                 # export from nRF Connect Power Profiler
-    ppk2.py live --seconds 30              # ampere meter (DUT externally powered)
+    ppk2.py live --leads "VIN xiao-3v3, VOUT radio-3v3" --seconds 30
+                                           # ampere meter (DUT externally powered)
     ppk2.py live --rail bat --power-cycle  # source meter; see SAFETY below
     ppk2.py sweep --rail reva-j1           # battery-floor sweep -> local/sweeps/
 
@@ -48,10 +49,13 @@ detected from current and everything earlier is ignored.
 SAFETY
 ------
 The PPK2 exposes no VOUT sense, so nothing here can detect which rail the leads
-are on. Ampere meter is therefore the default: in that mode the PPK2 does not
-source at all and over-volting is structurally impossible. Sourcing requires an
-explicit --rail, is clamped per rail, and demands a typed confirmation of the
-physical connection. See .claude/skills/device-session/SKILL.md.
+are on. Ampere meter is the default: in that mode the PPK2 sources nothing, but
+its output switch passes VIN to VOUT, so leads across the wrong rails put VIN's
+voltage on VOUT's. It needs --leads, naming what VIN and VOUT are wired to as
+the user confirmed it; the text goes to the output and the sidecar. Sourcing
+requires an explicit --rail, is clamped per rail, and demands a typed
+confirmation of the physical connection. See
+.claude/skills/device-session/SKILL.md.
 """
 
 import argparse
@@ -1824,13 +1828,17 @@ PPK2_LED = {
 
 
 def capture_live(args):
+    sourcing = args.rail is not None
+    if not sourcing and not args.leads:
+        sys.exit("refusing ampere mode without --leads: name what VIN and VOUT "
+                 "are wired to, as the user confirmed it. The output switch "
+                 "passes VIN to VOUT.")
     ppk, port = _connect(args)
 
-    sourcing = args.rail is not None
     mv = None
     if not sourcing:
-        # Default. The PPK2 does not supply the DUT, so no rail can be
-        # over-volted regardless of how the leads are attached.
+        # Default. The PPK2 supplies nothing itself; what VIN carries reaches
+        # VOUT once the switch closes below, hence --leads.
         ppk.use_ampere_meter()
         # Required even here: ppk2_api's start_measuring() raises "Input voltage
         # not set!" unless current_vdd is set, and use_ampere_meter() does not set
@@ -1843,6 +1851,7 @@ def capture_live(args):
         # the meter answered (2026-12-21); whether ampere mode needs it was not
         # tested. It stays on after the capture, so the external supply keeps
         # feeding the DUT as if wired straight.
+        print(f"leads, as confirmed: {args.leads}")
         ppk.toggle_DUT_power("ON")
         print(f"ampere meter on {port} (PPK2 is not sourcing, VIN passed to VOUT), "
               f"DUT rail declared as {args.vdd} mV for the conversion")
@@ -1874,6 +1883,8 @@ def capture_live(args):
     meta = {"modifiers": ppk.modifiers,
             "mode": "SOURCE_MODE" if sourcing else "AMPERE_MODE",
             "vdd_mv": mv if sourcing else args.vdd}
+    if not sourcing:
+        meta["leads"] = args.leads
     stream = _Stream(ppk, meta, raw_out=args.raw_out)
     abort_ma = RAILS[args.rail]["abort_ma"] if sourcing else None
     dec_n = _choose_decimation(args.seconds * PPK2_SAMPLE_HZ, args.decimate)
@@ -2446,7 +2457,11 @@ def main():
 
     l = sub.add_parser("live", help="capture from a connected PPK2")
     l.add_argument("--rail", choices=sorted(RAILS),
-                   help="REQUIRED to source. Omit for ampere meter (safe default)")
+                   help="REQUIRED to source. Omit for ampere meter (the default)")
+    l.add_argument("--leads", metavar="TEXT",
+                   help="REQUIRED in ampere mode: what VIN and VOUT are wired to, "
+                        "as the user confirmed it, e.g. \"VIN xiao-3v3, VOUT "
+                        "radio-3v3\". The output switch passes VIN to VOUT.")
     l.add_argument("--voltage", type=int, metavar="MV",
                    help="source voltage; defaults to the rail maximum")
     l.add_argument("--seconds", type=float, default=30.0)

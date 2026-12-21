@@ -274,9 +274,11 @@ all three at once.
 
 `tools/ppk2.py` enforces what it can:
 
-- **Ampere meter is the default** — the PPK2 does not source at all, so no rail
-  can be over-volted however the leads are attached. Use it whenever the board
-  is externally powered.
+- **Ampere meter is the default** — the PPK2 sources nothing, but its output
+  switch passes VIN to VOUT, so leads across the wrong rails put VIN's voltage
+  on VOUT's. `live` refuses it without `--leads "VIN <node>, VOUT <node>"`, the
+  connection the user just confirmed; the text lands in the sidecar. Use it
+  whenever the board is externally powered.
 - **The PPK2's LED shows its mode**, a check at a glance: flashing green before
   a mode is set, blue in ampere-meter mode, red in source mode, all seen on this
   bench. Nordic's user guide does not document the colours. `live` prints the
