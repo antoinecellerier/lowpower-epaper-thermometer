@@ -19,6 +19,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Duration of a control step with a burst | 91.2 to 92.9 ms | [first power](#first-power-xiao-rig-2026-12-19) |
 | Cycle timing on air over a few hours | 35 orders of 35 decoded, awake and from deep sleep | [awake](#three-hours-with-radio-module-1-xiao-rig-2026-12-20), [deep sleep](#deep-sleep-with-radio-module-1-xiao-rig-2026-12-20) |
 | Sensor self-heating on USB on this rig | unmeasured | |
+| Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -207,3 +208,60 @@ Source: `local/captures/heat-20261220-log/`.
 
 Open: deep sleep; a whole cycle and a sector change read back; a power loss; the
 time and charge of a write.
+
+## Overnight on USB, XIAO rig, 2026-12-20
+
+The 6-hour limit, the hold at eco and the early retry all fired on the board, and
+the replay gave the same 976 decisions.
+
+XIAO on USB, `seeed_xiao_esp32c6_heat_debug`, `-DHEAT_COMFORT_C=22.9f`,
+`4e56642-dirty`, radio module 1, made-up address, room B with its own heater off.
+2026-12-20 19:08 to 2026-12-21 10:30 local. Read back with `history.py backup`,
+decoded with the format-1 tools at `e218c5b`.
+
+| Step | Log time | Room | Rule |
+|---|---|---|---|
+| 88 % on: full demand starts | 20:23:21 | 22.32 C | 80 % or more |
+| hold at eco, `! NOHEAT` | 02:21:03 | 20.13 C | 6 h of the controller's clock |
+| retry | 04:04:58 | 19.59 C | 0.5 C below 20.13 C |
+| hold at eco again | 10:01:04 | 19.72 C | 6 h, 0.13 C gained since 04:04 |
+
+| Figure | Value |
+|---|---|
+| Decisions, replayed the same | **976 of 976** |
+| Orders sent, each reported ok | 65 |
+| Records read back, none damaged | 1332, 326 of them clock |
+| Controller clock against the wall clock | −7370 to −13784 ppm per 40 clock records, −10961 overall |
+| Panel at 10:23 | `! NOHEAT`, target 16.0 C, heat 0 %, `tx62` |
+
+Room A's heating came on at 09:00 and lifted room B by 1.5 C by 10:30. The gain
+from where full demand began stayed under 0.5 C, so the limit held. The
+controller's clock is the RTC timer. Awake on USB it ran fast, more so as the
+room cooled, so its 6 hours were 5 h 56 min of wall time. A clock record is
+written each time the offset moves by 1 s, which on USB was every 3 minutes.
+
+Source: `local/captures/heat-20261221-overnight/` (`overnight-heat.bin`,
+`show.txt`, `log.csv`, `replay.txt`).
+
+Open: deep sleep; a power loss; the time and charge of a write; the 24-hour total
+limit.
+
+## Stack and chart read, XIAO rig, 2026-12-21
+
+The main task never came within 4.5 KB of the end of its 8 KB stack, time sync and
+full redraw included.
+
+XIAO on USB, `seeed_xiao_esp32c6_heat_debug`, no flags, `0ebe61d-dirty`, radio
+module 1, made-up address, first 4 minutes after the flash.
+
+| Figure | Value | n |
+|---|---|---|
+| Main task stack never used, of 8192 B | **4688 B** | 45 wakes; 4736 B after the first |
+| Read of the charts from the log | 2149 us, 2135 us | 2 redraws |
+
+The first wake ran the time sync, a step with a burst, the chart read and a full
+refresh. The lowest figure came at the second wake and held for the other 43.
+
+Source: `local/captures/heat-20261221-overnight/ad08419-serial.log`.
+
+Open: the stack in deep sleep.
