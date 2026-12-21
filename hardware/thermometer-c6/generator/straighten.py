@@ -581,8 +581,17 @@ def load_obstacles():
                     and sz.x == sz.y):
                 c = pad.GetPosition()
                 circ[rect] = (c.x / 1e6 - ox, c.y / 1e6 - oy, sz.x / 2e6)
+    sys.path.insert(0, os.path.join(PROJECT, "verify"))
+    import via_rules
+    bodies = []
+    for ref in via_rules.METAL_BODIES:
+        fp = board.FindFootprintByReference(ref)
+        if fp is not None:
+            x1, y1, x2, y2 = via_rules.body_rect(fp)[0]
+            bodies.append((x1 / 1e6 - ox, y1 / 1e6 - oy,
+                           x2 / 1e6 - ox, y2 / 1e6 - oy))
     return dict(
-        pads=pads, circ=circ, hv=set(pcbgen.HV_NETS),
+        pads=pads, circ=circ, hv=set(pcbgen.HV_NETS), bodies=bodies,
         fanout=next(k["rect"] for k in pl.KEEPOUTS if k["name"] == "fpc-fanout"),
         keepouts=[(k["layers"], k["rect"]) for k in pl.KEEPOUTS
                   if k.get("tracks", True)],
@@ -1465,7 +1474,8 @@ def _along(pts, s):
 def via_ok(p, world, wvias, obst, self_xy, net="GND"):
     """Pre-screen a via of `net` at p: clear of other-net tracks on both
     layers, 0.8 mm from other vias, the mask dam from every pad, keep-outs,
-    and no nearer the board edge than 1.0 mm of copper."""
+    metal part bodies (via_rules rule b), and no nearer the board edge than
+    1.0 mm of copper."""
     for n2, _l2, w2, p2 in world:
         if n2 == net:
             continue
@@ -1483,6 +1493,9 @@ def via_ok(p, world, wvias, obst, self_xy, net="GND"):
             return False
     for _layers, rect in obst["keepouts"]:
         if seg_rect_dist(p, p, rect) < VIA_R - SLACK:
+            return False
+    for rect in obst.get("bodies", ()):
+        if seg_rect_dist(p, p, rect) < VIA_R:
             return False
     cuts, sw = obst["slot"]
     if min(seg_pt_dist(p, c, e) for c, e in cuts) < sw + VIA_R + 0.3:
