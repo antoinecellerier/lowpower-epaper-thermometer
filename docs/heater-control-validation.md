@@ -22,6 +22,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
 | Radio current: asleep, per order, per redraw | 0.14 to 0.21 uA on a bench-fed rail; 1.70 mC at -2 dBm, 3.0 mC at 10; 33 uC | [asleep and -2 dBm](#radio-on-a-bench-fed-3v3-rail-with-marks-and-sdr-xiao-rig-2026-12-21), [10 dBm](#radio-current-xiao-rig-2026-12-21) |
 | Radio current with the board in deep sleep | 0.14 to 0.21 uA with SCK and MOSI held low; 140 to 175 uA without | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
+| Battery charge of a wake that sends an order | **3.05 mC** at -2 dBm, the processor asleep on air; 4.22 mC awake | [asleep on air](#processor-asleep-through-a-burst-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -638,3 +639,36 @@ Source: `local/captures/radio-20261221-batwake/batwake.bin`.
 
 Open: how many orders and redraws heating adds in a real room, from the heating
 log of room B.
+
+## Processor asleep through a burst, XIAO rig, 2026-12-21
+
+Light sleep through the burst brings a wake that sends an order from 4.22 to
+3.05 mC at the battery. The order still decoded, both copies.
+
+Same metering as
+[a wake with an order at the battery](#a-wake-with-an-order-at-the-battery-xiao-rig-2026-12-21).
+`seeed_xiao_esp32c6_heat_release`, `bb5ce88-dirty` with the light sleep, -2 dBm,
+made-up address. `tools/ppk2.py live`, 360 s from 16:46:01; SDR on `x2d_live.py`
+from 16:46:11, after the boot's order.
+
+| Event | Charge | Duration, mean, peak | n |
+|---|---|---|---|
+| Wake with an order, from deep sleep | **3.049 mC** | 153 ms, 62.8 mA peak | 1 |
+| Its part before the first NSS edge | 1.257 mC | 60 ms, 21.0 mA | 1 |
+| Loading the buffer, 56 frames | 0.101 mC | 3.86 ms, 26.2 mA | 1 |
+| No frame: asleep on air, then the 3 ms margin awake | 1.606 mC | 84.70 ms, 19.0 mA | 1 |
+| End polls and forced sleep, 16 frames | 0.066 mC | 1.84 ms, 36.0 mA | 1 |
+| Wake without order or redraw | 1.273 mC | 64 ms, 38.5 mA peak | 1 |
+| Asleep, 1 s means | 13.8 to 14.0 uA | | 335 |
+
+The board draws 19.0 mA through the burst where it drew 32.7 mA awake. The
+radio alone draws 1.70 mC on its 3.3 V rail, so the processor's share on air
+is mostly gone. The current rises 3.0 to 3.5 ms before the first end poll,
+which is the 3 ms margin plus the exit from sleep; the burst ends after the
+poll. SDR: 1 order of 1 heard, `1234`, 2 of 2 copies good, 86 ms.
+
+Source: `local/captures/radio-20261221-batwake-ls/batwake.bin.zst`, its
+`sdr.log`.
+
+Open: the light sleep's exit time to finer than 0.5 ms; a burst at 10 dBm
+with the processor asleep.
