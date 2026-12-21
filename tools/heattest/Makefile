@@ -2,7 +2,8 @@
 # fakes of whatever sits below each seam.
 #
 #   make                  build and run everything
-#   make vectors ACOVA=…  regenerate vectors.h from the reference encoder
+#   make vectors ACOVA=…  regenerate vectors.h from the reference encoder, in a
+#                         clone of https://github.com/antoinecellerier/acova-x2d
 
 ROOT := ../..
 CXXFLAGS := -std=c++17 -g -O1 -Wall -Wextra -Werror -Wno-format-zero-length \
@@ -13,7 +14,6 @@ HEAT_SRCS := $(filter-out %/Heat.cpp,$(wildcard $(ROOT)/src/heat/*.cpp))
 TEST_SRCS := $(wildcard *.cpp)
 OBJS := $(patsubst $(ROOT)/src/heat/%.cpp,build/heat_%.o,$(HEAT_SRCS)) $(TEST_SRCS:%.cpp=build/%.o)
 HDRS := $(wildcard *.h stubs/*.h stubs/*/*.h $(ROOT)/src/heat/*.h)
-ACOVA ?= $(HOME)/stuff/acova-x2d
 
 .PHONY: all vectors clean
 all: build/heattest build/replay
@@ -39,7 +39,8 @@ build:
 
 # Through a temporary file: a failing generator must not leave a truncated one.
 vectors:
-	python3 gen_vectors.py $(ACOVA) > vectors.h.tmp && mv vectors.h.tmp vectors.h
+	$(if $(ACOVA),,$(error set ACOVA to a clone of https://github.com/antoinecellerier/acova-x2d))
+	python3 gen_vectors.py "$(ACOVA)" > vectors.h.tmp && mv vectors.h.tmp vectors.h
 
 clean:
 	rm -rf build
