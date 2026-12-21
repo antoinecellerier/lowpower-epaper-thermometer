@@ -22,7 +22,9 @@ accumulating archive, a running power measurement. Any esptool operation —
 including `history.py backup` — enters download mode, which presents as
 `rst:0x1 POWERON_RESET` and **wipes RTC state**: boot counters, the in-progress
 hour, the drift window. Harvest at the end of a run, not during one. Ask before
-interrupting a soak.
+interrupting a soak. On the XIAO C6 an upload or a port attach shows instead as
+`rst:0x15 (USB_UART_HPSYS)`, which the firmware reads as `ESP_RST_USB` (heat
+log, 2026-12-20).
 
 **Does the env you are about to flash match what is wired?** The env carries its
 rig — panel, sensor, power gate, LEDs — so there is nothing to edit and nothing

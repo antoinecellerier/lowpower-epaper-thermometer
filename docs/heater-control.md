@@ -204,10 +204,12 @@ The temperature archive knows nothing of it.
   recorded run replays to the same decisions.
 - A ring, the oldest 4 KB overwritten first: 32,640 records, over 100 days at the 250
   or so a day of a simulated run.
-- After 8 restarts within 256 records nothing is written until the board has run for
-  an hour. A board on a flat pack restarts over and over, and would write over the run
-  that ended that way. Resets a host asks for, by flashing or opening the port, do not
-  count.
+- After 8 restarts within 256 records nothing is written until the board has run
+  for an hour. A board on a flat pack restarts over and over, and would write
+  over the run that ended that way. Resets a host asks for, by flashing or
+  opening the port, do not count. On the XIAO C6 they restart as `ESP_RST_USB`,
+  with the boot banner `rst:0x15 (USB_UART_HPSYS)`: the overnight log of
+  2026-12-20 holds them as `reason=usb`.
 
 `! NOLOG` means there is no such area (a build flashed with the other partition
 table), the flash refused, or that pause. Heating goes on without it.

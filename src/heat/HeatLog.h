@@ -33,6 +33,9 @@
 
 #define HEAT_RESET_POWER_ON 1 // ESP_RST_POWERON, in the data of HeatEvent::Restart
 // Resets a host asks for, by flashing or opening the port: no sign of a loop.
+// On the XIAO C6 both restart as ESP_RST_USB, boot banner `rst:0x15
+// (USB_UART_HPSYS)`: the heat log of 2026-12-20 holds them as reason=usb
+// (docs/heater-control-validation.md, overnight on USB).
 #define HEAT_RESET_USB 11  // ESP_RST_USB
 #define HEAT_RESET_JTAG 12 // ESP_RST_JTAG
 
