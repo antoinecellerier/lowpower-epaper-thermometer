@@ -20,6 +20,7 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Cycle timing on air over a few hours | 35 orders of 35 decoded, awake and from deep sleep | [awake](#three-hours-with-radio-module-1-xiao-rig-2026-12-20), [deep sleep](#deep-sleep-with-radio-module-1-xiao-rig-2026-12-20) |
 | Sensor self-heating on USB on this rig | unmeasured | |
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
+| Radio current: asleep, per order, per redraw | 1.2 to 2.1 uA; 3.0 mC; 31 uC, awake on USB | [radio current](#radio-current-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -265,3 +266,40 @@ refresh. The lowest figure came at the second wake and held for the other 43.
 Source: `local/captures/heat-20261221-overnight/ad08419-serial.log`.
 
 Open: the stack in deep sleep.
+
+## Radio current, XIAO rig, 2026-12-21
+
+Asleep the radio draws about 1.8 uA. Each order costs 3.0 mC, almost all of it 87
+ms at 28 to 40 mA.
+
+PPK2 in ampere mode between the XIAO's 3V3 and the radio's supply, so the radio
+module alone. XIAO awake on USB, `seeed_xiao_esp32c6_heat_debug`,
+`-DHEAT_COMFORT_C=21.0f -DHEAT_COMFORT_START=660 -DHEAT_COMFORT_END=900`,
+`4acc1b0-dirty`, radio module 1, made-up address. D0 on NSS, D1 on the panel's
+power gate. 20 min at 100 kSps, 11:16 to 11:36 local.
+
+| Figure | Value | n |
+|---|---|---|
+| Asleep, whole capture after boot | **1.76 uA** mean, 1.12 uA median | 1067 s |
+| Asleep, 1 s means | 1.21 to 2.10 uA, rising over the run | 1106 |
+| Order step: charge | **3.00 to 3.05 mC** | 4 |
+| Order step: above 1 mA | 90.1 to 91.8 ms, mean 33.3 mA, peaks 62.6 to 68.0 mA | 4 |
+| Order step: SPI accesses on NSS | 72 | 4 |
+| Power-up: standby until the boot guard sleeps it | 1.37 mA for 330 ms, 488 uC | 1 |
+| Each redraw, with no NSS activity | **31 uC**, 0.53 s from 2.47 s after the panel powers up | 7 |
+| The first redraw after power-up | 62 uC | 1 |
+
+An order step opens with 3 ms near 1.35 mA, then 87 ms at 28 to 40 mA in 1 ms
+means, then sleep. The radio draws during each redraw although NSS stays high.
+SCK and MOSI are shared with the panel, so the likely cause is the frame upload
+clocking the radio's pins; unproven. The rise in the sleep current over the run
+is not explained.
+
+Estimate, not measured: 65 orders in the 15 h overnight run is about 100 a day,
+or 0.3 C a day, and the sleep current about 0.15 C a day. The number of orders
+follows the room and the schedule.
+
+Source: `local/captures/radio-20261221/` (`radio-branch-usb.bin` and its sidecar,
+`analysis.txt`, `boot.log`).
+
+Open: the board on its battery in deep sleep; a power loss mid-order.
