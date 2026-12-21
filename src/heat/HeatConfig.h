@@ -57,9 +57,10 @@
 
 // Transmit power. The radio layer caps it at 10 dBm whatever is asked here.
 // acova-sdr: a real heater decoded single orders at -2 dBm, not at -4
-// (docs/integration-battery.md there).
+// (docs/integration-battery.md there). An order costs the radio 1.71 mC at -2
+// dBm and 3.0 mC at 10 (docs/heater-control-validation.md, 2026-12-21).
 #ifndef HEAT_X2D_POWER_DBM
-#define HEAT_X2D_POWER_DBM 10
+#define HEAT_X2D_POWER_DBM -2
 #endif
 #if HEAT_X2D_POWER_DBM < -18 || HEAT_X2D_POWER_DBM > 10
 #error "HEAT_X2D_POWER_DBM is -18 to 10 dBm"

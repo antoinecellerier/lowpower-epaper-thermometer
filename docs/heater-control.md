@@ -46,7 +46,7 @@ would also need the build errors in `HeatConfig.h` as checks at run time:
 | `HEAT_COMFORT_START`, `HEAT_COMFORT_END` | 0, 0 | comfort hours, in minutes after local midnight; equal means all day |
 | `HEAT_MAX_C` | 25.0 | no demand at or above this reading |
 | `HEAT_X2D_HOUSE`, `HEAT_X2D_SRC` | `0x1234`, `0x00` | the made-up address; a real one goes in `include/local-secrets.h` only |
-| `HEAT_X2D_POWER_DBM` | 10 | transmit power, -18 to 10; the radio layer caps it at 10 |
+| `HEAT_X2D_POWER_DBM` | -2 | transmit power, -18 to 10; the radio layer caps it at 10. -2 is the lowest a real heater decoded (acova-sdr) |
 
 The target is eco until the clock is set. Heating starts at the start of the
 comfort hours, so the room reaches the target some time after.
