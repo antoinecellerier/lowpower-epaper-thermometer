@@ -435,3 +435,30 @@ Source: `local/captures/radio-20261221-pins/pins.bin`,
 
 Open: the radio's sleep current from a quiet supply; the 3V3 rail's ripple,
 on a scope.
+
+## Radio sleep current from the PPK2's own supply, XIAO rig, 2026-12-21
+
+Fed alone from the PPK2 at 3300 mV, the radio sleeps at 1.48 to 1.59 uA and the
+spike train stays. The XIAO's 3V3 rail is not the spikes' path.
+
+PPK2 source mode, VOUT to the radio's 3.3 V, VIN open, GND on the GND rail;
+XIAO on USB, deep-sleeping on `75835f5-dirty`, signal wiring as before. 300 s
+from 13:41:27; RST at 13:42:20. Orders at 87 s and 237 s, 3.04 mC each.
+
+| Window | Mean | 1 s means | At -1.35 uA | Spikes above 5 uA |
+|---|---|---|---|---|
+| 60 to 86 s | 1.48 uA | 1.24 to 1.69 uA | 14.5 % | 281 per second |
+| 95 to 165 s | **1.54 uA** | 1.33 to 1.80 uA | 17.1 % | 267 per second |
+| 188 to 220 s | 1.59 uA | 1.41 to 1.78 uA | 17.9 % | 266 per second |
+| 255 to 298 s | 1.59 uA | 1.43 to 1.82 uA | 15.7 % | 213 per second |
+
+The hypothesis that the XIAO's regulator ripples the radio's supply dies here:
+the radio no longer sits on that rail and the spikes remain. They have been
+seen only while the XIAO deep-sleeps, so some other shared path carries them:
+the ground, the USB ground both share through the host, or the held pins. The
+means are still clipped and stay upper bounds.
+
+Source: `local/captures/radio-20261221-source/source.bin`.
+
+Open: the spikes' path; the radio's sleep current with the XIAO not
+deep-sleeping, from a quiet supply.
