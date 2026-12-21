@@ -88,18 +88,22 @@ TEST_POINTS = {
     "TP5": ("EPD_CS", "B", "CS"),
     "TP6": ("EPD_SCK", "B", "SCK"),
     "TP7": ("EPD_MOSI", "B", "MOSI"),
-    "TP8": ("RF_MISO", "B", "TX / MISO"),
-    "TP9": ("RF_DIO", "B", "RF DIO0"),
-    "TP10": ("+3V3", "B", "3.3V OUT"),
-    "TP11": ("RF_RESET", "B", "RF RST"),
-    "TP12": ("EPD_VCC", "B", "PANEL 3.3V"),
-    "TP13": ("EPD_RST", "B", "PANEL RST"),
-    "TP14": ("RF_NSS", "B", "RF CS"),
-    "TP15": ("RF_DIO2", "B", "RF DIO2"),
+    "TP8": ("RF_MISO", "B", "MISO\nCPU TX"),
+    "TP9": ("RF_DIO", "B", "DIO0"),
+    "TP10": ("+3V3", "B", "3V3"),
+    "TP11": ("RF_RESET", "B", "RST"),
+    "TP12": ("EPD_VCC", "B", "3V3"),
+    "TP13": ("EPD_RST", "B", "RST"),
+    "TP14": ("RF_NSS", "B", "CS"),
+    "TP15": ("RF_DIO2", "B", "DIO2"),
+    "TP16": ("SDA", "B", "SDA"),
+    "TP17": ("SCL", "B", "SCL"),
+    "TP18": ("EPD_PWR_EN", "B", "PNL EN\nCPU RX"),
+    "TP19": ("LED_STATUS", "B", "LED\nIO15"),
 }
 TP_MIN_DIA = 1.5    # mm
 TP_MIN_PITCH = 2.0  # mm, centre to centre on one side
-TP_LABEL_REACH = 2.5  # mm, label centre to pad centre
+TP_LABEL_REACH = 3.0  # mm, label centre to pad centre
 
 ORIGIN = tuple(pl.BOARD["origin"])
 

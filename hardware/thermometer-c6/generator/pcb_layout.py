@@ -262,25 +262,29 @@ PLACE = {
     "R10": (48.73, 3.45, 90),
     "R11": (19.25, 15.75, 180),
 
-    # ---- bench pads: TP1 on top; the rest on the bottom, one row at y8.4
-    # behind U1's north pins on a 2.2mm pitch (UART-side radio lines, the EPD
-    # lines in pin order, the radio reset) and the power pair under the EPD
-    # gate ----
+    # ---- bench pads: TP1 on top, the rest on the bottom. The panel's pads
+    # stand in one column behind J4, the radio's sit behind U7 and U1, and
+    # the two bus lines they share (SCK, MOSI) lie between the two groups.
+    # SILK_SHAPES draws the PANEL and 868 MHz RADIO boxes round them ----
     "TP1": (39.5, 24.9, 0),
-    "TP2": (38.5, 21.0, 0, 'B'),
-    "TP3": (10.9, 5.7, 0, 'B'),
-    "TP4": (13.75, 5.7, 0, 'B'),
-    "TP5": (16.25, 5.7, 0, 'B'),
-    "TP6": (18.75, 5.7, 0, 'B'),
-    "TP7": (21.25, 5.7, 0, 'B'),
-    "TP8": (10.25, 8.6, 0, 'B'),
-    "TP9": (14.65, 13.0, 0, 'B'),
+    "TP2": (38.6, 21.0, 0, 'B'),
+    "TP3": (51.2, 9.0, 0, 'B'),
+    "TP4": (51.2, 15.3, 0, 'B'),
+    "TP5": (51.2, 18.45, 0, 'B'),
+    "TP6": (37.3, 10.1, 0, 'B'),
+    "TP7": (34.2, 10.1, 0, 'B'),
+    "TP8": (10.25, 8.85, 0, 'B'),
+    "TP9": (14.48, 12.8, 0, 'B'),
     "TP10": (34.8, 21.0, 0, 'B'),
-    "TP11": (24.5, 9.05, 0, 'B'),
-    "TP12": (37.75, 12.8, 0, 'B'),
-    "TP13": (49.5, 11.8, 0, 'B'),
-    "TP14": (26.45, 13.61, 0, 'B'),
+    "TP11": (24.2, 8.85, 0, 'B'),
+    "TP12": (51.2, 21.6, 0, 'B'),
+    "TP13": (51.2, 12.15, 0, 'B'),
+    "TP14": (26.45, 12.8, 0, 'B'),
     "TP15": (21.95, 12.8, 0, 'B'),
+    "TP16": (43.4, 3.35, 0, 'B'),
+    "TP17": (40.6, 3.35, 0, 'B'),
+    "TP18": (36.4, 14.55, 0, 'B'),
+    "TP19": (32.0, 14.55, 0, 'B'),
 }
 
 # The h1-corner plane keep-out ends at SW3's courtyard.
@@ -295,11 +299,12 @@ TP_S, TP_N = 1.663, -1.587
 
 # EPD lane (pcb_routes.py): the six panel lines U1 -> J4 run on B.Cu. BUSY,
 # RST, DC, CS and SCK drop through a via row 0.94mm north of U1's north pins
-# (y 7.19, 0.8mm pitch), rise through their bench pads (TP3-TP6, a row under
-# the buttons at y 5.7) and run east in a band at 0.4mm pitch, jogged south to
+# (y 7.19, 0.8mm pitch) and run east in a band at 0.4mm pitch, jogged south to
 # y 4.5-6.5 past AE1's anchor hole, below SDA and SCL. MOSI leaves its
 # east-column pin on F.Cu to two vias that bridge the panel-gate lane, the
-# north one feeding the band's south lane through TP7. The band drops diagonally under the booster as on
+# north one feeding the band's south lane. SCK and MOSI pass through their
+# bench pads (TP6, TP7) where the band turns; BUSY, RST, DC and CS reach
+# theirs from the via field. The band drops diagonally under the booster as on
 # master and ends in a staggered via field under J4's body with short F.Cu
 # stubs onto J4.9-14. The SPI tees to U7 (SCK, MOSI, MISO) run as a B.Cu
 # bundle under U7's south half into vias between its SPI pins and D2; MISO
@@ -341,7 +346,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(45.36, 9.8), (45.9, 9.8), (46.25, 9.45)]),
     ('GND', 'F.Cu', 0.3, [(44.87, 6.5575), (46.27, 6.5575)]),
     ('GND', 'F.Cu', 0.25, [(46.95, 13.75), (47.8, 13.75), (48.2, 13.35), (48.2, 12.95)]),
-    ('GND', 'F.Cu', 0.25, [(46.95, 18.25), (48.25, 18.25)]),
+    ('GND', 'F.Cu', 0.25, [(46.95, 18.25), (47.9, 18.25), (48.25, 18.6), (50.8, 18.6), (51.9, 19.7)]),
     ('GND', 'F.Cu', 0.2, [(51.1625, 3.2), (51.1625, 3.7)]),
     ('GND', 'F.Cu', 0.2, [(51.1625, 3.7), (51.1625, 3.66), (52.1, 3.66)]),
     ('GND', 'F.Cu', 0.2, [(50.88, 4.9), (51.1625, 4.6175), (51.1625, 3.7)]),
@@ -369,12 +374,12 @@ TRACKS = [
     ('GND', 'F.Cu', 0.25, [(6.7, 20.1), (6.7, 18.95)]),
     ('GND', 'F.Cu', 0.25, [(7.35, 20.05), (7.35, 19.35), (7.75, 18.95)]),
     ('GND', 'F.Cu', 0.25, [(8.15, 20.05), (8.15, 19.35), (7.75, 18.95)]),
-    ('GND', 'F.Cu', 0.5, [(9.375, 12.175), (11.35, 12.175), (13.325, 12.175)]),
-    ('GND', 'F.Cu', 0.5, [(9.375, 14.15), (11.35, 14.15), (13.325, 14.15)]),
-    ('GND', 'F.Cu', 0.5, [(9.375, 16.125), (11.35, 16.125), (13.325, 16.125)]),
-    ('GND', 'F.Cu', 0.5, [(9.375, 12.175), (9.375, 14.15), (9.375, 16.125)]),
-    ('GND', 'F.Cu', 0.5, [(11.35, 12.175), (11.35, 14.15), (11.35, 16.125)]),
-    ('GND', 'F.Cu', 0.5, [(13.325, 12.175), (13.325, 14.15), (13.325, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 12.28), (11.35, 12.28), (13.1, 12.28), (13.19, 12.19)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 14.15), (11.35, 14.15), (13.19, 14.15)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 16.125), (11.35, 16.125), (13.19, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(9.375, 12.28), (9.375, 14.15), (9.375, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(11.35, 12.28), (11.35, 14.15), (11.35, 16.125)]),
+    ('GND', 'F.Cu', 0.5, [(13.19, 12.19), (13.19, 14.15), (13.19, 16.125)]),
     ('GND', 'F.Cu', 0.25, [(16.25, 17.35), (15.2, 17.35)]),
     ('GND', 'F.Cu', 0.25, [(15.35, 20.05), (15.2, 19.9), (15.2, 19.0)]),
     ('GND', 'F.Cu', 0.25, [(16.3, 20.1), (15.75, 19.55), (15.2, 19.55)]),
@@ -399,13 +404,13 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(31.1, 22.1), (31.1, 20.9)]),
     ('GND', 'F.Cu', 0.3, [(28.1, 21.9375), (28.1, 21.35), (27.55, 20.8), (26.2, 20.8)]),
     ('GND', 'F.Cu', 0.3, [(26.2, 20.8), (26.2, 21.4), (26.0, 21.6)]),
-    ('GND', 'F.Cu', 0.3, [(30.85, 15.7), (30.85, 14.95), (31.2, 14.6)]),
+    ('GND', 'F.Cu', 0.3, [(30.85, 15.7), (30.85, 14.85), (30.6, 14.6)]),
     ('GND', 'F.Cu', 0.3, [(21.08, 16.9), (21.6, 17.42), (21.6, 18.6)]),
     ('GND', 'F.Cu', 0.3, [(21.08, 20.2), (21.88, 19.4)]),
     # SCK / MOSI pull-downs R30 / R31, grounded through one via
     ('GND', 'F.Cu', 0.2, [(18.01, 6.2), (18.01, 6.95), (18.01, 7.56), (18.45, 8.0)]),
     ('GND', 'F.Cu', 0.3, [(36.8, 13.7), (36.8, 15.1)]),
-    ('GND', 'F.Cu', 0.3, [(36.13, 15.25), (36.28, 15.1), (36.8, 15.1), (37.55, 15.1)]),
+    ('GND', 'F.Cu', 0.3, [(36.13, 15.25), (36.28, 15.1), (36.8, 15.1), (37.65, 15.1), (37.75, 15.0)]),
     ('GND', 'F.Cu', 0.2, [(25.21, 6.94), (26.28, 6.94)]),
     ('GND', 'F.Cu', 0.2, [(18.45, 8.0), (19.95, 8.0)]),
     ('GND', 'F.Cu', 0.2, [(19.95, 8.0), (19.95, 9.37), (19.92, 9.4)]),
@@ -433,7 +438,7 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(5.5, 1.025), (5.5, 2.05)]),
     ('GND', 'F.Cu', 0.3, [(30.79, 1.025), (35.9233, 1.025), (36.79, 1.8917), (36.79, 3.6)]),
     ('GND', 'F.Cu', 0.3, [(45.1, 1.025), (39.9667, 1.025), (39.1, 1.8917), (39.1, 3.6)]),
-    ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (25.745, 12.445), (25.7, 12.4)]),
+    ('GND', 'F.Cu', 0.2, [(27.0, 12.445), (24.945, 12.445), (24.9, 12.4)]),
     ('GND', 'F.Cu', 0.2, [(23.575, 13.92), (23.575, 12.675), (23.3, 12.4)]),
     ('GND', 'F.Cu', 0.2, [(18.01, 6.2), (18.76, 5.45), (25.18, 5.45), (25.75, 6.02)]),
     ('GND', 'F.Cu', 0.2, [(25.21, 6.94), (25.21, 6.56), (25.75, 6.02)]),
@@ -450,18 +455,18 @@ TRACKS = [
     ('GND', 'F.Cu', 0.3, [(5.5, 2.05), (4.9, 2.65)]),
     ('GND', 'F.Cu', 0.3, [(4.74, 30.1), (3.2, 30.1)]),
     ('GND', 'F.Cu', 0.2, [(19.0, 13.2), (18.15, 13.2)]),
-    ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (31.9, 13.68)]),
+    ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (31.3, 13.68), (31.88, 13.1)]),
     ('GND', 'F.Cu', 0.3, [(43.25, 11.6), (42.15, 10.5)]),
     ('GND', 'F.Cu', 0.2, [(39.0, 17.075), (39.375, 16.7), (40.1, 16.7)]),
-    ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.25), (31.2, 14.6)]),
+    ('GND', 'F.Cu', 0.3, [(30.85, 13.68), (30.85, 14.35), (30.6, 14.6)]),
 ]
 VIAS = []
 STITCH = [
-    (9.375, 12.175, 0.6, 0.3),
+    (9.375, 12.28, 0.6, 0.3),
     (9.375, 16.125, 0.6, 0.3),
     (11.35, 14.15, 0.6, 0.3),
-    (13.325, 12.175, 0.6, 0.3),
-    (13.325, 16.125, 0.6, 0.3),
+    (13.19, 12.19, 0.6, 0.3),
+    (13.19, 16.125, 0.6, 0.3),
     (11.35, 16.5, 0.6, 0.3),
     (7.75, 9.35, 0.6, 0.3),
     (7.75, 11.35, 0.6, 0.3),
@@ -494,7 +499,7 @@ STITCH = [
     (41.7, 18.15),
     (52.15, 25.75, 0.6, 0.3),
     (47.25, 28.55, 0.6, 0.3),
-    (31.2, 14.6),
+    (30.6, 14.6),
     (45.255, 24.3, 0.6, 0.3),
     (43.205, 23.53, 0.6, 0.3),
     (43.6, 29.58, 0.6, 0.3),
@@ -504,13 +509,14 @@ STITCH = [
     (46.25, 9.45),
     (46.27, 6.5575, 0.6, 0.3),
     (48.2, 12.95),
-    (48.25, 18.25, 0.6, 0.3),
-    (51.5, 15.5, 0.6, 0.3),
-    (50.55, 14.3, 0.6, 0.3),
-    (49.95, 17.25, 0.6, 0.3),
+    (48.25, 18.6, 0.6, 0.3),
+    (51.9, 19.7, 0.6, 0.3),
+    (51.9, 16.87, 0.6, 0.3),
+    (51.9, 13.72, 0.6, 0.3),
+    (51.9, 10.57, 0.6, 0.3),
     (49.2, 1.7, 0.6, 0.3),
     (52.1, 4.6, 0.6, 0.3),
-    (37.55, 15.1, 0.6, 0.3),
+    (37.75, 15.0, 0.6, 0.3),
     (23.3, 10.4, 0.6, 0.3),
     (24.1, 10.4, 0.6, 0.3),
     (24.9, 10.4, 0.6, 0.3),
@@ -518,7 +524,6 @@ STITCH = [
     (23.3, 12.4, 0.6, 0.3),
     (24.1, 12.4, 0.6, 0.3),
     (24.9, 12.4, 0.6, 0.3),
-    (25.7, 12.4, 0.6, 0.3),
     (22.2, 6.75, 0.6, 0.3),
     (29.66, 8.0, 0.6, 0.3),
     (30.6, 3.72, 0.6, 0.3),
@@ -539,7 +544,7 @@ STITCH = [
     (4.9, 2.65, 0.6, 0.3),
     (3.2, 30.1, 0.6, 0.3),
     (18.15, 13.2, 0.6, 0.3),
-    (31.9, 13.68, 0.6, 0.3),
+    (31.88, 13.1, 0.6, 0.3),
     (42.15, 10.5, 0.6, 0.3),
     (40.1, 16.7, 0.5, 0.3),
 ]
@@ -745,29 +750,30 @@ SILK = [
     # from the back.
     ("Low Power ePaper Thermometer\ngithub.com/antoinecellerier\n"
      f"CHARGE INDOORS 0-45°C\nrev {REV}", 6.57, 25.96, 0.8, 0, "B.SilkS", "R", "T"),
-    # AE1 (the 868MHz wire land): one label on the back, under the land's
-    # anchor hole, 1.1 mm east of centre so that C42's via hole (30.6, 3.72)
-    # falls between two letters. It is read once, when the wire goes
-    # on; 86 mm is the quarter-wave length.
-    ("868 MHz ANTENNA\nWIRE 86 mm", round(PLACE["AE1"][0] + 1.1, 3), 3.79, 0.8, 0, "B.SilkS", "C", "T"),
-    # bench pads: each name sits TP_S south of its pad, centred; the
-    # panel-bus row under the buttons, TP10 (GND's name is south of TP2
-    # beside it), TP11 (U7's ground vias lie south of it) and TP13 carry
-    # theirs TP_N north, TP14 (vias west and south) north-east. SCK and
-    # MOSI part by 0.2 and 0.25 mm to leave a word space between them, and
-    # GND steps 0.1 mm east off the EPD_PWR_EN via.
-    *[(name, round(PLACE[tp][0] + dx, 3), round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
-      for tp, name, dx, dy in (("TP2", "GND", 0.1, TP_S), ("TP3", "BUSY", 0, TP_N),
-                               ("TP4", "DC", 0, TP_N), ("TP5", "CS", 0, TP_N),
-                               ("TP6", "SCK", -0.2, TP_N), ("TP7", "MOSI", 0.25, TP_N),
-                               ("TP8", "TX / MISO", 0, TP_S + 0.038),  # its slash stands 0.038 above the caps
-                               ("TP9", "RF DIO0", 0, TP_S),
-                               ("TP10", "3.3V OUT", 0, TP_N),
-                               ("TP11", "RF RST", 0, TP_N),
-                               ("TP12", "PANEL 3.3V", 0, TP_S),
-                               ("TP13", "PANEL RST", 0, TP_N),
-                               ("TP14", "RF CS", 1.2, TP_N),
-                               ("TP15", "RF DIO2", -0.65, TP_S))],  # west of the SCK via
+    # AE1 (the 868MHz wire land), inside the radio box: one line beside the
+    # land, clear of every via hole. It is read once, when the wire goes on;
+    # 86 mm is the quarter-wave length.
+    ("ANTENNA WIRE 86 mm", 27.5, 2.6, 0.8, 0, "B.SilkS", "L", "C"),
+    # bench pads: each name is centred on its pad, TP_S south of it, or TP_N
+    # north where vias lie south. A pad with two uses carries two lines, the
+    # board's own function first, then the bench function.
+    *[(name, PLACE[tp][0], round(PLACE[tp][1] + dy, 3), 0.8, 0, "B.SilkS")
+      for tp, name, dy in (("TP2", "GND", TP_S), ("TP6", "SCK", TP_S),
+                           ("TP7", "MOSI", TP_S), ("TP9", "DIO0", TP_S),
+                           ("TP10", "3V3", TP_S), ("TP11", "RST", TP_N),
+                           ("TP14", "CS", TP_N), ("TP15", "DIO2", TP_S),
+                           ("TP16", "SDA", TP_S), ("TP17", "SCL", TP_S))],
+    *[(name, PLACE[tp][0], y, 0.8, 0, "B.SilkS", "C", "T")
+      for tp, name, y in (("TP8", "MISO\nCPU TX", 10.05),
+                          ("TP18", "PNL EN\nCPU RX", 15.813),
+                          ("TP19", "LED\nIO15", 15.813))],
+    # the panel column's names stand beside the pads, on the board-centre side
+    *[(name, 50.06, PLACE[tp][1], 0.8, 0, "B.SilkS", "L", "C")
+      for tp, name in (("TP3", "BUSY"), ("TP13", "RST"), ("TP4", "DC"),
+                       ("TP5", "CS"), ("TP12", "3V3"))],
+    # box titles, each in a gap of its box's line (SILK_SHAPES)
+    ("868 MHz RADIO", 18.375, 1.0, 0.8, 0, "B.SilkS"),
+    ("PANEL", 49.6, 23.45, 0.8, 0, "B.SilkS"),
     # Enclosure note inside the antenna keep-out outline (SILK_SHAPES): keep
     # metal, ground and the battery clear of the antenna region.
     ("2.4 GHz ANTENNA", 2.0, round((ANTENNA[1] + ANTENNA[3]) / 2, 3), 0.8, 90, "B.SilkS"),
@@ -778,6 +784,18 @@ SILK_SHAPES = [
     # Antenna keep-out reminder outline on the BACK, tracing the antenna rule
     # area with the west edge inset to x0.5 for silk_edge_clearance.
     ("rect", 0.5, ANTENNA[1], ANTENNA[2], ANTENNA[3], "B.SilkS", 0.15),
+    # box round the radio's bench pads and antenna land, title in the top line
+    ("line", 6.7, 15.45, 30.05, 15.45, "B.SilkS", 0.15),
+    ("line", 6.7, 1.0, 6.7, 15.45, "B.SilkS", 0.15),
+    ("line", 30.05, 1.0, 30.05, 15.45, "B.SilkS", 0.15),
+    ("line", 6.7, 1.0, 13.375, 1.0, "B.SilkS", 0.15),
+    ("line", 23.375, 1.0, 30.05, 1.0, "B.SilkS", 0.15),
+    # box round the panel's bench pads, title in the bottom line
+    ("line", 46.6, 7.7, 52.6, 7.7, "B.SilkS", 0.15),
+    ("line", 46.6, 7.7, 46.6, 23.45, "B.SilkS", 0.15),
+    ("line", 52.6, 7.7, 52.6, 23.45, "B.SilkS", 0.15),
+    ("line", 46.6, 23.45, 47.45, 23.45, "B.SilkS", 0.15),
+    ("line", 51.75, 23.45, 52.6, 23.45, "B.SilkS", 0.15),
 ]
 
 # Routed copper (generator/pcb_routes.py, checked in): pcb_routes.py IS the
@@ -813,7 +831,7 @@ TRACKS_2L = [
     # R2 to the J3 shield stub
     ('GND', 'F.Cu', 0.2, [(33.0, 21.45), (32.45, 20.9), (31.1, 20.9)]),
     # C39 / C41 / C5 / D5 pour east of the RF chain, south to the main pour
-    ('GND', 'F.Cu', 0.2, [(31.2, 14.6), (34.0, 14.6), (34.5, 15.1), (34.5, 16.45), (34.7, 16.65), (34.7, 18.0), (33.5, 19.2)]),
+    ('GND', 'F.Cu', 0.2, [(30.6, 14.6), (34.0, 14.6), (34.5, 15.1), (34.5, 16.45), (34.7, 16.65), (34.7, 18.0), (33.5, 19.2)]),
     # C33's via to U7's exposed-pad via, between bench pad TP15 and MOSI
     ('GND', 'B.Cu', 0.2, [(19.0, 13.2), (19.65, 13.85), (22.4, 13.85), (23.3, 12.95), (23.3, 12.4)]),
     # U7: GND pin 20 east between L3 and the pull-ups, then south to C39.2
@@ -823,7 +841,7 @@ TRACKS_2L = [
     ('GND', 'F.Cu', 0.3, [(33.45, 8.75), (32.775, 8.75), (31.85, 9.675), (31.7, 9.675)]),
 ]
 STITCH_2L = [(16.3, 21.3, 0.6, 0.3), (6.0, 21.85, 0.6, 0.3)]
-STITCH_DROP_2L = [(23.4, 26.6), (49.95, 17.25), (50.55, 14.3), (51.5, 15.5)]
+STITCH_DROP_2L = [(23.4, 26.6), (51.9, 16.87), (51.9, 13.72), (51.9, 10.57)]
 if LAYERS == 2:
     TRACKS = TRACKS + TRACKS_2L
     STITCH = [s for s in STITCH if tuple(s[:2]) not in STITCH_DROP_2L] + STITCH_2L

@@ -160,6 +160,10 @@ PLACE = {
     "TP13": (K, 10.16, 132.08, 270),
     "TP14": (K, 10.16, 142.24, 270),
     "TP15": (K, 10.16, 152.4, 270),
+    "TP16": (K, 45.72, 10.16, 270),
+    "TP17": (K, 45.72, 20.32, 270),
+    "TP18": (K, 45.72, 30.48, 270),
+    "TP19": (K, 45.72, 40.64, 270),
     # ---- L ----
     # the chip in the middle: supply decoupling above it, SPI pull-downs to
     # the left, regulator caps and crystal below right, RF chain along the

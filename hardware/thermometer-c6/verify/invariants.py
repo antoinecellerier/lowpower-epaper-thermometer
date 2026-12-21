@@ -230,10 +230,10 @@ def main():
           unconnected("U5", 7))
     check("BMP581 supplies on always-on 3V3 (LP core reads during deep sleep)",
           N("U5", 1) == "+3V3" and N("U5", 10) == "+3V3")
-    check("One sensor on the LP I2C bus: SDA/SCL carry only GPIO, BMP581 and "
-          "pull-up",
-          nets.get(N("U1", 15), set()) == {("U1", "15"), ("U5", "4"), ("R10", "2")}
-          and nets.get(N("U1", 16), set()) == {("U1", "16"), ("U5", "2"), ("R11", "2")})
+    check("One sensor on the LP I2C bus: SDA/SCL carry only GPIO, BMP581, "
+          "pull-up and bench pad",
+          nets.get(N("U1", 15), set()) == {("U1", "15"), ("U5", "4"), ("R10", "2"), ("TP16", "1")}
+          and nets.get(N("U1", 16), set()) == {("U1", "16"), ("U5", "2"), ("R11", "2"), ("TP17", "1")})
 
     # --- battery sense (high-side switched) ------------------------------
     check("Divider is high-side switched: P-FET source on VBAT, drain feeds top 100k",
@@ -304,8 +304,8 @@ def main():
 
     # --- bench pads (decision 2026-11-12) ----------------------------------
     tps = {r for r in comps if r.startswith("TP")}
-    check("Exactly fifteen test points, TP1..TP15",
-          tps == {f"TP{i}" for i in range(1, 16)})
+    check("Exactly nineteen test points, TP1..TP19",
+          tps == {f"TP{i}" for i in range(1, 20)})
     check("TP10 is the 3V3 pad",
           N("TP10", 1) == "+3V3")
     check("TP1 and TP2 are GND anchors",
@@ -333,6 +333,9 @@ def main():
     check("TP14 is the radio's chip select: the net of the SX1231H's NSS "
           "pin (18)",
           N("TP14", 1) == N("U7", 18))
+    check("TP18 is on the panel gate line (GPIO17, RXD0) and TP19 on the "
+          "status LED line (GPIO15)",
+          N("TP18", 1) == N("U1", 30) and N("TP19", 1) == N("U1", 20))
     check("Test points are bare 1.5mm pads: no LCSC part, out of the BOM, "
           "not DNP",
           all(comps[r]["footprint"] == "local:TestPoint_Pad_D1.5mm_Bare"

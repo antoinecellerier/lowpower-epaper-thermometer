@@ -111,13 +111,13 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 3 | RF_DIO (radio DIO0) with bench pad TP9 | the packet interrupt, driven by the radio; a low-power pin, so the radio can wake the chip from deep sleep; its track crosses the module's pad column through NC pad 21; rev A has VDIV_EN here |
 | 4 | VBUS_SENSE (100k/100k from VBUS) | USB-presence detect, suppresses the SoC shutdown on USB; divider is dead (0V, zero drain) with USB unplugged |
 | 5 | BTN (ADC1_CH5, wake-up pin) | three buttons on one resistor ladder, 100k pull-up ([radio and buttons](#868mhz-radio-and-buttons-rev-b)); rev A routes it to J5 |
-| 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3 |
+| 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3; bench pads TP16 / TP17 |
 | 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep and at reset; firmware drives it only while awake, so it needs no low-power pin; its track crosses the module's pad row through NC pad 7, open inside the module (datasheet v1.5, figure 8-1); rev A has EPD_PWR_EN here |
-| 15 | Status LED | safe: JTAG_SEL strap ignored at default eFuses |
-| 16 / 17 | RF_MISO with bench pad TP8 / EPD_PWR_EN (P-FET gate) | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; RXD0 is an input at reset and is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975), so the 10k gate pull-up keeps the panel off at reset/sleep; no UART0 pad is left for a serial adapter, console and flashing use USB-Serial-JTAG; rev A routes both to J5 and gates the panel from GPIO14 |
+| 15 | Status LED with bench pad TP19 | safe: JTAG_SEL strap ignored at default eFuses |
+| 16 / 17 | RF_MISO with bench pad TP8 / EPD_PWR_EN (P-FET gate) with bench pad TP18 | module pins TXD0/RXD0; the boot ROM log on TXD0 meets a radio MISO that is high-impedance while NSS is high; RXD0 is an input at reset and is NOT in the SDIO strap group (GPIO18–23 can toggle during early boot, esp-idf #11975), so the 10k gate pull-up keeps the panel off at reset/sleep; console and flashing use USB-Serial-JTAG; a serial adapter on TP8 and TP18 shares both pins with these functions ([bench pads](#bench-pads-rev-b)); rev A routes both to J5 and gates the panel from GPIO14 |
 | 18–21 | EPD MOSI/SCK/CS/DC | SDIO-group boot toggles drive an unpowered panel — harmless; MOSI and SCK also go to the radio, each with a 100k pull-down (R31, R30); CS has a 100k pull-up to the switched panel rail (R32), so a released CS follows the panel's own rail and radio traffic cannot select a back-fed panel controller |
 | 22 | EPD RST | 10k pull-up to **EPD_VCC** (gated) |
 | 23 | EPD BUSY (input) | |
@@ -146,35 +146,57 @@ not on J5** (it's the SW2 button only); only EN is exposed here.
 
 ## Bench pads (rev B)
 
-Fifteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
+Nineteen bare 1.5mm round pads take a soldered wire or a probe tip. Nothing
 is assembled on them: they are in neither the BOM nor the placement file. They
 are the board's only test points (`verify/check_pcb.py` check 15,
 `verify/invariants.py`). The mounting holes are not grounded.
 
+On the back, a box marked `PANEL` holds the panel's own pads and a box marked
+`868 MHz RADIO` holds the radio's pads and its antenna land. `SCK` and `MOSI`
+serve both and sit between the boxes. A label with two lines gives the board's
+own function first, then the bench function.
+
 | Ref | Net | Side | Position (mm) | Silk | Where |
 |---|---|---|---|---|---|
 | TP1 | GND | top | 39.5, 24.9 | `GND` | south-east, between the panel gate and J4 |
-| TP2 | GND | bottom | 38.5, 21.0 | `GND` | 3.7mm east of TP10 |
-| TP3 | EPD_BUSY (GPIO23) | bottom | 10.9, 5.7 | `BUSY` | row under the buttons, west end |
-| TP4 | EPD_DC (GPIO21) | bottom | 13.75, 5.7 | `DC` | row under the buttons |
-| TP5 | EPD_CS (GPIO20) | bottom | 16.25, 5.7 | `CS` | row under the buttons |
-| TP6 | EPD_SCK (GPIO19) | bottom | 18.75, 5.7 | `SCK` | row under the buttons |
-| TP7 | EPD_MOSI (GPIO18) | bottom | 21.25, 5.7 | `MOSI` | row under the buttons, east end |
-| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.6 | `TX / MISO` | under U1's north pin row |
-| TP9 | RF_DIO (GPIO3) | bottom | 14.65, 13.0 | `RF DIO0` | under U1's east half |
-| TP10 | +3V3 | bottom | 34.8, 21.0 | `3.3V OUT` | 3.7mm west of TP2 |
-| TP11 | RF_RESET | bottom | 24.5, 9.05 | `RF RST` | behind U7's north edge |
-| TP12 | EPD_VCC (switched panel rail) | bottom | 37.75, 12.8 | `PANEL 3.3V` | on the rail's bottom lane, south-east of L1 |
-| TP13 | EPD_RST (GPIO22) | bottom | 49.5, 11.8 | `PANEL RST` | east of J4, north of the panel-bus vias |
-| TP14 | RF_NSS (GPIO8, radio chip select) | bottom | 26.45, 13.61 | `RF CS` | on the radio's chip-select lane, behind U7's east edge |
-| TP15 | RF_DIO2 (radio only, no GPIO) | bottom | 21.95, 12.8 | `RF DIO2` | behind U7's west edge |
+| TP2 | GND | bottom | 38.6, 21.0 | `GND` | 3.8mm east of TP10 |
+| TP3 | EPD_BUSY (GPIO23) | bottom | 51.2, 9.0 | `BUSY` | `PANEL` box, north end |
+| TP4 | EPD_DC (GPIO21) | bottom | 51.2, 15.3 | `DC` | `PANEL` box |
+| TP5 | EPD_CS (GPIO20) | bottom | 51.2, 18.45 | `CS` | `PANEL` box |
+| TP6 | EPD_SCK (GPIO19), panel and radio | bottom | 37.3, 10.1 | `SCK` | between the boxes |
+| TP7 | EPD_MOSI (GPIO18), panel and radio | bottom | 34.2, 10.1 | `MOSI` | between the boxes |
+| TP8 | RF_MISO (GPIO16, TXD0) | bottom | 10.25, 8.85 | `MISO` / `CPU TX` | radio box, under U1's north pin row |
+| TP9 | RF_DIO (GPIO3) | bottom | 14.48, 12.8 | `DIO0` | radio box, under U1's east half |
+| TP10 | +3V3, always on | bottom | 34.8, 21.0 | `3V3` | 3.8mm west of TP2 |
+| TP11 | RF_RESET | bottom | 24.2, 8.85 | `RST` | radio box, behind U7's north edge |
+| TP12 | EPD_VCC (switched panel rail) | bottom | 51.2, 21.6 | `3V3` | `PANEL` box, south end |
+| TP13 | EPD_RST (GPIO22) | bottom | 51.2, 12.15 | `RST` | `PANEL` box |
+| TP14 | RF_NSS (GPIO8, radio chip select) | bottom | 26.45, 12.8 | `CS` | radio box, behind U7's east edge |
+| TP15 | RF_DIO2 (radio only, no GPIO) | bottom | 21.95, 12.8 | `DIO2` | radio box, behind U7's west edge |
+| TP16 | SDA (GPIO6) | bottom | 43.4, 3.35 | `SDA` | north edge, west of the sensor island |
+| TP17 | SCL (GPIO7) | bottom | 40.6, 3.35 | `SCL` | north edge, west of TP16 |
+| TP18 | EPD_PWR_EN (GPIO17, RXD0) | bottom | 36.4, 14.55 | `PNL EN` / `CPU RX` | south of TP6 |
+| TP19 | LED_STATUS (GPIO15) | bottom | 32.0, 14.55 | `LED` / `IO15` | south of TP7 |
 
 Positions are board-relative, origin at the north-west corner of the
-53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated board.
-TP10 is an output for an add-on: never feed 3V3 in through it. Pads on one
-side are 2.0mm or more apart centre to centre. The footprint is
-`local:TestPoint_Pad_D1.5mm_Bare`, KiCad's `TestPoint_Pad_D1.5mm` with its
+53.5×32mm outline seen from the top. Source: `verify/pads.py` on the generated
+board. Pads on one side are 2.0mm or more apart centre to centre. The footprint
+is `local:TestPoint_Pad_D1.5mm_Bare`, KiCad's `TestPoint_Pad_D1.5mm` with its
 silk ring and the courtyard 0.2mm outside the pad.
+
+Limits when wiring to them:
+
+- TP10 and TP12 are different supplies. TP10 is the board's 3.3V. TP12 is the
+  same voltage behind the panel switch Q2, off in sleep.
+- TP10 is an output for an add-on: never feed 3V3 in through it (the RT9080
+  back-feed limit, [bench procedures](#bench-procedures)).
+- TP18 as `CPU RX`: the line is the panel gate, low is on, and R12 pulls it up
+  through R24. Data from a serial adapter switches the panel supply on and off.
+  Unplug the panel first, and unplug the adapter whenever the board is off,
+  because its idle-high output feeds the processor through the pin.
+- TP19 as `IO15`: the status LED and its 1k resistor (R8) load the pin.
+- TP16 and TP17 are the sensor's bus, held up by 4.7k. Long wires add
+  capacitance there, and an add-on needs an address other than the BMP581's.
 
 ## 868MHz radio and buttons (rev B)
 
@@ -284,7 +306,7 @@ both with solder jumpers.
   excludes Q6. `tools/ppk2.py` rail id: `reva-j2`.
 - **Do NOT back-feed 3V3**: RT9080 abs-max forbids VOUT > VIN + 0.3V, and
   its EN=0 active-discharge (~80Ω) would fight the source.
-  3V3 is probe-only: TP4 on rev A, a component pad on rev B.
+  3V3 is probe-only: TP4 on rev A, TP10 on rev B.
 - Charge current: R3 10k → 100mA (0.25C for a 400–500mAh pouch). 4.99k →
   200mA if a bigger pack is fitted.
 - C29 (10nF ADC reservoir on VBAT_ADC) is populated by default: enable the
