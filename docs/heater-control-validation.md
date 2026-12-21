@@ -20,8 +20,8 @@ pasted from a decoder through acova-sdr's `sanitize.py` first.
 | Cycle timing on air over a few hours | 35 orders of 35 decoded, awake and from deep sleep | [awake](#three-hours-with-radio-module-1-xiao-rig-2026-12-20), [deep sleep](#deep-sleep-with-radio-module-1-xiao-rig-2026-12-20) |
 | Sensor self-heating on USB on this rig | unmeasured | |
 | Full-demand limit, hold and retry on the board | yes, awake on USB; replay 976 of 976 | [overnight](#overnight-on-usb-xiao-rig-2026-12-20) |
-| Radio current: asleep, per order, per redraw | 1.2 to 2.1 uA; 3.0 mC; 31 uC, awake on USB | [radio current](#radio-current-xiao-rig-2026-12-21) |
-| Radio current with the board in deep sleep | at most 1.7 to 2.5 uA with SCK and MOSI held low, an upper bound; 140 to 175 uA without | [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21), [clipped](#radio-sleep-current-ripple-and-the-meters-floor-xiao-rig-2026-12-21) |
+| Radio current: asleep, per order, per redraw | 0.14 uA, an upper bound, on a bench-fed rail; 3.0 mC; 31 uC | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [order and redraw](#radio-current-xiao-rig-2026-12-21) |
+| Radio current with the board in deep sleep | 0.14 uA with SCK and MOSI held low; 140 to 175 uA without | [asleep](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21), [pin hold](#radio-pins-in-deep-sleep-xiao-rig-2026-12-21) |
 | Real heater follows | obeys fixed orders; control loop untested | [message test](#first-real-heater-message-test-2026-12-20) |
 
 ## Bench procedure, first power
@@ -538,3 +538,40 @@ so the regulator is about 82 % efficient at this load, if the board draws the
 same either way.
 
 Open: why the pulse shape differs from July's XIAO.
+
+## Radio asleep on a bench-fed 3V3 rail, XIAO rig, 2026-12-21
+
+With the XIAO's regulator out of the supply path the radio sleeps at 0.14 uA,
+and the spikes are gone. Today's 1.2 to 2.5 uA readings were the regulator's
+ripple, with its negative half lost.
+
+Bench supply at 3.30 V into the XIAO's 3V3 pin, BAT open, no USB; PPK2 ampere
+mode, VIN on the 3V3 rail, VOUT on the radio's 3.3 V; radio wiring and 100k
+pull-up as in [radio current](#radio-current-xiao-rig-2026-12-21).
+`seeed_xiao_esp32c6_heat_release`, `2b87c61-dirty`, -2 dBm, made-up address.
+Power Profiler app (v4.4.1), 94.6 s from 15:57:14; board and radio powered
+together at 1.63 s.
+
+| Figure | Value | n |
+|---|---|---|
+| Asleep, 1 s means from 22 s on, redraws excluded | **median 0.136 uA**, 0.123 to 0.234 | 69 |
+| 10 us samples asleep, 1st and 99th percentile | 0 and 0.55 uA; 53.9 % at exactly 0 | 76 s |
+| Power-up to the boot guard | 265 ms, 414 uC; 1.44 to 1.53 mA in 10 ms means | 1 |
+| Order at -2 dBm: charge, span, above 1 mA | 1.665 mC; 210 ms; 91.0 ms | 1 |
+| Order: carrier on, carrier off, peak | 27 to 29 mA, about 9 mA, 29.1 mA | 1 |
+| Redraw pickup, above the floor | 34.0 uC over 4.0 s, peak 0.45 mA | 1 |
+
+More than half the samples sit at the export's 0, so 0.136 uA is an upper bound
+at this resolution, against 0.1 uA typical and 1 uA at most in the datasheet.
+From 9 to 16 s, before the first order, the reading was 0.4 to 0.5 uA, with
+0.8 uA steps every 200 to 300 ms. The board was awake then, so a coupling from
+its own activity is likely; that is an inference. The order and its levels
+match the -2 dBm session's through the regulator, within 3 %. Earlier sleep
+figures fed through the regulator, including the 1.2 to 2.1 uA with the XIAO
+awake on USB, are superseded. The 140 to 175 uA of undriven pins was a direct
+current and stands.
+
+Source: the `1557-*` export in `local/captures/xiao-20261221-app/`, indexed in its
+`README.txt`.
+
+Open: an order at 10 dBm on this supply; the steps while the board is awake.

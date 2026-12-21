@@ -21,7 +21,7 @@ The first flag stands alone because the radio powers up in standby, drawing
 sleep. Without either flag, `src/heat/` compiles to nothing.
 
 Through deep sleep the firmware holds SCK and MOSI low. Left to float, they cost
-the radio 140 to 175 uA where it sleeps at about 2 uA
+the radio 140 to 175 uA where it sleeps at 0.14 uA
 ([measured](heater-control-validation.md#radio-pins-in-deep-sleep-xiao-rig-2026-12-21)).
 
 Only rig so far: `xiao-bigscreen-heat`, wired as in
