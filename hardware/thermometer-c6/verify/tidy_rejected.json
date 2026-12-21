@@ -1,4 +1,3 @@
 [
-{"target": "routes", "net": "+3V3", "layer": "F.Cu", "from": [41.105, 28.955], "to": [37.4, 18.668], "path": [[41.105, 20.935], [38.838, 18.668]], "gain": 0.09, "reason": "viol:track_not_centered_on_viax2", "context": "565b28b54c1d"},
-{"target": "routes", "net": "+3V3", "layer": "F.Cu", "from": [41.105, 28.955], "to": [37.4, 18.668], "path": [[41.105, 20.9306], [38.8424, 18.668]], "gain": 0.09, "reason": "viol:track_not_centered_on_viax2", "context": "565b28b54c1d"}
+
 ]
