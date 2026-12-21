@@ -197,6 +197,26 @@ static void restarts()
     restart(f, s, t, HEAT_RESET_POWER_ON);
     CHECK(put(f, s, t + 1) == HeatLogResult::Paused);
   }
+  {
+    CASE("the clock offset is logged when it moves by 30 s, not by every second");
+    RamFlash f(8);
+    HeatLogState s = {};
+    const HeatLogSettings settings = {{{17.5f, 14, 660, 1320}, 25, PiConfig(), false, X2dConfig()}, 60, "0123456"};
+    const HeatRequest off = {HeatDemand::Off, true, 0, false, 0};
+    auto clocks = [&] {
+      int n = 0;
+      for (uint32_t i = 0; i < s.cursor; i += HEAT_LOG_SLOT)
+        n += f.mem[i] == HEAT_REC_EVENT && f.mem[i + 1] == (uint8_t)HeatEvent::Clock;
+      return n;
+    };
+    for (int i = 0; i <= 15; i++) // 2 s further apart each step, as awake on USB
+      HeatRecorder(f, s, settings, {1797764400000 + i * (60000 + 2000), 2, 0})
+          .decided(i * 60, true, 1800, 17.5f, off, PiState(), true);
+    CHECK(clocks() == 1, "%d", clocks());
+    HeatRecorder(f, s, settings, {1797764400000 + 16 * 62000 + 1000, 2, 0})
+        .decided(16 * 60, true, 1800, 17.5f, off, PiState(), true);
+    CHECK(clocks() == 2, "%d", clocks());
+  }
   CASE("a restart a day is no loop");
   RamFlash f(128);
   HeatLogState s = {};

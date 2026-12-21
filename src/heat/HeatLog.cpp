@@ -251,7 +251,7 @@ void HeatRecorder::decided(int64_t now_s, bool reading_ok, int16_t centi, float 
     _s.settings_due_s = clock_s + HEAT_LOG_SETTINGS_S;
   }
   const int64_t offset = _w.wall_ms - now_s * 1000;
-  if (_w.wall_ms && (due || llabs(offset - _s.offset_ms) > 1000))
+  if (_w.wall_ms && (due || llabs(offset - _s.offset_ms) > HEAT_LOG_CLOCK_MS))
   {
     _log.event(now_s, HeatEvent::Clock, &offset, sizeof(offset));
     _s.offset_ms = offset;

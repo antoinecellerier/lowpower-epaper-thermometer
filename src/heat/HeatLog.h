@@ -24,6 +24,10 @@
 
 // The settings, the clock offset and the target are logged again this often.
 #define HEAT_LOG_SETTINGS_S 86400
+// The clock offset is logged when it moves by more than this. The charts have a
+// minute to a column, and on USB the two clocks drift a second apart every few
+// minutes.
+#define HEAT_LOG_CLOCK_MS 30000
 
 #define HEAT_RESET_POWER_ON 1 // ESP_RST_POWERON, in the data of HeatEvent::Restart
 // Resets a host asks for, by flashing or opening the port: no sign of a loop.

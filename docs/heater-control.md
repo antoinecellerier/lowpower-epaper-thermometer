@@ -197,7 +197,7 @@ The temperature archive knows nothing of it.
 - Events: restarts and their cause, changes of target, an unknown sensor identity,
   shutdown by the button. All settings and the firmware version once a day.
 - Times are the controller's clock. Its offset to the wall clock is recorded at the
-  start, once a day and whenever it moves by more than a second.
+  start, once a day and whenever it moves by more than 30 s.
 - The controller is given the reading rounded to the 0.01 C the log holds, so a
   recorded run replays to the same decisions.
 - A ring, the oldest 4 KB overwritten first: 32,640 records, over 100 days at the 250

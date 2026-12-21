@@ -96,7 +96,9 @@ def main(image, truth, program):
         check(sent == pending, f"order before {t}: {sent}, not {pending}")
         pending = (order, int(result))
         if wall != "-1":
-            check(abs(r["time"] - START - int(wall)) <= 1.5, f"dated {r['time'] - START - int(wall)} s off at {t}")
+            # Off by as much as the clock may drift before it is logged again
+            # (HEAT_LOG_CLOCK_MS), and the rounding to whole seconds.
+            check(abs(r["time"] - START - int(wall)) <= 31.5, f"dated {r['time'] - START - int(wall)} s off at {t}")
     check(logged == len(steps) and logged > 2000, f"{logged} of {len(steps)} decisions matched")
 
     kinds = [r["kind"] for r in log.records]
