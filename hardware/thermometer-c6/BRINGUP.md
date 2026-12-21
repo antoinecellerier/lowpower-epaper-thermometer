@@ -183,6 +183,10 @@ transients.
             3V3, MISO pin 4. The panel's SCK and MOSI are not on J5, so SCK
             goes to pin 5 (GPIO17) and MOSI to pin 7 (GPIO5). This needs a
             bench build: the panel's SPI shim accepts only GPIO19 and 18.
+      - [ ] DIO0 wake: add DIO0 to pin 6 (GPIO4), a low-power pin like rev B's
+            GPIO3. Keep USB out while it is wired: pin 6 is the VBUS divider,
+            which USB pulls to 2.5V. The bench build must not read pin 6 high
+            as USB present. The test only receives.
       - [ ] Buttons: 100k from pin 7 to 3V3, then 1k, 10k and 22k from pin 7
             to GND through a jumper or button each.
 

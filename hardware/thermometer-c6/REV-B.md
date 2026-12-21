@@ -90,6 +90,7 @@ Rev A brings all of them out on J5. The wiring is in
 |---|---|---|---|
 | Radio on J5: 20 power-ups and 20 EN resets | every one boots the app and reads the radio's version register, 0x24 | | |
 | Same wiring: BOOT held through an EN reset, then a flash over USB | download mode, flash succeeds | | |
+| Same wiring, DIO0 on J5 pin 6, USB out: radio in receive, PayloadReady on DIO0, chip in deep sleep | a received burst wakes the chip; confirmed on the FireBeetle, not on a C6 (acova-x2d, 2026-12-19) | | |
 | Button ladder on J5 pin 7, ADC reading per button | 33, 300 and 595 mV (computed) | | |
 | Same wiring: each button from deep sleep | wakes the chip, and the reading names the button | | |
 | Same wiring: sleep floor, no button pressed | equal to the floor without the ladder | | |
@@ -150,8 +151,8 @@ Nothing here is measured on hardware, and the board is not ordered.
 
 Conditions: `6ec65fa` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
 (the 4-layer board and the 2-layer variant) and `make fab` (stamp
-`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `8b8c70c`, which moves C42
-and is the board to order from. The table is as of `6ec65fa`.
+`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `5044148`, the board to
+order from. The table is as of `6ec65fa`.
 
 | Figure | `18dcdd3`, no radio | `6ec65fa` | Source |
 |---|---|---|---|
