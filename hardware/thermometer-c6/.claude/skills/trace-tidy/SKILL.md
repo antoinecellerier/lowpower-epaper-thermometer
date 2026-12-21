@@ -22,10 +22,16 @@ traps and the `verify/` tools are the `pcb-edit` skill: read it first.
 Run the steps in order and repeat from step 1 until a whole round changes
 nothing.
 
-1. **Mechanical pass.** `make tidy` runs `generator/straighten.py` on the
-   signal tracks, the GND tracks, the stitch vias and the signal vias. Each move is gated on
-   both board variants. Rerun until its summaries accept nothing. Commit,
-   `verify/tidy_rejected.json` included.
+1. **Mechanical pass.** `make tidy` runs `generator/tidy.py`, which repeats
+   `generator/straighten.py`'s passes in rounds until a round changes
+   nothing: pack the signal lanes, then shorten the signal tracks, the GND
+   tracks, the stitch vias and the signal vias. Each move is gated on both
+   board variants. It prints one line per pass; full logs are in
+   `out/tidy/`. Exit 2 is a loop: a round's copper repeats an earlier one,
+   which means a move misbehaves, so read the named rounds' logs. Exit 3 is
+   the round cap: rerun if each round's moves and length change shrink,
+   read the logs if they do not. Commit, `verify/tidy_rejected.json`
+   included.
 2. **Survey.** `python3 verify/tidy_survey.py` prints one line per section.
    `--wiggles`, `--detours`, `--vias` and `--spacing` print the tables.
 3. **Check the log.** `python3 verify/tidy_log.py check`. An entry that
@@ -42,21 +48,28 @@ nothing.
 
 ## What the mechanical pass cannot do
 
-`straighten.py` works on one polyline at a time and only ever shortens it.
+`straighten.py` works on one polyline at a time and never lengthens it.
 It replaces a stretch by the shortest 45-degree path, grows a corner's
 chamfer, slides a segment sideways along its neighbours, slides a stitch via
 along its own stub, and moves a signal via that joins just two track ends to
 where the pair is shortest. Lanes nested round a bend close up on each
-other, innermost first. It moves one net at a time, and no via that carries
-a tee or sits in a pad.
+other, innermost first. `--pack` slides a straight run away from the board
+centre, towards a parallel lane within 3 mm, when that costs no length, no
+corner and no jog. It never brings copper nearer than 1.0 mm to the edge,
+and leaves runs within 0.5 mm of the centre lines alone. One run at a time
+hands a gap from one neighbour to the next, so it closes little: freeing a
+region takes a re-planned bundle (below). It moves one net at a time, and no via that carries a
+tee or sits in a pad.
 
 That leaves three kinds of trial:
 
 - **Topology.** Reordering lanes, moving a via past another net, changing
   which side a pad is entered from, re-planning a detour.
-- **Packing that costs length.** The pass never lengthens a track, so it
-  will not move a bundle to hand its slack to the far side. Do that as a
-  trial when a logged entry wants the room, and pin the result with the via
+- **Packing that costs length, or goes towards the centre.** The pass never
+  lengthens a track and packs only away from the board centre, so it will
+  not move a bundle to hand its slack to the far side, nor add the corners
+  that let a bundle step past an obstacle and close up beyond it. Do that as
+  a trial when a logged entry wants the room, and pin the result with the via
   or track that uses it, or the next pass slides the lanes back.
 - **Its variant-only rejections.** A row in `verify/tidy_rejected.json`
   whose reason starts with `2L` passed on the 4-layer board and failed only

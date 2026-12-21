@@ -16,13 +16,20 @@ repeats until no move improves the board:
              shortens the polyline: a bump or a U-detour flattens as far as
              the neighbouring copper allows.
   collinear  drop vertices that sit on the line between their neighbours.
+  pack       (--pack) slide a straight run sideways away from the board
+             centre, towards a parallel lane within 3 mm on that side, as
+             far as clearance allows, when the track gets no longer, gains
+             no corner and no jog. Parallel neighbours share the direction,
+             and it does not change as a run slides along its own line, so
+             lanes stack in order. It lowers no cost; a move is scored by
+             the area it frees.
   via slide  (--vias) move a GND stitch via along its own stub towards the pad
              it grounds, as close as the pre-screen and the gate allow.
   via move   (--sigvias) move a signal via that joins exactly two track ends,
              one per layer, to where the two tracks together are shortest,
              and re-lay the segment of each that ends on it.
 
-    python3 generator/straighten.py [--layout | --vias | --sigvias] [--dry-run] [--fast]
+    python3 generator/straighten.py [--layout | --vias | --sigvias | --pack] [--dry-run] [--fast]
                                     [--min-gain MM] [--span N] [--retry]
 
 Default target: pcb_routes.py's signal TRACKS. --layout: pcb_layout.py's GND
@@ -104,6 +111,16 @@ CUT_LEFT = 0.5     # a cut leaves this much straight run, or none at all
 SKIP_NETS = {"USB_D+", "USB_D-", "XTAL_32K_P", "XTAL_32K_N"}
 COLLINEAR_TOL = 1e-3   # mm perpendicular offset counted as collinear
 SLIDE_MIN = 0.1    # smallest slide worth a gate cycle
+PACK = False       # --pack: group parallel lanes instead of shortening
+PACK_EDGE = 1.0    # mm: packing brings no copper nearer the edge than this
+PACK_MID = 0.5     # mm: a run this near the board centre line stays put
+PACK_REACH = 3.0   # mm: a run packs only towards a parallel lane this near
+PACK_OVERLAP = 0.5 # mm: and only one that runs alongside it this far
+PACK_STEP = 0.01   # pack slides are scanned outwards on this grid
+PACK_CAP = 200     # most pack moves one plan holds: they lower no cost
+# A refused pack slide is recorded with this path: it refuses every slide of
+# that run, since a slightly shorter one nearly always fails the same way.
+PACK_KEY = (("pack",),)
 
 
 def d(a, b):
@@ -286,14 +303,98 @@ def _mark_text(r):
             MARKS.append((float(x), float(y), line))
 
 
+GATE_OK = os.path.join(PROJECT, "out", "tidy", "gate_ok.json")
+
+
+def _gate_inputs():
+    """Hash of everything a gate reads: the generator, the checks, the
+    project files and the mode. Board files are compared separately."""
+    import hashlib
+    h = hashlib.sha1(repr(FAST).encode())
+    for sub in ("generator", "verify", "local.pretty"):
+        top = os.path.join(PROJECT, sub)
+        for name in sorted(os.listdir(top)):
+            f = os.path.join(top, name)
+            if os.path.isfile(f) and not name.endswith(".pyc") \
+                    and not name.startswith("tidy_"):
+                h.update(name.encode() + open(f, "rb").read())
+    for name in ("thermometer-c6.kicad_pro", "thermometer-c6.kicad_sch",
+                 "fp-lib-table", "sym-lib-table", "Makefile"):
+        h.update(open(os.path.join(PROJECT, name), "rb").read())
+    return h.hexdigest()
+
+
+def _boards():
+    import hashlib
+    return [hashlib.sha1(open(f, "rb").read()).hexdigest()
+            if os.path.exists(f) else None for f in (BOARD, L2BOARD)]
+
+
 def gate():
-    """Render + DRC + rule checks on the 4-layer board, then on the 2-layer
-    variant. Returns (ok, reason); a failure leaves its positions in MARKS."""
+    """gate_run(), skipped when the sources and both rendered boards are
+    exactly those of the last gate that passed: a pass that changed nothing
+    costs no render."""
+    key = _gate_inputs()
+    try:
+        last = json.load(open(GATE_OK))
+        if last["inputs"] == key and last["boards"] == _boards():
+            MARKS.clear()
+            return True, "ok (unchanged since the last passing gate)"
+    except (FileNotFoundError, ValueError, KeyError):
+        pass
+    ok, reason = gate_run()
+    if ok:
+        os.makedirs(os.path.dirname(GATE_OK), exist_ok=True)
+        json.dump({"inputs": key, "boards": _boards()}, open(GATE_OK, "w"))
+    return ok, reason
+
+
+def _chain(env, board, drc_json, check_args):
+    """Render one variant, then run its DRC and rule checks side by side.
+    Returns {"pcb": r} on a failed render, else the render, the DRC report
+    and each check's result."""
+    from concurrent.futures import ThreadPoolExecutor
+    r = _run([sys.executable, os.path.join(HERE, "pcb.py")], **env)
+    if r.returncode != 0:
+        return {"pcb": r}
+    checks = RULE_CHECKS[:1] if FAST else RULE_CHECKS
+    with ThreadPoolExecutor(len(checks) + 1) as ex:
+        drc = ex.submit(_drc, board, drc_json)
+        res = {c: ex.submit(_run, [sys.executable,
+                                   os.path.join(PROJECT, "verify", c),
+                                   *check_args], **env) for c in checks}
+        out = {"pcb": r, "drc": drc.result()}
+        out.update({c: f.result() for c, f in res.items()})
+    return out
+
+
+def gate_run():
+    """Render + DRC + rule checks on the 4-layer board and on the 2-layer
+    variant, the two variants and each one's DRC and checks in parallel.
+    Returns (ok, reason) for the first failure in the fixed order (4-layer
+    render, DRC, checks, then the same on the variant), so the verdict and
+    its reason do not depend on which process finished first; a failure
+    leaves its positions in MARKS."""
+    from concurrent.futures import ThreadPoolExecutor
     MARKS.clear()
-    r = _run([sys.executable, os.path.join(HERE, "pcb.py")])
+    if not FAST:
+        # the variant reads these; copy them before either render starts
+        os.makedirs(L2DIR, exist_ok=True)
+        for name in ("thermometer-c6.kicad_pro", "thermometer-c6.kicad_sch"):
+            with open(os.path.join(PROJECT, name), "rb") as f:
+                open(os.path.join(L2DIR, name), "wb").write(f.read())
+    with ThreadPoolExecutor(2) as ex:
+        four = ex.submit(_chain, {}, BOARD, DRC_JSON, [])
+        two = None if FAST else ex.submit(
+            _chain, {"PCB_LAYERS": "2", "PCB_OUT_DIR": L2DIR}, L2BOARD,
+            DRC2_JSON, [L2BOARD])
+        four = four.result()
+        two = two.result() if two else None
+
+    r = four["pcb"]
     if r.returncode != 0:
         return False, "pcb.py:" + _tail(r)
-    dd, why = _drc(BOARD, DRC_JSON)
+    dd, why = four["drc"]
     if dd is None:
         return False, why
     r = _run([sys.executable, os.path.join(PROJECT, "verify", "drc_summary.py"),
@@ -314,22 +415,16 @@ def gate():
     if dd.get("schematic_parity"):
         return False, f"parity:{len(dd['schematic_parity'])}"
     for chk in (RULE_CHECKS[:1] if FAST else RULE_CHECKS):
-        r = _run([sys.executable, os.path.join(PROJECT, "verify", chk)])
+        r = four[chk]
         if r.returncode != 0:
             _mark_text(r)
             return False, f"{chk[:-3]}:" + _tail(r)
     if FAST:
         return True, "ok (fast: 4-layer DRC and check_pcb only)"
-    # 2-layer variant: same sources, rendered beside the board (make pcb2)
-    os.makedirs(L2DIR, exist_ok=True)
-    for name in ("thermometer-c6.kicad_pro", "thermometer-c6.kicad_sch"):
-        with open(os.path.join(PROJECT, name), "rb") as f:
-            open(os.path.join(L2DIR, name), "wb").write(f.read())
-    r = _run([sys.executable, os.path.join(HERE, "pcb.py")],
-             PCB_LAYERS="2", PCB_OUT_DIR=L2DIR)
+    r = two["pcb"]
     if r.returncode != 0:
         return False, "2L pcb.py:" + _tail(r)
-    dd, why = _drc(L2BOARD, DRC2_JSON)
+    dd, why = two["drc"]
     if dd is None:
         return False, "2L " + why
     n = sum(len(dd.get(k, [])) for k in
@@ -340,8 +435,7 @@ def gate():
         _mark_drc(dd, waived=())
         return False, f"2L drc:{n} ({first.get('type')})"
     for chk in RULE_CHECKS:
-        r = _run([sys.executable, os.path.join(PROJECT, "verify", chk), L2BOARD],
-                 PCB_LAYERS="2")
+        r = two[chk]
         if r.returncode != 0:
             _mark_text(r)
             return False, f"2L {chk[:-3]}:" + _tail(r)
@@ -603,6 +697,15 @@ def prescreen(tracks, vias, obst, ti, i, j, mid):
     for n2, x, y in vias:
         if n2 == net and _touch((x, y), old) and not _touch((x, y), new):
             return False, "via-tee"
+        # crossing an own-net via without ending on it: DRC's
+        # track_not_centered_on_via
+        if n2 == net and not _touch((x, y), old) and \
+                min(seg_pt_dist((x, y), a, b) for a, b in new) < VIA_R:
+            return False, "via-cross"
+        # a corner on an own-net via sits on its centre: an end near the
+        # centre but off it is track_not_centered_on_via too
+        if n2 == net and any(EPS < d(m, (x, y)) < VIA_R for m in mid):
+            return False, "via-offcentre"
     for n2, on_f, on_b, rect in obst["pads"]:
         if n2 != net or not (on_f if layer == "F.Cu" else on_b):
             continue
@@ -667,12 +770,14 @@ def clear(tracks, vias, obst, net, layer, w, new):
 
 def all_vias(vias):
     """Every via on the board as (net, x, y): signal vias and stitch vias,
-    whichever file the target is."""
+    whichever file the target is, and the 2-layer variant's own stitch vias,
+    which the gate checks too."""
     import pcb_layout as pl
     import pcb_routes as pr
     out, seen = [], set()
     for n, x, y in list(vias) + [(e[0], e[1], e[2]) for e in pr.VIAS] \
-            + [("GND", e[0], e[1]) for e in pl.STITCH]:
+            + [("GND", e[0], e[1]) for e in pl.STITCH] \
+            + [("GND", e[0], e[1]) for e in getattr(pl, "STITCH_2L", [])]:
         if (n, r3((x, y))) not in seen:
             seen.add((n, r3((x, y))))
             out.append((n, x, y))
@@ -687,14 +792,17 @@ def all_tracks(tracks):
     copper, so the screen sees every polyline. The rest is fixed on the first
     call, while the target still matches its file: pcb_layout.TRACKS carries
     a copy of the routes as imported, and a stale copy of a lane that has
-    since moved would stand in the screen as a phantom obstacle."""
+    since moved would stand in the screen as a phantom obstacle. The
+    2-layer variant's own links are in the rest: the gate checks the variant
+    too, and a move that only collides there would cost a gate cycle."""
     global _REST
     if _REST is None:
         import pcb_layout as pl
         import pcb_routes as pr
         seen = {(t[0], t[1], tuple(t[3])) for t in tracks}
         _REST = []
-        for n, l, w, pts in list(pl.TRACKS) + list(pr.TRACKS):
+        for n, l, w, pts in list(pl.TRACKS) + list(pr.TRACKS) \
+                + list(getattr(pl, "TRACKS_2L", [])):
             key = (n, l, tuple(tuple(p) for p in pts))
             if key not in seen:
                 seen.add(key)
@@ -760,10 +868,127 @@ def slides(pts):
     return out
 
 
+def _lane_beside(net, layer, a, b, sign, world):
+    """Offset of the nearest other-net lane parallel to a-b on its layer,
+    on the +normal (sign 1) or -normal side, within PACK_REACH and running
+    alongside it for PACK_OVERLAP or more; None when there is none."""
+    ln = d(a, b)
+    u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+    n = (-u[1] * sign, u[0] * sign)
+    best = None
+    for n2, l2, _w2, p2 in world:
+        if n2 == net or l2 != layer:
+            continue
+        for q1, q2 in _segs(p2):
+            lq = d(q1, q2)
+            if lq < PACK_OVERLAP or abs(u[0] * (q2[1] - q1[1])
+                                        - u[1] * (q2[0] - q1[0])) > 1e-6 * lq:
+                continue
+            off = (q1[0] - a[0]) * n[0] + (q1[1] - a[1]) * n[1]
+            if not 1e-6 < off <= PACK_REACH:
+                continue
+            t1 = (q1[0] - a[0]) * u[0] + (q1[1] - a[1]) * u[1]
+            t2 = (q2[0] - a[0]) * u[0] + (q2[1] - a[1]) * u[1]
+            if min(max(t1, t2), ln) - max(min(t1, t2), 0.0) >= PACK_OVERLAP:
+                best = off if best is None else min(best, off)
+    return best
+
+
+JOG = 0.45   # verify/tidy_survey.py: a sideways step this small is a jog
+
+
+def _jogs(pts):
+    """Jogs in one polyline, by tidy_survey's test: a segment under 1.2 mm
+    between two runs of 0.8 mm or more that are parallel and offset
+    sideways by JOG or less."""
+    n = 0
+    for q in range(1, len(pts) - 2):
+        pa, a, c, pc = pts[q - 1], pts[q], pts[q + 1], pts[q + 2]
+        if not 0.05 < d(a, c) < 1.2 or d(pa, a) < 0.8 or d(c, pc) < 0.8:
+            continue
+        u = ((a[0] - pa[0]) / d(pa, a), (a[1] - pa[1]) / d(pa, a))
+        v = ((pc[0] - c[0]) / d(c, pc), (pc[1] - c[1]) / d(c, pc))
+        if abs(u[0] * v[1] - u[1] * v[0]) > 0.02 or u[0] * v[0] + u[1] * v[1] < 0:
+            continue
+        off = abs((c[0] - a[0]) * -u[1] + (c[1] - a[1]) * u[0])
+        if 0.01 < off <= JOG:
+            n += 1
+    return n
+
+
+def _edge_gap(segs, half, size):
+    """Copper-to-edge distance of the nearest segment end."""
+    return min(min(p[0], p[1], size[0] - p[0], size[1] - p[1])
+               for s in segs for p in s) - half
+
+
+def pack_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
+             min_gain):
+    """The pack slide on track ti that frees most area: (area, ti, i, j,
+    mid, centre), or None. A run moves away from the board centre: the
+    sign of its normal's offset from the centre, the same anywhere along
+    the run's line, so a run never turns back as its neighbours move. The
+    slide is scanned outwards
+    from zero and stops at the first size the screen refuses, so a run never
+    hops over a via or a pad to a clear spot beyond it."""
+    net, layer, _w, pts = tracks[ti]
+    if net in SKIP_NETS:
+        return None
+    base = cost(pts)
+    best = None
+    for k, stops_neg, stops_pos, mid_at in slides(pts):
+        if any(per_net[net][r3(p)] >= 2 or r3(p) in vset
+               for p in pts[k:k + 2]):
+            continue
+        if (net, layer, r3(pts[k - 1]), r3(pts[k + 2]), PACK_KEY) in blacklist:
+            continue
+        a, b = pts[k], pts[k + 1]
+        ln = d(a, b)
+        n = (-(b[1] - a[1]) / ln, (b[0] - a[0]) / ln)
+        size = obst["size"]
+        off = (a[0] - size[0] / 2) * n[0] + (a[1] - size[1] / 2) * n[1]
+        if abs(off) < PACK_MID:
+            continue          # on the centre line: no side to pack towards
+        sign = 1 if off > 0 else -1
+        # close a gap to a lane, never move into open board
+        if _lane_beside(net, layer, a, b, sign, world) is None:
+            continue
+        top = min(stops_pos if sign > 0 else stops_neg, default=0.0)
+        floor = min(PACK_EDGE, _edge_gap([(a, b)], _w / 2, size))
+        jogs0 = _jogs(pts)
+        t, mid, nt = 0.0, None, 0.0
+        while nt + PACK_STEP <= top + 1e-9:
+            nt = round(nt + PACK_STEP, 4)
+            m = mid_at(sign * nt)
+            if cost(pts[:k] + list(m) + pts[k + 2:]) > base + 2e-4:
+                break
+            if _edge_gap([(p, p) for p in m], _w / 2, size) < floor - 1e-6:
+                break
+            if not prescreen(world, wvias, obst, ti, k - 1, k + 2, m)[0]:
+                break
+            # the neighbours it shortens keep CUT_LEFT or vanish: a stub
+            # between two corners is a jog
+            new = [pts[k - 1], *m, pts[k + 2]]
+            if all(d(new[q], new[q + 1]) >= CUT_LEFT - 1e-6
+                   for q in (0, len(new) - 2)) and \
+                    _jogs(pts[:k] + list(m) + pts[k + 2:]) <= jogs0:
+                t, mid = nt, m
+        if mid is None or t < SLIDE_MIN:
+            continue
+        area = t * d(a, b)
+        if area >= min_gain and not (best and area <= best[0]):
+            best = (area, ti, k - 1, k + 2, tuple(mid),
+                    ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))
+    return best
+
+
 def best_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
              min_gain, screened=None):
     """The move on track ti that lowers its cost most and survives the
     pre-screen: (gain, ti, i, j, mid, centre), or None."""
+    if PACK:
+        return pack_for(ti, tracks, world, wvias, obst, per_net, vset,
+                        blacklist, min_gain)
     net, layer, _w, pts = tracks[ti]
     if net in SKIP_NETS:
         return None
@@ -800,28 +1025,30 @@ def best_for(ti, tracks, world, wvias, obst, per_net, vset, blacklist,
         """Largest size <= top the screen passes, found by bisection (a
         larger one is assumed no easier); halved while the gate has refused
         it. Returns (mid, gain) or None."""
+        def fits(t):
+            return prescreen(world, wvias, obst, ti, i, j, mid_at(t))[0]
+
         def ok(t):
             mid = mid_at(t)
-            if black(i, j, mid):
-                return None
-            return mid if prescreen(world, wvias, obst, ti, i, j, mid)[0] \
-                else None
+            return mid if fits(t) and not black(i, j, mid) else None
 
+        # the largest size the screen passes, by bisection
         t = fit(top)
-        mid = ok(t) if t >= CUT_MIN else None
-        if mid is None:
+        if t < CUT_MIN or not fits(t):
             lo, hi = 0.0, top
             while hi - lo > CUT_STEP:
                 m = (lo + hi) / 2
-                if ok(m) is not None:
+                if fits(m):
                     lo = m
                 else:
                     hi = m
             t = fit(math.floor(lo / CUT_STEP) * CUT_STEP)
+        mid = ok(t) if t >= CUT_MIN else None
+        # halved while the screen or the gate refuses it; a refused size is
+        # never retried a hair smaller
+        while mid is None and t >= 2 * CUT_MIN:
+            t = fit(math.floor(t / 2 / CUT_STEP) * CUT_STEP)
             mid = ok(t) if t >= CUT_MIN else None
-            while mid is None and t >= 2 * CUT_MIN:
-                t = fit(math.floor(t / 2 / CUT_STEP) * CUT_STEP)
-                mid = ok(t) if t >= CUT_MIN else None
         if mid is None:
             return None
         return mid, base - cost(pts[:i + 1] + list(mid) + pts[j:])
@@ -958,6 +1185,8 @@ def _context(key, world, wvias):
     is worth another try once this changes."""
     import hashlib
     net, layer, a, b, mid = key
+    if mid == PACK_KEY:      # a refused pack slide: the run between a and b
+        mid = ()
     box = _box([a, *mid, b], NEAR)
     near = sorted((n, tuple(map(r3, (p, q))))
                   for n, lay, _w, pts in world if lay == layer and n != net
@@ -967,6 +1196,46 @@ def _context(key, world, wvias):
     import pcb_layout as pl
     two = repr((pl.TRACKS_2L, pl.STITCH_2L, pl.STITCH_DROP_2L))
     return hashlib.sha1(repr((near, nv, two)).encode()).hexdigest()[:12]
+
+
+def _via_context(v, world, wvias):
+    """Hash of the other copper within NEAR of via v, on every layer: a
+    refused via is worth another try once this changes."""
+    import hashlib
+    import pcb_layout as pl
+    box = _box([v], NEAR)
+    near = sorted((n, lay, tuple(map(r3, (p, q))))
+                  for n, lay, _w, pts in world
+                  for p, q in _segs(pts) if _hit(_box([p, q]), box)
+                  and r3(p) != v and r3(q) != v)
+    nv = sorted((n, r3((x, y))) for n, x, y in wvias
+                if r3((x, y)) != v and _hit(_box([(x, y)]), box))
+    two = repr((pl.TRACKS_2L, pl.STITCH_2L, pl.STITCH_DROP_2L))
+    return hashlib.sha1(repr((near, nv, two)).encode()).hexdigest()[:12]
+
+
+def _via_refusals(target, world, wvias):
+    """(the vias whose recorded refusal still stands, the other rows)."""
+    try:
+        rows = json.load(open(REJECTED))
+    except FileNotFoundError:
+        return set(), []
+    live, other = set(), []
+    for row in rows:
+        if row["target"] != target:
+            other.append(row)
+        elif row["context"] == _via_context(tuple(row["from"]), world, wvias):
+            live.add(tuple(row["from"]))
+    return live, other
+
+
+def _save_via_refusals(target, other, refused, world, wvias):
+    """Record each refused via with the copper around it as left."""
+    save_rejected(other + [
+        {"target": target, "net": net, "layer": "", "from": list(v),
+         "to": list(x), "path": [], "gain": round(g, 2), "reason": why,
+         "context": _via_context(v, world, wvias)}
+        for v, (net, x, g, why) in sorted(refused.items())])
 
 
 def load_rejected(world, wvias):
@@ -979,7 +1248,7 @@ def load_rejected(world, wvias):
     for r in rows:
         key = (r["net"], r["layer"], tuple(r["from"]), tuple(r["to"]),
                tuple(tuple(p) for p in r["path"]))
-        if r["target"] != TARGET or r["target"] == "sigvias":
+        if r["target"] != TARGET or r["target"] in ("sigvias", "vias"):
             keep.append(r)
         elif _context(key, world, wvias) == r["context"]:
             live.add(key)
@@ -1076,11 +1345,13 @@ def via_candidates(tracks, obst, blacklist):
                and rect[1] <= run[0][1] <= rect[3]]
         if not pad:
             continue
+        if v in blacklist:
+            continue    # refused once: a step further along fails alike
         total = sum(d(run[q], run[q + 1]) for q in range(len(run) - 1))
         s = VIA_STEP
         while s < total - VIA_MIN_GAIN:
             p, head = _along(run, s)
-            if ("via", v, p) not in blacklist and via_ok(p, world, wvias, obst, v):
+            if via_ok(p, world, wvias, obst, v):
                 new = head if k == len(pts) - 1 else list(reversed(head))
                 out.append((total - s, ti, v, p, new))
                 break
@@ -1112,10 +1383,17 @@ def write_via(tracks, ti, old_xy, new_xy, new_pts):
     return True
 
 
+def _stitch_world(tracks):
+    import pcb_layout as pl
+    stitch = [r3((e[0], e[1])) for e in pl.STITCH]
+    return all_tracks(tracks), all_vias([("GND", x, y) for x, y in stitch])
+
+
 def vias_main(dry):
     tracks, _ = load()
     obst = load_obstacles()
-    blacklist = set()
+    blacklist, other = _via_refusals("vias", *_stitch_world(tracks))
+    refused = {}
     moved = gates = 0
     if dry:
         cands = via_candidates(tracks, obst, blacklist)
@@ -1141,9 +1419,11 @@ def vias_main(dry):
             tracks, _ = load()
         else:
             open(LAYOUT, "w").write(before)
-            blacklist.add(("via", v, p))
+            blacklist.add(v)
+            refused[v] = ("GND", p, gain, reason)
             print(f"GND via {v} -> {p}  rejected: {reason}", flush=True)
     ok, reason = gate()
+    _save_via_refusals("vias", other, refused, *_stitch_world(tracks))
     print(f"\n=== straighten --vias summary ===\nmoved {moved} vias, "
           f"{gates} gate cycles; final gate: {reason}")
     if not ok:
@@ -1229,9 +1509,9 @@ def sigvia_candidates(tracks, vias, obst, blacklist):
                                for q in (pts[0], pts[-1]))
                        for t, (n, _l, _w, pts) in enumerate(world)):
                     continue
+                if v in blacklist:
+                    continue    # refused once: its other sites fail alike
                 for x, bend in _sigvia_sites(a, b, v):
-                    if (net, v, x) in blacklist:
-                        continue
                     tails = {"a": [[]], "b": [[]]}
                     if bend:
                         tails[bend] = one_bend(a if bend == "a" else b, x)
@@ -1291,14 +1571,9 @@ def write_sigvia(tracks, vias, cand):
 def sigvias_main(dry):
     tracks, vias = load()
     obst = load_obstacles()
-    blacklist = set()
-    try:
-        rows = json.load(open(REJECTED))
-    except FileNotFoundError:
-        rows = []
-    for r in rows:
-        if r["target"] == "sigvias":
-            blacklist.add((r["net"], tuple(r["from"]), tuple(r["to"])))
+    blacklist, other = _via_refusals("sigvias", all_tracks(tracks),
+                                     all_vias(vias))
+    refused = {}
     l0 = length(tracks)
     if dry:
         cands = sigvia_candidates(tracks, vias, obst, blacklist)
@@ -1326,14 +1601,12 @@ def sigvias_main(dry):
         else:
             open(ROUTES, "w").write(before)
             _ON_DISK[:] = disk
-            blacklist.add((net, v, x))
-            rows.append({"target": "sigvias", "net": net, "layer": "",
-                         "from": list(v), "to": list(x), "path": [],
-                         "gain": round(gain, 2), "reason": reason,
-                         "context": ""})
+            blacklist.add(v)
+            refused[v] = (net, x, gain, reason)
             print(f"{net} via {v} -> {x}  rejected: {reason}", flush=True)
     ok, reason = gate()
-    save_rejected(rows)
+    _save_via_refusals("sigvias", other, refused, all_tracks(tracks),
+                       all_vias(vias))
     print(f"\n=== straighten --sigvias summary ===\nmoved {moved} vias, "
           f"track length {l0:.2f} -> {length(tracks):.2f} mm, "
           f"{gates} gate cycles; final gate: {reason}")
@@ -1346,8 +1619,9 @@ def sigvias_main(dry):
 def main():
     args = sys.argv[1:]
     dry = "--dry-run" in args
-    global MIN_GAIN, MAX_SPAN, TARGET, FAST
+    global MIN_GAIN, MAX_SPAN, TARGET, FAST, PACK
     FAST = "--fast" in args
+    PACK = "--pack" in args
     if "--min-gain" in args:
         MIN_GAIN = float(args[args.index("--min-gain") + 1])
     if "--span" in args:
@@ -1408,7 +1682,8 @@ def main():
     accepted = 0
     it = 0
     while True:
-        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst)
+        picks, _ = plan(tracks, vias, blacklist, MIN_GAIN, obst,
+                        cap=PACK_CAP if PACK else None)
         if not picks:
             break
         it += 1
@@ -1426,6 +1701,8 @@ def main():
             k, why, good = culprit(tracks, picks, vias, stats)
             reason, how = why or reason, "bisection"
         bad = picks[k]
+        if PACK:
+            bad = bad[:6] + (bad[6][:4] + (PACK_KEY,),) + bad[7:]
         rejected.append({
             "target": TARGET, "net": bad[6][0], "layer": bad[6][1],
             "from": list(bad[6][2]), "to": list(bad[6][3]),

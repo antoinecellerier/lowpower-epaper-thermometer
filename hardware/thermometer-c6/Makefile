@@ -184,11 +184,7 @@ gate: check
 # skill). Slow: one render + DRC pair per candidate batch. Rerun until the
 # three summaries accept nothing, then `make gate` and commit.
 tidy:
-	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py
-	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --layout
-	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --vias
-	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py --sigvias
-	PYTHONDONTWRITEBYTECODE=1 python3 generator/straighten.py
+	PYTHONDONTWRITEBYTECODE=1 python3 generator/tidy.py
 	python3 verify/tidy_survey.py
 
 gerbers2: pcb2
