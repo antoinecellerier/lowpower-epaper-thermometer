@@ -10,6 +10,10 @@ Usage: python3 verify/track_rules.py [BOARD]
      keep-out rule area (the track stops short of the keep-out instead).
   b. No segment shorter than 0.01 mm.
   c. No width change where exactly two segments of one net meet outside a pad.
+  d. A via that a same-net track's copper touches on a layer has a track end
+     on its centre on that layer. A track that only passes over the via, or
+     stops short with its copper overlapping it, connects for DRC but is not
+     attached in the GUI: dragging it leaves the via behind.
 
 Exits 1 when any rule is broken, 0 otherwise.
 """
@@ -26,6 +30,15 @@ from geom import load, rel  # noqa: E402
 
 CENTRE_TOL = 0.002
 SLIVER = 0.01
+
+
+def seg_dist(p, a, b):
+    """Distance from p to the segment a-b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ln = dx * dx + dy * dy
+    t = 0.0 if ln == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx
+                                               + (p[1] - a[1]) * dy) / ln))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
 
 
 def check(board):
@@ -63,6 +76,19 @@ def check(board):
                 round(t.GetWidth() / 1e6, 3))
 
     out = []
+    for v in board.GetTracks():
+        if v.Type() != pcbnew.PCB_VIA_T:
+            continue
+        c, r = rel(v.GetPosition()), v.GetWidth(pcbnew.F_Cu) / 2e6
+        for lay in (pcbnew.F_Cu, pcbnew.B_Cu):
+            near = [(a, e) for t, a, e in segs
+                    if t.GetNetname() == v.GetNetname() and t.GetLayer() == lay
+                    and seg_dist(c, a, e) < r + t.GetWidth() / 2e6]
+            if near and not any(math.dist(c, p) <= CENTRE_TOL
+                                for a, e in near for p in (a, e)):
+                out.append(f"d: {v.GetNetname()} via at ({c[0]:.3f}, "
+                           f"{c[1]:.3f}) has {pcbnew.LayerName(lay)} copper "
+                           f"over it but no track end on its centre")
     for t, a, e in segs:
         net, lay = t.GetNetname(), t.GetLayer()
         if math.dist(a, e) < SLIVER:
