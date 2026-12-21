@@ -494,3 +494,34 @@ Source: `local/captures/radio-20261221-bat/ppk2-20261221T141033.ppk2`.
 
 Open: the radio's sleep current on a meter that averages both directions; the
 whole board's sleep current before and after its first redraw.
+
+## Whole XIAO board on its BAT pads, radio removed step by step, 2026-12-21
+
+The board sleeps at 14.0 uA whether the radio is wired, unpowered or removed. Its
+input current is a train of teeth with the radio module out and every logic lead
+off, so the train is the board's own.
+
+PPK2 source mode at 4200 mV on the BAT pads, no USB, logic leads off; Power
+Profiler app (v4.4.1). `75835f5-dirty`, `-DDISABLE_USB_WINDOW`. Five captures
+from 15:17:37; one is 1.9 s long and not used.
+
+| Set-up | Sleep, median of 1 s means | n | Wake, charge |
+|---|---|---|---|
+| Radio wired | **13.96 uA** (13.86 to 14.12) | 31 | 2.858 mC |
+| Radio's 3.3 V lead off | 14.00 uA (13.95 to 14.10) | 10 | 2.863 mC |
+| Radio module out | 13.94 uA (13.91 to 14.01) | 7 | 2.881 mC |
+| Module out, 100k pull-up out | 13.97 uA (13.94 to 14.02) | 8 | 2.861 mC |
+
+Every wake lasts 135 ms above 0.5 mA at 21.1 to 21.2 mA, peaking at 37 to 40 mA,
+whatever the radio's state. Whether the radio had power in the first capture
+is not recorded. Every fifth second reads 16.7 to 17.9 uA. The teeth come about
+105 a second, every 9.5 ms. Each jumps to about 42 uA and decays to about 6 uA.
+That fits the XIAO's buck regulator in pulse mode, an inference. In the
+pre-radio 4.2 V capture of 2026-07 (`notes.md`) its pulses were narrow 2 to 8
+mA spikes, a different shape.
+
+Source: `local/captures/radio-20261221-bat/` (the four `*-PPK2-4200m*-bat*.ppk2`
+files).
+
+Open: the same board on a build without the radio; why the pulse shape differs
+from July.
