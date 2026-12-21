@@ -608,3 +608,33 @@ Source: `local/captures/radio-20261221-clean/` (`clean.bin`, `clean.txt`; the
 SDR log there is local only, as it holds another house's messages).
 
 Open: an order at 10 dBm on this supply.
+
+## A wake with an order, at the battery, XIAO rig, 2026-12-21
+
+From deep sleep, a wake that sends an order at -2 dBm costs the battery 4.22 mC,
+of which the 90 ms on air takes 2.96 mC. A redraw costs 85 mC, twenty orders.
+
+PPK2 source mode at 4200 mV on the BAT pads, no USB; radio on the XIAO's 3V3
+rail, D0 on NSS, D1 on the panel gate. `seeed_xiao_esp32c6_heat_release`,
+`2b87c61-dirty`, -2 dBm, made-up address. `tools/ppk2.py live`, 359 s from
+16:28:40, the board booting at power-up; NTP synced at that boot.
+
+| Event | Charge | Duration, mean, peak | n |
+|---|---|---|---|
+| Wake with an order, from deep sleep | **4.223 mC** | 143 ms, 26.0 mA, 64 mA | 1 |
+| Its part before the first NSS edge | 1.247 mC | 51 ms | 1 |
+| Its part from first to last NSS edge, 144 edges | 2.955 mC | 90.4 ms, 32.7 mA | 1 |
+| Wake without order or redraw | 1.279 mC | 55.5 ms, 17.0 mA, 42 mA | 1 |
+| Wake with a redraw | 84.96 and 85.36 mC | 4.02 s, 21.0 to 21.2 mA, 0.86 A | 2 |
+| Low-power core read | 3 to 4 uC | 3.6 ms | 2 |
+| Asleep, radio powered, 1 s means | 13.9 to 14.6 uA | | 300 |
+
+The order adds 2.94 mC to a wake, where the radio alone draws 1.70 mC from its
+3.3 V rail; the rest is the processor awake through the burst and the
+regulator's loss. The sleep current matches the radio-free board's 14.0 uA.
+The first order, at 6.8 s, went out inside the boot and is not counted.
+
+Source: `local/captures/radio-20261221-batwake/batwake.bin`.
+
+Open: how many orders and redraws heating adds in a real room, from the heating
+log of room B.
