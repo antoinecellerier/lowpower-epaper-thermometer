@@ -2,7 +2,7 @@
 #include "HeatLink.h"
 #include "X2dFrame.h"
 
-// Timing rules and the evidence for each: acova-sdr docs/integration-control.md.
+// Timing rules and the evidence for each: acova-x2d docs/integration-control.md.
 struct X2dConfig {
   X2dAddress address = {HEAT_X2D_TEST_HOUSE, 0x00};
   uint32_t freq_hz = 868350000;

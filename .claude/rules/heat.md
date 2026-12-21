@@ -8,7 +8,8 @@ paths:
 # Heater control rules
 
 Design and contracts: `docs/heater-control.md`. Protocol facts and the evidence
-for each timing rule: the acova-sdr repository, not this one.
+for each timing rule: the [acova-x2d](https://github.com/antoinecellerier/acova-x2d)
+repository, not this one.
 
 - **Transmitting is a real-world action.** The link has no authentication. Send
   to a real house code only when the user asks for that test; every bench build

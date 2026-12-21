@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate vectors.h from the reference X2D encoder.
 
-    ./gen_vectors.py ~/stuff/acova-sdr > vectors.h
+    ./gen_vectors.py ~/stuff/acova-x2d > vectors.h
 
 The reference (x2d_encode.py there) is checked against captured bursts by that
 repository's own tests. Only the made-up address 1234/00 appears here: a real

@@ -162,8 +162,9 @@ component for no real benefit when the divider is switched off during sleep.
 ## RFM69CW radio on the XIAO rig
 
 For [heater control](heater-control.md), rig `xiao-bigscreen-heat`. Designed in
-acova-sdr `docs/integration-hardware.md` (read at `afd23d4`). Built on the
-breadboard prototype, 2026-12-19.
+[acova-x2d](https://github.com/antoinecellerier/acova-x2d)
+`docs/integration-hardware.md` (read at `fc9002c`). Built on the breadboard
+prototype, 2026-12-19.
 
 | RFM69CW pad | XIAO pin | Note |
 |---|---|---|

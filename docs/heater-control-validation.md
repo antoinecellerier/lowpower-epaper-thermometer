@@ -5,7 +5,8 @@ Flashes are logged as device-state rows in
 [history-store-validation.md](history-store-validation.md), as for every build.
 
 Addresses are the made-up `1234/00` unless an entry says otherwise. Pass anything
-pasted from a decoder through acova-sdr's `sanitize.py` first.
+pasted from a decoder through `sanitize.py` from
+[acova-x2d](https://github.com/antoinecellerier/acova-x2d) first.
 
 ## Results
 
@@ -117,7 +118,7 @@ the short had cleared, or the fault needs power.
 
 | Candidate | For | Against |
 |---|---|---|
-| Intermittent short to 3V3 at radio module 2 | silent twice on other boards on 2026-12-19, without a panel (acova-sdr `docs/LOG.md`); NSS changed too | OL once unplugged |
+| Intermittent short to 3V3 at radio module 2 | silent twice on other boards on 2026-12-19, without a panel (acova-x2d `docs/LOG.md`); NSS changed too | OL once unplugged |
 | Radio or panel driving SCK high while powered | OL once unplugged | SCK is an input on both |
 | Pad hold latched in the chip | gives the same SCK readings | nothing in `src/` or `ulp/` sets one; does not explain NSS; hold register not read |
 
@@ -295,7 +296,7 @@ power gate. 20 min at 100 kSps, 11:16 to 11:36 local.
 An order step opens with 3 ms near 1.35 mA, then 87 ms at 28 to 40 mA in 1 ms
 means, then sleep.
 
-Against the datasheet figures acova-sdr's battery estimate uses
+Against the datasheet figures acova-x2d's battery estimate uses
 (`docs/integration-battery.md` there):
 
 | | Datasheet | Measured |
@@ -585,7 +586,7 @@ On a clean supply the radio sleeps at 0.207 uA and an order at -2 dBm costs
 As [the entry above](#radio-asleep-on-a-bench-fed-3v3-rail-xiao-rig-2026-12-21),
 with D0 on NSS and D1 on the panel gate, captured by `tools/ppk2.py live`, whose
 stream keeps negative samples. 719 s from 16:03:32; RST at 16:04:00; a finger
-on the sensor 16:09:00 to 16:09:30. SDR: acova-sdr `x2d_live.py` from 16:05:57.
+on the sensor 16:09:00 to 16:09:30. SDR: acova-x2d `x2d_live.py` from 16:05:57.
 
 | Figure | Value | n |
 |---|---|---|

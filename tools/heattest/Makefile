@@ -13,7 +13,7 @@ HEAT_SRCS := $(filter-out %/Heat.cpp,$(wildcard $(ROOT)/src/heat/*.cpp))
 TEST_SRCS := $(wildcard *.cpp)
 OBJS := $(patsubst $(ROOT)/src/heat/%.cpp,build/heat_%.o,$(HEAT_SRCS)) $(TEST_SRCS:%.cpp=build/%.o)
 HDRS := $(wildcard *.h stubs/*.h stubs/*/*.h $(ROOT)/src/heat/*.h)
-ACOVA ?= $(HOME)/stuff/acova-sdr
+ACOVA ?= $(HOME)/stuff/acova-x2d
 
 .PHONY: all vectors clean
 all: build/heattest build/replay

@@ -4,8 +4,9 @@ Optional thermostat for X2D heater receivers, over an SX1231 radio. Bench result
 [heater-control-validation.md](heater-control-validation.md).
 
 The protocol facts, the evidence behind each timing rule and the plans for later
-features are in the acova-sdr repository, `docs/integration.md` and the files it
-links (read at `afd23d4`). This file covers what this firmware does.
+features are in the [acova-x2d](https://github.com/antoinecellerier/acova-x2d) repository,
+`docs/integration.md` and the files it links (read at `fc9002c`). This file covers
+what this firmware does.
 
 ## Build selection
 
@@ -46,7 +47,7 @@ would also need the build errors in `HeatConfig.h` as checks at run time:
 | `HEAT_COMFORT_START`, `HEAT_COMFORT_END` | 0, 0 | comfort hours, in minutes after local midnight; equal means all day |
 | `HEAT_MAX_C` | 25.0 | no demand at or above this reading |
 | `HEAT_X2D_HOUSE`, `HEAT_X2D_SRC` | `0x1234`, `0x00` | the made-up address; a real one goes in `include/local-secrets.h` only |
-| `HEAT_X2D_POWER_DBM` | -2 | transmit power, -18 to 10; the radio layer caps it at 10. -2 is the lowest a real heater decoded (acova-sdr); on air it is 9 dB below 10 and 10 dB above -4, as the radio's power jumps between -3 and -2 |
+| `HEAT_X2D_POWER_DBM` | -2 | transmit power, -18 to 10; the radio layer caps it at 10. -2 is the lowest a real heater decoded (acova-x2d); on air it is 9 dB below 10 and 10 dB above -4, as the radio's power jumps between -3 and -2 |
 
 The target is eco until the clock is set. Heating starts at the start of the
 comfort hours, so the room reaches the target some time after.
@@ -250,7 +251,7 @@ the address and undefined-behaviour sanitizers.
 | `test_panel.cpp` | the sign on the panel: each cause of a fault, the edges of a cycle, a day of the real controller |
 | `check_log.py` | that run, read back by `heatlog.py` and replayed: no decision may differ, nor the heat of any day |
 
-`make -C tools/heattest vectors ACOVA=<acova-sdr>` regenerates the vectors.
+`make -C tools/heattest vectors ACOVA=<acova-x2d>` regenerates the vectors.
 The simulated room says the loop is sound, not that its constants suit a real one.
 
 ## Before a real heater
@@ -282,7 +283,7 @@ last two days:
 | Sensor reads 8 C low | 20.1 to 24.5 C | 92 % | yes |
 
 A wrong reading is limited, not detected: one sensor cannot tell that it is
-wrong. The longer-term detectors are in acova-sdr `docs/integration-control.md`,
+wrong. The longer-term detectors are in acova-x2d `docs/integration-control.md`,
 "Knowing whether the heaters follow".
 
 ## Not built

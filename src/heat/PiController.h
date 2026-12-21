@@ -5,7 +5,7 @@
 // cycle for a whole percentage of it.
 struct PiConfig {
   // Cycle and limits are the thermostat's being replaced (confirmed in the
-  // acova-sdr captures). Band and integral time are guesses to tune on a heater.
+  // acova-x2d captures). Band and integral time are guesses to tune on a heater.
   uint16_t cycle_s = 900;
   uint16_t min_on_s = 153;
   uint16_t min_off_s = 99;

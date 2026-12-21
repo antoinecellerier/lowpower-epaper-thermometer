@@ -6,8 +6,9 @@
 #define HEAT_X2D_TEST_HOUSE 0x1234
 
 // X2D messages and their on-air form. The format is documented in the
-// acova-sdr repository (FINDINGS.md); x2d_encode.py there is the reference, and
-// tools/heattest holds this to it byte for byte.
+// acova-x2d repository (https://github.com/antoinecellerier/acova-x2d,
+// FINDINGS.md); x2d_encode.py there is the reference, and tools/heattest holds
+// this to it byte for byte.
 
 struct X2dAddress {
   uint16_t house;
