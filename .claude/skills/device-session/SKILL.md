@@ -277,10 +277,10 @@ all three at once.
 - **Ampere meter is the default** — the PPK2 does not source at all, so no rail
   can be over-volted however the leads are attached. Use it whenever the board
   is externally powered.
-- **The PPK2's LED shows its mode**, a check at a glance: blue in ampere-meter
-  mode (seen 2026-12-21). Red in source mode and green while idle come from
-  community write-ups only: Nordic's user guide does not document the colours.
-  `live` prints the colour to expect.
+- **The PPK2's LED shows its mode**, a check at a glance: flashing green before
+  a mode is set, blue in ampere-meter mode, red in source mode, all seen on this
+  bench. Nordic's user guide does not document the colours. `live` prints the
+  colour to expect.
 - Sourcing needs an explicit `--rail {bat,3v3}`, is **clamped per rail as a
   refusal rather than a clip**, and demands a typed confirmation naming the
   connection. A rail that differs from the last sourced run forces a re-confirm.

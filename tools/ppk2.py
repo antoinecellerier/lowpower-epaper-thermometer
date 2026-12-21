@@ -1815,11 +1815,11 @@ def _overcurrent_msg(peak_ma, rail):
 
 
 # The PPK2's LED, as a check on the mode it is in. Nordic's user guide does not
-# document the colours: blue was seen here (2026-12-21, after `live` set ampere
-# mode); red and green come from community write-ups only.
+# document the colours; these were seen on this bench: flashing green before a
+# mode is set, blue once `live` set ampere mode (2026-12-21), red when sourcing.
 PPK2_LED = {
-    "ampere": "PPK2 LED: blue in ampere-meter mode (seen on this bench)",
-    "source": "PPK2 LED: red reported for source-meter mode (community sources, not yet seen here)",
+    "ampere": "PPK2 LED: blue in ampere-meter mode (flashing green means no mode set yet)",
+    "source": "PPK2 LED: red in source-meter mode (flashing green means no mode set yet)",
 }
 
 
