@@ -21,7 +21,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
 | Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module` |
-| D2 | stays SS14 | the part the sleep floor was measured with |
+| D2 | stays SS14, pending the leakage check | the part the sleep floor was measured with; see [before ordering](#before-ordering-2026-12-21) |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
 | Charger input cap | C30 4.7µF/50V (C98192) added from VBUS to GND, 2.0mm from U4.4, 2026-11-12 | C5, the only other VBUS capacitor, is 29.4mm from the charger's VDD pin |
@@ -38,6 +38,34 @@ Five candidate rows below describe rev A copper that the re-layout replaces:
 board shrink, Q1 to H1, USB symmetry, sensor placement and GND under USB. A
 read-only pcbnew audit on 2026-11-12 disputed several of their figures. The
 disputed figures are noted in each section and were not re-proved.
+
+## Before ordering, 2026-12-21
+
+Rev A sleeps about 4 to 5 µA above the XIAO at the same battery voltage, and
+part of that is unexplained. Rev B keeps rev A's power tree, so the gap is
+attributed before the order.
+
+| Floor at 4.2 V, battery input | Value | Source |
+|---|---|---|
+| XIAO + T81, radio-free build, 2026-12-21 | 14.08 µA | [validation log](../../docs/heater-control-validation.md#whole-xiao-board-on-its-bat-pads-radio-removed-step-by-step-2026-12-21) |
+| Rev A board 1 + 200x200, 2026-07-29 | 18.3 µA | [notes.md](../../docs/notes.md#thermometer-c6-rev-a-board-1-hour-long-capture-2026-07-29-evening) |
+| Rev A board 2 + T81, 2026-08-11 | 19.05 µA | [notes.md](../../docs/notes.md#first-power-figures-for-the-deployment-configuration-rev-a-board-2--t81-2026-08-11) |
+
+None of the three has an ambient temperature logged beside the capture. The
+XIAO draws 14.59 µA fed at 3.3 V past its regulator. That load plus the
+RT9080's 2 µA typical makes 16.6 µA, so 1.7 to 2.5 µA of rev A's floor is
+unattributed (estimate). Candidates are D2's reverse leakage, the MCP73831's
+battery-pin leakage, and temperature.
+
+| Gate | Expected | Observed | Date |
+|---|---|---|---|
+| VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | | |
+| The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
+| Sleep floor of rev A board 2 on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in; the difference is the panel's share | | |
+
+D2 is a hardware decision: the low-leakage fallback, PMEG6010 class, has no SMA
+drop-in, so taking it changes the footprint. A VBUS reading does not separate
+D2 from leakage through U4 into VBUS. If it is high, lift D2 and read again.
 
 ## Layout state, 2026-11-13
 
