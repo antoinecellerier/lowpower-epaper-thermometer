@@ -1385,7 +1385,8 @@ the simulator no curve moves by more than 2 px, but for 4 pixels at a jump in th
 data, where the old spline overshot it.
 
 Open:
-- the charge of a redraw since `85ac4a7`, on the PPK2;
+- the charge of a redraw since `85ac4a7` and `852d168`, on the PPK2. `852d168`
+  sends the image in blocks: a redraw on USB takes 1471 ms, from 1916;
 - the daily budgets use 36.77 mC, so they are low for a board on older firmware
   with a full history.
 
