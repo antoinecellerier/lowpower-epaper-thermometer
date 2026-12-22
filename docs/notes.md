@@ -1145,12 +1145,27 @@ ambient drift between sessions, the panel (`EPD_POWER_GATE` cuts its rail, but
 24 FPC lines run to driver GPIOs and the T81 has a far larger array behind them
 than the 200x200).
 
+Checked 2026-12-22 against board 1's
+[floor from 33 to 43 °C](#board-1--t81-sleep-floor-and-d2s-leakage-from-33-to-43-c-2026-12-22),
+carried down by its fit. Board 1's 18.3 µA fits the 27 °C noted, 18.28 µA on the
+curve. Board 2's 19.05 µA would take 30.5 °C. Four other rigs logged 25.5 to
+26.4 °C indoors in the hours of that capture, 17:29 to 18:29 on 2026-08-11
+(`local/archives/hist-*-20260823.bin`), where the curve gives 18.0 to 18.2 µA.
+The temperature at board 2 itself was not recorded, and that bench got afternoon
+sun, not always shaded. Passing sun does not fit the captures: the hour-long one
+holds 50.7 min without a redraw, which a change of about 0.1 °C triggers, and the
+20-minute one after it stays within 0.02 µA from its third minute on. A bench
+steadily 4 °C warmer than the other rigs is not excluded, only unlikely.
+
 Open:
 - floor captures on board 2 with the FPC plugged and unplugged, back to back in
   one session, with an ambient reading each. Run on board 1 on 2026-12-22: the
   panel adds 0.02 µA
   ([entry](#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)).
   Board 2 itself was not repeated.
+- board 2's floor at a known temperature once its pack is empty, on the firmware
+  it carries and then on current firmware. Board 1's curve gives 17.2 µA at
+  20.5 °C.
 
 ## Budget as measured 2026-08-11 (thermometer-c6 board 2 + T81, the deployment config)
 
