@@ -691,4 +691,16 @@ Running. The heater obeyed the boot's order at -2 dBm through a wall.
 Readings before 19:16 are not of room B, and charging may have warmed the
 sensor.
 
+Panel, 2026-12-22 23:30, from a photo: 16.9 C,
+`! NOSYNC x1 1d ! DRIFT +159s/1d +1777ppm n6 +-11%`,
+`#281 r102 lp1844 1d6h tx99 s1d`. One daily resync has failed since the flash:
+the count was 0 in the last snapshot before it, and the last success is the one
+at power-on. The XIAO's WiFi reception is poor where it stands; the rev A board
+beside it syncs fine (`s13d`, no badge, same photo).
+
+Room conditions: door closed all day on 2026-12-22, the undisturbed reference.
+It is usually open during the day, so later days should be noisier. That day's
+curve, estimated from the photo: about 0.3 C over the 17.5 C target at the end of
+the warm-up, then 17.4 to 17.5 C until 22:00. The heating log has the real figures.
+
 Open: everything the heating log answers, at the harvest in about a week.
