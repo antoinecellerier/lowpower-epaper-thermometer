@@ -985,7 +985,7 @@ void start_deep_sleep()
   // sleep interval. Only meaningful while VBUS reads low — a wake-on-high armed
   // against a level that is already high fires immediately and forever. The
   // cable-already-in case is covered by the shortened safety net above instead.
-  if (!vbus_present())
+  if (!vbus_present() && gpio_get_level((gpio_num_t)VBUS_SENSE_GPIO) == 0)
     app_enable_gpio_high_wakeup(VBUS_SENSE_GPIO);
 #endif
   fflush(stdout);
@@ -1828,6 +1828,27 @@ uint32_t read_battery_level(bool *valid)
 #endif
 }
 
+#if defined(THERMOMETER_C6_BOARD)
+// Millivolts at VBUS_SENSE_GPIO, uncalibrated, or -1. Leaves the pin a digital input.
+static int vbus_sense_mv(const gpio_config_t *digital)
+{
+  adc_oneshot_unit_handle_t unit;
+  adc_oneshot_unit_init_cfg_t ucfg = {};
+  ucfg.unit_id = ADC_UNIT_1;
+  if (adc_oneshot_new_unit(&ucfg, &unit) != ESP_OK)
+    return -1;
+  adc_oneshot_chan_cfg_t ccfg = {};
+  ccfg.atten = ADC_ATTEN_DB_12;
+  ccfg.bitwidth = ADC_BITWIDTH_DEFAULT;
+  int raw = 0;
+  const bool ok = adc_oneshot_config_channel(unit, ADC_CHANNEL_4, &ccfg) == ESP_OK
+               && adc_oneshot_read(unit, ADC_CHANNEL_4, &raw) == ESP_OK;
+  adc_oneshot_del_unit(unit);
+  gpio_config(digital);
+  return ok ? raw * 3300 / 4095 : -1;
+}
+#endif
+
 // USB presence. With VBUS attached, VBAT_ADC reads the charger CV node, so
 // SoC-based decisions (especially permanent shutdown) must be suppressed.
 bool vbus_present()
@@ -1841,7 +1862,13 @@ bool vbus_present()
   cfg.pull_up_en = GPIO_PULLUP_DISABLE;
   cfg.pull_down_en = GPIO_PULLDOWN_DISABLE;
   gpio_config(&cfg);
-  return gpio_get_level(GPIO_NUM_4) != 0;
+  if (gpio_get_level(GPIO_NUM_4) == 0)
+    return false;
+  // With the cable out the USB pull-ups can hold VBUS near 2.5 V (usb_pullups()),
+  // 1.25 V here, which the chip may read as either level. USB gives 2.2 V or more.
+  // A failed reading leaves the level to decide.
+  const int mv = vbus_sense_mv(&cfg);
+  return mv < 0 || mv > 1750;
 #elif defined(ASSUME_USB_POWER)
   return true;
 #else
