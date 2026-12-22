@@ -2333,9 +2333,9 @@ def run_sweep(args):
     power_cycle = not args.no_power_cycle
     cap_s = ((args.off_seconds + args.boot_window if power_cycle else 0.0)
              + args.dwell)
-    # ~671k samples/s decode (see _cache_write) plus per-step housekeeping;
+    # ~10M samples/s decode (60M in 6 s, 2026-12-22) plus per-step housekeeping;
     # an estimate for the ETA line, nothing downstream depends on it.
-    step_s = cap_s + cap_s * PPK2_SAMPLE_HZ / 671e3 + 3.0
+    step_s = cap_s + cap_s * PPK2_SAMPLE_HZ / 10e6 + 3.0
     worst_steps = (len(mv_list) + args.max_bisect_steps
                    + 2 * args.confirm_edge)
     out_dir = args.out_dir or os.path.join(
