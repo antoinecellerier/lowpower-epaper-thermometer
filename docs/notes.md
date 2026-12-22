@@ -1374,13 +1374,20 @@ boots seen but for the total (`local/captures/revA-board1-20261222-render-timing
 `draw_spline_dotted()` takes at least 32 steps per hour drawn, in floating point
 that the C6 computes in software.
 
-A prototype that walks from point to point in integers, not in the firmware,
-draws both dotted curves in 10.8 ms at 720 hours against 1819 ms, timed side by
-side at `736d4ed` (`v2/serial.log` in the same directory). The dashboard would
-take 237 ms instead of 2045 ms.
+A prototype that walks from point to point in integers drew both dotted curves in
+10.8 ms at 720 hours against 1819 ms, timed side by side at `736d4ed`
+(`v2/serial.log` in the same directory).
+
+Both kinds of curve are drawn that way since `85ac4a7`. On USB with 720 hours, the
+second redraw after a boot takes **1916 ms** against 3771 ms, the first 2486 ms
+against 4334 ms (n=1 each, `serial-7c5645e.log`, 229 busy slices in all four). In
+the simulator no curve moves by more than 2 px, but for 4 pixels at a jump in the
+data, where the old spline overshot it.
 
 Open:
-- the daily budgets use 36.77 mC, so they are low while redraws cost this much.
+- the charge of a redraw since `85ac4a7`, on the PPK2;
+- the daily budgets use 36.77 mC, so they are low for a board on older firmware
+  with a full history.
 
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
 

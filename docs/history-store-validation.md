@@ -242,7 +242,8 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_release` | none | `5cc3a0e` (1073728 B) | no | firmware as in `e3f0105`, for the sleep-current measurement; upload gate overridden (`ALLOW_RIG_CHANGE=1`); replaced the same day |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `41e7dfc-dirty` (1226240 B) | no | timers in the drawing code, dashboard drawn four times per refresh, app written with esptool; restarted in a loop on the 5 s task watchdog, caused by the four drawings; replaced within minutes |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `736d4ed-dirty` (1226976 B) | no | second timing build: ten history lengths and a prototype of whole-number dotted curves; app written with esptool; replaced within minutes by the row below |
-| 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `41e7dfc` (1225584 B) | no | normal firmware back, written after each timing build, app written with esptool; boots, 720 hourly and 320 sparkline points restored, base seq 34; on the board |
+| 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `41e7dfc` (1225584 B) | no | normal firmware back, written after each timing build, app written with esptool; boots, 720 hourly and 320 sparkline points restored, base seq 34; replaced the same day |
+| 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `85ac4a7` (1225344 B) | no | 30-day chart curves drawn in integers; app written with esptool; first two redraws 2486 and 1916 ms, against 4334 and 3771 ms on `41e7dfc`; on the board |
 
 Board 1 is the bench board (2026-12-22). Boards 2 and 4 run on their packs until
 empty: do not plug them in. Board 3 soaks at another location.
