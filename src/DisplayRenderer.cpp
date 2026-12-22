@@ -174,7 +174,7 @@ Layout compute_layout(int16_t w, int16_t h)
   {
     // Stacked: temp, sparkline, monthly, info, footer (200x200, 920x680)
     bool large_display = (h >= 400);
-    int16_t footer_h = large_display ? 30 : 12;
+    int16_t footer_h = large_display ? 30 : 10;
     int16_t info_h = large_display ? 30 : 22;
     int16_t remaining = h - footer_h - info_h;
 
@@ -1418,8 +1418,10 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 
   char text[FOOTER_TEXT_LEN];
   build_footer_text(text, sizeof(text), now, stats);
+  gfx.setTextWrap(false); // what does not fit is cut
   gfx.setCursor(zone.x + (large ? 4 : 2), footer_text_y);
   gfx.print(text);
+  gfx.setTextWrap(true);
 }
 
 // --- Status indicators (top-left corner of temp zone) ---

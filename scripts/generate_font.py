@@ -76,7 +76,7 @@ def compute_font_sizes(w, h):
         temp_zone_h = int(remaining * 0.25)
         temp_zone_w = w
     else:
-        remaining = h - 22 - 12
+        remaining = h - 22 - 10
         temp_zone_h = int(remaining * 0.38)
         temp_zone_w = w
 

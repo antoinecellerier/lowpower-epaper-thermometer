@@ -81,7 +81,7 @@ Stacked zone proportions (small display, remaining < 400px):
 - **Sparkline**: 38%
 - **Monthly chart**: 24% (remainder)
 - **Info bar**: 22px fixed
-- **Footer**: 12px fixed
+- **Footer**: 10px fixed
 
 ## Typography
 

@@ -151,7 +151,7 @@ static int check_badges(time_t now, const DisplayStats &stats)
 {
   static const struct { int16_t w, h, x, y, sw, sh; } signs[] = {
     {920, 680, 0, 28, 100, 94}, // moves with the digits: found below
-    {200, 200, 100, 170, 39, 15}, {296, 128, 85, 92, 39, 15}, {212, 104, 53, 70, 39, 15},
+    {200, 200, 100, 172, 39, 15}, {296, 128, 85, 92, 39, 15}, {212, 104, 53, 70, 39, 15},
   };
   static HeatChart chart;
   struct tm nowtm;
