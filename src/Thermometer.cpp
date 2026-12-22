@@ -166,7 +166,7 @@ struct CrashLog {
   uint32_t magic;
   // Live breadcrumbs, stamped as the current wake progresses
   uint8_t  stage;            // CrashStage checkpoint (Display.h)
-  uint8_t  unused0;
+  uint8_t  shutdown_tries;   // drawings started of the empty-battery screen
   uint16_t unused1;
   int32_t  cur_boot_count;
   uint32_t cur_time;         // epoch, stamped once wall clock is known
@@ -257,7 +257,48 @@ static void crash_forensics_on_boot()
          (int)crash_log.last_boot_count, (int)crash_log.last_stage,
          (unsigned)crash_log.pc, crash_log.task);
   }
+  else if (rr != ESP_RST_DEEPSLEEP)
+    crash_log.shutdown_tries = 0; // someone pressed reset, or connected power
   crash_log.stage = STAGE_BOOT;
+}
+
+static void sleep_until_reset()
+{
+  for (int domain = 0; domain < ESP_PD_DOMAIN_MAX; domain++)
+    esp_sleep_pd_config((esp_sleep_pd_domain_t)domain, ESP_PD_OPTION_OFF);
+  LOGI("Shutting down until reset. All sleep pd domains have been shutdown.");
+#ifdef USE_RADIO_SX1231
+  heat_radio_pins_hold();
+#endif
+  esp_deep_sleep_start();
+}
+
+// After a reset in the middle of the empty-battery screen, most likely a battery that
+// collapsed under the refresh. A normal start would drain it again, with WiFi on top,
+// and end in the same place. So it rests for a minute, then handle_permanent_shutdown()
+// draws the screen once more; a second reset leaves the board off, whatever the panel
+// shows. The history was saved before the first try.
+static void resume_shutdown()
+{
+  if (crash_log.shutdown_tries == 0)
+    return;
+  if (vbus_present())
+  {
+    crash_log.shutdown_tries = 0;
+    s_wake_cause = ESP_SLEEP_WAKEUP_UNDEFINED; // the coprocessor is not running
+    return;
+  }
+  if (esp_reset_reason() == ESP_RST_DEEPSLEEP)
+    return; // rested: on to the second try
+  if (crash_log.shutdown_tries > 1)
+    sleep_until_reset();
+  LOGI("Reset during the empty-battery screen, trying once more in 60 s");
+  crash_log.shutdown_tries = 2;
+#ifdef USE_RADIO_SX1231
+  heat_radio_pins_hold();
+#endif
+  esp_sleep_enable_timer_wakeup(60 * 1000000ULL);
+  esp_deep_sleep_start();
 }
 
 RTC_DATA_ATTR time_t first_boot_time = 0;
@@ -2070,7 +2111,9 @@ void handle_permanent_shutdown(uint32_t battery_mv)
 #else
   // On USB power the measured voltage is the charger CV node, not battery
   // SoC — never let it trigger the permanent shutdown while charging.
-  const bool battery_dead = battery_mv < no_battery_mv && !vbus_present();
+  // A second try goes ahead even if the rested battery reads higher.
+  const bool battery_dead =
+      (battery_mv < no_battery_mv || crash_log.shutdown_tries > 0) && !vbus_present();
 #endif
   if (button_pressed || battery_dead)
   {
@@ -2109,16 +2152,13 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       struct tm nowtm;
       get_time(&now, &nowtm);
       history_store_persist_now();
+      if (crash_log.shutdown_tries == 0)
+        crash_log.shutdown_tries = 1;
+      crash_log.stage = STAGE_RENDER;
       display_show_empty_battery(battery_mv, now, make_display_stats(now));
     }
 
-    for (int domain = 0; domain < ESP_PD_DOMAIN_MAX; domain++)
-      esp_sleep_pd_config((esp_sleep_pd_domain_t)domain, ESP_PD_OPTION_OFF);
-    LOGI("Shutting down until reset. All sleep pd domains have been shutdown.");
-#ifdef USE_RADIO_SX1231
-    heat_radio_pins_hold();
-#endif
-    esp_deep_sleep_start();
+    sleep_until_reset();
   }
 }
 
@@ -3057,6 +3097,8 @@ void setup()
   if (s_wake_cause == ESP_SLEEP_WAKEUP_UNDEFINED)
     heat_log_restart((uint8_t)esp_reset_reason(), crash_log.last_stage, crash_log.pc);
 #endif
+
+  resume_shutdown();
 
 #if defined(HAS_ULP_SUPPORT) && defined(SOC_ULP_FSM_SUPPORTED)
   ulp_check_data_overlap();  // abort immediately if ULP data overlaps RTC variables

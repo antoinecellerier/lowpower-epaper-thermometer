@@ -189,6 +189,9 @@ Everything else comes from this table:
 - Heating builds say `heating off`. No order is sent: the receiver opens its relay by
   itself, within an hour of the last one (`docs/heater-control.md`)
 
+- If the board resets while drawing it, it rests for a minute and draws it once more
+  (`resume_shutdown()`). A second reset leaves it off, with the panel as it is
+
 ### Switched off
 - After a shutdown by the button. The panel is cleared, then redrawn white with one
   line at the bottom, two on panels under 250 px: `OFF`, the date with its year, and how to start
