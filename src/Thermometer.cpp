@@ -85,6 +85,7 @@ bool vbus_present();
 
 #ifdef HAS_USB_SERVICE_WINDOW
 #include "driver/usb_serial_jtag.h"  // usb_serial_jtag_is_connected()
+#include "hal/usb_serial_jtag_ll.h"
 static void usb_service_window(void);
 #endif
 
@@ -1848,6 +1849,30 @@ bool vbus_present()
 #endif
 }
 
+#if defined(THERMOMETER_C6_BOARD) && defined(HAS_USB_SERVICE_WINDOW)
+// The pull-ups on D+/D- feed VBUS through the ESD array's upper clamp diodes.
+// VBUS is the gate of the battery switch Q1, so with the cable out they leave Q1
+// partly off for as long as the chip is awake: 2.5 V on its gate, measured
+// (hardware/thermometer-c6/REV-B.md, "VBUS back-feed on battery"). D+ has two,
+// the pad's own and the IO MUX one. A host sees no device while they are off.
+static void usb_pullups(bool on)
+{
+  if (on)
+  {
+    gpio_pullup_en(GPIO_NUM_13);
+    const usb_serial_jtag_pull_override_vals_t attached = {.dp_pu = true, .dm_pu = false, .dp_pd = false, .dm_pd = false};
+    usb_serial_jtag_ll_phy_enable_pull_override(&attached);
+  }
+  else
+  {
+    gpio_pullup_dis(GPIO_NUM_12);
+    gpio_pullup_dis(GPIO_NUM_13);  // clears the pad's own pull-up as well
+  }
+}
+#elif defined(HAS_USB_SERVICE_WINDOW)
+static void usb_pullups(bool) {}
+#endif
+
 // Outside the DISABLE_LEDS gate on purpose: epd_fault_blink() needs the pin even
 // on the rigs that keep the LED dark. The boards wire it the opposite way round, by
 // their schematics: the XIAO's (yellow, D4) from the supply to GPIO15, the custom
@@ -2484,6 +2509,9 @@ static void usb_service_window(void)
     return;  // the battery case: one GPIO read, then sleep as usual
   }
 
+  // The cable may have come in after setup() turned these off.
+  usb_pullups(true);
+
   // A host, once it has answered, is assumed to still be there for as long as
   // the cable is. SOF stops whenever the OS suspends an idle port — 2s by
   // default on Linux, and nothing holds this port open between reflashes — but a
@@ -2593,6 +2621,7 @@ static void usb_service_window(void)
   // cable is in, matching the rule setup() applies: light sleep and an
   // enumerated port do not coexist.
   display_set_busy_wait_plain(vbus_present());
+  usb_pullups(vbus_present());
 #ifdef USE_RADIO_SX1231
   heat_allow_light_sleep(!vbus_present());
 #endif
@@ -2985,6 +3014,8 @@ void setup()
     heat_allow_light_sleep(false);
 #endif
   }
+  else
+    usb_pullups(false);
 #endif
 
   setup_serial();
