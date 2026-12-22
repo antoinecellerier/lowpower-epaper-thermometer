@@ -26,6 +26,7 @@ rail and an LDO higher, so the tags are not interchangeable.
 | XIAO ESP32-C6 + BMP581 + GDEW029I6FD via Seeed ePaper Driver Board (no gate) | ~25 µA `@3V3 rail`<br>**21.7 µA `@4V2 bat`** | LP core I2C every 60 s: ~1 mA × 3 ms | 12.2 mC `@3V3 rail`<br>**10.05 mC `@4V2 bat`** | [2026-07-26](docs/notes.md#c6-epaper-rig-measured-budget-2026-07-26) |
 | thermometer-c6 rev A + BMP581 + GDEM0154I61 (on-board gated booster, LEDs on) | **18.3 µA `@4V2 bat`** | unmeasured | **~24.3 mC `@4V2 bat`** | [2026-07-29](docs/notes.md#budget-as-measured-2026-07-29-thermometer-c6-board-1) |
 | thermometer-c6 rev A + BMP581 + GDEH0576T81 (on-board gated booster), the deployment configuration | **19.05 µA `@4V2 bat`** | unmeasured | **36.77 mC `@4V2 bat`** | [2026-08-11](docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config) |
+| the same on board 1, firmware `b7aa383` | **17.33 µA `@4V2 bat`** | unmeasured | **17.41 mC `@4V2 bat`** | [2026-12-22](docs/notes.md#board-1--t81-a-redraw-after-the-three-speed-ups-2026-12-22) |
 
 Blank or "unmeasured" cells are unmeasured, not zero. The per-rig summary with
 every figure's conditions is the logbook's own [results table](docs/notes.md#results).

@@ -314,6 +314,7 @@ no figure to quote says why.
 | XIAO C6 + BMP581 + I6FD, Seeed ePaper board | 21.7 µA `@4V2 bat` (~25.1 µA `@3V3 rail`) | 10.05 mC `@4V2 bat` (12.21 mC `@3V3 rail`) | ~117 mC / 1.8 s | 2.12 C/day, ~680 days on 400 mAh | `@4V2 bat`, BAT pads | 2026-07-26 (rail figures 2026-07-05) | [measured budget](#c6-epaper-rig-measured-budget-2026-07-26), [rail-fed](#seeed-xiao-epaper-driver-board-rail-fed-floor-and-refresh-2026-07-05) |
 | rev A board 1 + BMP581 + GDEM0154I61 | 18.3 µA | 23.8-24.6 mC (n=8) | unmeasured; the budget transfers the 117 mC XIAO figure, which the 2026-08-11 house-AP entries supersede for boards behind that router | ~2.0 C/day quiet, ~3.0 volatile, 480-710 days on 400 mAh at full capacity, LEDs enabled | `@4V2 bat`, J1 | 2026-07-29 | [budget](#budget-as-measured-2026-07-29-thermometer-c6-board-1), [hour-long capture](#thermometer-c6-rev-a-board-1-hour-long-capture-2026-07-29-evening) |
 | rev A board 2 + BMP581 + T81, the deployment configuration | 19.05 µA | 36.77 mC (n=5) | 248 mC static lease; 321 mC (244-422) hotspot | **~2.3 C/day quiet, ~3.8 volatile**, 380-620 days on 400 mAh | `@4V2 bat`, J1 | 2026-08-11 | [budget](#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config), [static lease](#wifi-resync-charge-with-a-static-dhcp-lease-board-2--t81-house-ap-2026-08-11), [hotspot](#wifi-resync-charge-board-2--t81-phone-hotspot-2026-08-11) |
+| rev A board 1 + BMP581 + T81, faster redraw (`b7aa383`) | 17.33 µA | **17.41 mC** (n=8) | unmeasured on this build | unmeasured | `@4V2 bat`, J1 | 2026-12-22 | [redraw by phase](#board-1--t81-a-redraw-after-the-three-speed-ups-2026-12-22) |
 
 ## XIAO ESP32-C6 + BMP581 + GDEH0576T81 (920x680), release build (July 2026)
 
@@ -1403,10 +1404,37 @@ The counter is rescaled when the CPU clock changes, so this is not wall time: tw
 checks shortened by 76.3 ms each make 153 ms. All ran from the crystal.
 
 Open:
-- the charge of a redraw and of start-up with all three changes, on the PPK2. `852d168`
-  sends the image in blocks: a redraw on USB takes 1471 ms, from 1916;
-- the daily budgets use 36.77 mC, so they are low for a board on older firmware
-  with a full history.
+- the daily budgets use 36.77 mC, which is low for a board on older firmware with a
+  full history and high since `b7aa383` (next entry).
+
+## Board 1 + T81: a redraw after the three speed-ups (2026-12-22)
+
+A redraw costs **17.41 mC** over 1.52 s, against 76.5 to 77.9 mC over 4.0 s that
+morning.
+
+Conditions: PPK2 source at J1 (`reva-j1`) @4V2, no battery, USB out,
+`thermometer_c6_release` at `b7aa383`, no build flags, 600 s from a cold boot,
+720 hours of history, room thermostat 20.5 °C. Capture:
+`local/captures/reva-j1-b1-6b9c480-20261222.bin`. n=8, range 17.30 to 17.50 mC.
+
+| Phase | Before | Now | Current now | Change |
+|---|---:|---:|---:|---|
+| Start-up | 218 ms, 7.5 mC | 72 ms, 2.20 mC | 30.6 mA | shorter crystal check, `b7aa383` |
+| 30-day chart's curves | 1855 ms, about 43 mC | in the next row | | integers, `85ac4a7` |
+| Sensor, battery, the rest of the drawing | 191 ms, 5.7 mC | 188 ms, 4.51 mC | 24.0 mA | |
+| Panel reset wait | 86 ms, 0.9 mC | 82 ms, 0.81 mC | 9.9 mA | |
+| Sending the image | 517 ms, 12.6 mC | 116 ms, 2.43 mC | 20.9 mA | blocks, DMA, 13.3 MHz, `852d168` |
+| Panel power-up | 164 ms, 0.86 mC | 179 ms, 0.90 mC | 5.0 mA | |
+| Panel refresh | 770 ms, 6.5 mC | 755 ms, 6.34 mC | 8.4 mA | |
+| Panel power-down | 132 ms, 0.2 mC | 131 ms, 0.22 mC | 1.7 mA | |
+
+"Before" is `reva-j1-b1-fpc-in-20261222.bin` (`5cc3a0e`), split the same way. The
+sleep floor settles at 17.33 µA, as in the morning.
+
+Open:
+- a wake without a redraw, which this capture has none of;
+- the CPU at 160 MHz: `sdkconfig.defaults` calls higher clocks no better, and no
+  measurement of it is on record.
 
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
 
