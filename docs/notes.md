@@ -1360,9 +1360,21 @@ The extra charge of a redraw is about 1.9 s at 24 mA before the panel update,
 whose own profile matches August's `reva-j1-t81-cool.bin`. The XIAO + T81 redraw
 of 2026-12-21, 85 mC over 4.02 s, is as long.
 
+The time goes to the two dotted curves of the 30-day chart, which grow with the
+history. Board 1 holds the full 720 hours; board 2 was new in August. Timed over
+serial on USB, `thermometer_c6_debug` at `41e7dfc` plus timers, the same at both
+boots seen but for the total (`local/captures/revA-board1-20261222-render-timing/`):
+
+| Hours drawn | Whole dashboard | 30-day chart | Its two dotted curves | Its solid curve |
+|---|---|---|---|---|
+| 24 | 211 to 252 ms | 116 ms | 76 ms | 32 to 33 ms |
+| 279 | 887 to 929 ms | 793 to 794 ms | 741 ms | 35 ms |
+| 720 | 1993 to 2034 ms | 1899 ms | **1807 ms** | 60 ms |
+
+`draw_spline_dotted()` takes at least 32 steps per hour drawn, in floating point
+that the C6 computes in software.
+
 Open:
-- the cause of the 1.9 s. The 30-day chart is a hypothesis: board 1 holds a full
-  720 hours, and board 2 was new in August;
 - the daily budgets use 36.77 mC, so they are low while redraws cost this much.
 
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
