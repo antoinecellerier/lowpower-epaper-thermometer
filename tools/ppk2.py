@@ -586,6 +586,9 @@ WAKE_MIN_MC = 1.0
 BOOT_NOTCH_UA = (17e3, 21.6e3)
 BOOT_NOTCH_S = (0.050, 0.200)
 BOOT_STEP_UA = 26e3
+# Power-on to the notch is 680-780 ms, so one this early is the power-on boot: a
+# reset before it would have had to come within the first 300 ms.
+BOOT_POWER_ON_S = 1.0
 BOOT_ASLEEP_UA = 500.0
 
 
@@ -691,6 +694,8 @@ def _restarts(bua, bin_s=STEP_BIN_S):
                 or np.median(ua[a - n(0.4):a - n(0.15)]) <= BOOT_STEP_UA):
             continue
         last = a
+        if a < n(1.0 + BOOT_POWER_ON_S):
+            continue
         asleep = np.count_nonzero(ua[max(0, a - n(0.8)):a] < BOOT_ASLEEP_UA)
         count += asleep < n(0.04)
     return int(count)
@@ -888,6 +893,9 @@ def run_selftest():
          + [(40.0, 0.03, 8e3), (60.0, 0.03, 8e3), (80.0, 0.02, 120e3)],
          "DEGRADED", lambda r: r["storms"] == 3),
         ("clean-boot-no-restart", cfg, powered + boot(2.0) + blips,
+         "HEALTHY", lambda r: r["restarts"] == 0),
+        ("slow-power-on-no-restart", cfg,
+         powered + [(2.0, 0.78, 34e3), (2.78, 0.1, 19e3), (2.88, 2.3, 24e3)] + blips,
          "HEALTHY", lambda r: r["restarts"] == 0),
         ("restarts-then-recovers", cfg,
          powered + boot(2.0) + boot(6.05) + boot(10.1) + blips[1:],
