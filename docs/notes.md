@@ -1234,8 +1234,9 @@ below the non-BOD edge. The shipped 3550/3500 mV thresholds stay safe and the
 
 Open:
 - why raising the brownout level moved the edge 270 mV if the refresh peak is
-  not what crosses it; a series drop between J1 and the LDO input would, and
-  has never been measured. No rev B parts on this until it is.
+  not what crosses it. Answered 2026-12-22: Q1 is a series drop between J1 and
+  the LDO input, and most of it goes with the USB pull-ups
+  ([sweep](#board-1--t81-brownout-sweep-with-and-without-the-usb-pull-up-fix-2026-12-22)).
 
 ## Board 2 + T81: BOD probe at SEL_3 (2026-08-11)
 
@@ -1282,6 +1283,53 @@ Open:
 - refresh cost across the discharge curve: 72.7 mC / 3.2 s at 3.60 V against
   127.6 mC / 5.5 s at 3.55 V (+75% charge, +72% time for 50 mV) while still
   HEALTHY; two points, the second bistable, not a curve.
+
+## Board 1 + T81: brownout sweep with and without the USB pull-up fix (2026-12-22)
+
+With the USB pull-ups off on battery, a refresh completes without a restart down
+to 3.45 V instead of 3.65 V, at a 3.1 V brownout level.
+
+Conditions: PPK2 source at J1 (`reva-j1`), no battery, USB out, room 20 to 21 °C
+earlier the same day, `thermometer_c6_bod_probe` at SEL_3 (~3.10 V trip),
+`-DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI`, fresh power-cycle and 90 s dwell
+per step. Without the fix: `800afd1-dirty`,
+`local/sweeps/bod-ab-20261222-without-fix/`. With it: `800afd1`,
+`local/sweeps/bod-ab-20261222-with-fix/`. Restarts are counted from the captures
+by `ppk2.py` at `441ae0f`; four counts match the panel's `BROWN xN` (1, 3, 6, 12).
+The `report.md` files predate the counter and label some of these steps HEALTHY.
+
+| VIN | Restarts, without | Restarts, with | Current in the panel wait, without | With |
+|---|---|---|---|---|
+| 3.70 V | 0 | 0 | 9.6 mA | 4.2 mA |
+| 3.65 V | 0 | 0 | 10.0 mA | 4.2 mA |
+| 3.60 V | 0, 9, 1 | 0 | 10.7 mA | 4.1 mA |
+| 3.59 V | 24, 5, 9 | | | |
+| 3.58 V | 23 | | | |
+| 3.55 V | 29, never slept | 1, during boot | | 4.1 mA |
+| 3.50 V | 185, never slept | 0 | | 4.0 mA |
+| 3.45 V | 186, never slept | **0** | | 4.4 mA |
+| 3.40 V | 209, never slept | 3 | | 10.2 mA |
+| 3.38 V | | 6 | | |
+| 3.37 V | | 12, 17, 12 | | |
+| 3.36 V | | 19, 20, 34 | | |
+| 3.35 V | | 33, never slept | | |
+| 3.30 V | | 32, never slept | | |
+
+The wait current is the 25th percentile of the 1 ms bins between 1.1 and 0.15 s
+before the first sleep. Boot plus refresh cost 118.7 to 120.6 mC without the fix
+at 3.70 to 3.60 V, and 111.6 to 111.9 mC with it. The same step from about 4 to
+10 mA is in the board 2 captures of 2026-08-11, between 3.75 and 3.70 V, and is
+absent above. So the fix saves 7 to 9 mC per refresh below about 3.75 V and
+nothing above. The likely cause is the LDO leaving regulation, untested.
+
+Open:
+- 3.60 to 3.45 V with the fix saw one refresh per step, so the 3.45 V figure is
+  thin;
+- restarts during boot remain at 3.55 V and at 3.40 V and below: the pull-ups are
+  on until the firmware runs;
+- the shipped brownout level is 2.51 V, where no edge has been measured with the
+  fix, and the saving on a release build is unmeasured;
+- lowering 3550/3500 mV still needs the cold run.
 
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
 

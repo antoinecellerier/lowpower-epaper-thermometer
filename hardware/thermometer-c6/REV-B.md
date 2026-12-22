@@ -148,7 +148,10 @@ compare with. Sources: `LM.json`, `LM2.json`, `NO.json`, builds in
 Open:
 - the boot before the firmware runs still has the pull-ups on; its length is
   not measured, as the meter takes 0.3 s per reading;
-- how much lower the 3550/3500 mV thresholds could go with the fix;
+- how much lower the 3550/3500 mV thresholds could go: the restart edge moved
+  down by about 200 mV
+  ([sweep](../../docs/notes.md#board-1--t81-brownout-sweep-with-and-without-the-usb-pull-up-fix-2026-12-22)),
+  and the cold run is still needed;
 - the firmware takes one ADC sample per wake, and one below 3500 mV shuts the
   board down until reset. The 3494 mV reading may have been such a sample: the
   panel showed 3594 mV at 3.60 V on the later runs.
