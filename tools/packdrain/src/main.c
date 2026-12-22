@@ -4,7 +4,8 @@
 // Load: both cores busy, the radio listening (it never transmits), and a 100 ohm
 // resistor from each LOAD_PINS pin to GND, optional.
 //
-// LED: on until the target is reached, then a flash every second.
+// LED: on until the target is reached, then a flash every second. Off for good, in
+// deep sleep, once the pack is down to FLOOR_MV.
 #ifdef IDLE_ONLY
 // To leave a board harmless: nothing on, deep sleep with no wake source.
 #include "esp_log.h"
@@ -108,8 +109,15 @@ static void done(int mv)
 {
   ESP_LOGI(TAG, "done at %d mV", mv);
   vTaskDelay(pdMS_TO_TICKS(50));
-  for (;;)
+  for (int s = 0;; s++)
   {
+    // The flashing drains the pack too: stop for good at the floor
+    if (s % 60 == 0 && battery_mv() <= FLOOR_MV)
+    {
+      gpio_set_level(LED, 0);
+      esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
+      esp_deep_sleep_start();
+    }
     gpio_set_level(LED, 1);
     nap(150);
     gpio_set_level(LED, 0);

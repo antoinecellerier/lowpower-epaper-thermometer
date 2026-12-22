@@ -12,7 +12,8 @@ cd tools/packdrain
 1. Flash, unplug USB, check the pack's polarity, connect the pack. With USB in, the
    charger refills it.
 2. The LED is on while it works, through the rests too. One short flash a second
-   means done: disconnect the pack and check it with a DMM.
+   means done: disconnect the pack and check it with a DMM. Left connected, it
+   goes dark and sleeps at 3.5 V (not tested).
 3. Flash `idle`. A board left with `packdrain` drains any pack connected to it.
 
 Do not leave it unattended. The voltage under load drops below the target before the
