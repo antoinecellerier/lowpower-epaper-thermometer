@@ -52,3 +52,6 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 void render_empty_battery(Adafruit_GFX &gfx, int16_t w, int16_t h,
                            uint32_t battery_mv, time_t now,
                            const DisplayStats &stats);
+
+// White but for one line at the bottom: the panel's state for storage.
+void render_switched_off(Adafruit_GFX &gfx, int16_t w, int16_t h, time_t now);

@@ -2159,4 +2159,34 @@ void render_empty_battery(Adafruit_GFX &gfx, int16_t w, int16_t h,
   render_footer(gfx, L.foot, now, stats);
 }
 
+void render_switched_off(Adafruit_GFX &gfx, int16_t w, int16_t h, time_t now)
+{
+  const bool large = (min(w, h) >= 400);
+  struct tm t;
+  localtime_r(&now, &t);
+  char left[40] = "OFF";
+  if (has_date(&t))
+  {
+    if (w < 300)
+      snprintf(left, sizeof(left), "OFF %s %d %d", month_abbr[t.tm_mon], t.tm_mday, t.tm_year + 1900);
+    else
+      snprintf(left, sizeof(left), "OFF  %s %d %d  %02d:%02d", month_abbr[t.tm_mon], t.tm_mday,
+               t.tm_year + 1900, t.tm_hour, t.tm_min);
+  }
+  // Two lines where the year leaves no room for both.
+  const bool stacked = w < 250;
+  const char *right = w >= 300 ? "press reset to start" : "press reset";
+
+  gfx.setTextWrap(false);
+  gfx.setTextSize(1);
+  gfx.setTextColor(EPD_BLACK);
+  gfx.setFont(large ? &FreeSans12pt7b : &FreeSans9pt7b);
+  const int16_t margin = large ? 4 : 2, y = h - (large ? 9 : 5);
+  gfx.setCursor(margin, stacked ? y - 18 : y);
+  gfx.print(left);
+  gfx.setCursor(stacked ? margin : w - margin - text_width(gfx, right) - 1, y);
+  gfx.print(right);
+  gfx.setTextWrap(true);
+}
+
 #endif // DISABLE_DISPLAY

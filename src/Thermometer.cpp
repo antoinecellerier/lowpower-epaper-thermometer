@@ -2083,11 +2083,11 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       crash_log.stage = STAGE_RADIO;
       heat_shutdown();
 #endif
+      // Cleared first, then white but for one line: the panel may be stored like this.
       display_clear();
-
-      // ... and add somethign on screen for diagnostics purposes in case the delay isn't sufficient
-      // TODO remove this later
-      display_show_pin27_diagnostic(boot_count);
+      time_t now;
+      time(&now);
+      display_show_switched_off(boot_count, now);
     }
     else //  battery_mv < no_battery_mv
     {

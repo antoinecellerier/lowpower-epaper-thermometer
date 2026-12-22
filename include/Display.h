@@ -277,8 +277,8 @@ void display_show_temperature(float temp, uint32_t battery_mv, bool low_battery,
                               time_t now, const struct tm *nowtm,
                               const DisplayStats &stats);
 
-// Show "Read pin27 == 0" diagnostic before permanent shutdown.
-void display_show_pin27_diagnostic(int boot_count);
+// Show a white panel with one line, after a shutdown by the button.
+void display_show_switched_off(int boot_count, time_t now);
 
 // Show empty battery warning with stats before permanent shutdown.
 void display_show_empty_battery(uint32_t battery_mv, time_t now,

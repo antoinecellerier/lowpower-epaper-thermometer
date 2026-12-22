@@ -593,21 +593,17 @@ void display_show_temperature(float temp, uint32_t battery_mv, bool low_battery,
 #endif
 }
 
-void display_show_pin27_diagnostic(int boot_count)
+void display_show_switched_off(int boot_count, time_t now)
 {
 #ifndef DISABLE_DISPLAY
   epd_power_on();
   epd_health_begin();
   init_for_render(boot_count);
-  display.setFont(NULL);
-  display.setTextSize(2);
-  display.setTextColor(GxEPD_BLACK);
-  display.setCursor(10, 30);
-  display.print("Read pin27 == 0");
+  render_switched_off(display, display.width(), display.height(), now);
   display.display();
   display.hibernate();
   epd_power_off();
-  epd_health_end("pin27");
+  epd_health_end("switched off");
 #endif
 }
 

@@ -230,6 +230,31 @@ static int check_low_battery(time_t now, const DisplayStats &stats)
   return failed;
 }
 
+// A panel is stored switched off, so it must stay white but for the line at the bottom.
+static int check_switched_off(time_t now)
+{
+  int failed = 0;
+  for (const auto &cfg : displays)
+  {
+    GFXcanvas16 canvas(cfg.w, cfg.h);
+    canvas.fillScreen(0xFFFF);
+    render_switched_off(canvas, cfg.w, cfg.h, now);
+    int ink = 0, above = 0;
+    for (int y = 0; y < cfg.h; y++)
+      for (int x = 0; x < cfg.w; x++)
+        if (canvas.getPixel(x, y) != 0xFFFF)
+        {
+          ink++;
+          above += y < cfg.h - 40;
+        }
+    const bool ok = ink > 100 && above == 0 && ink * 20 < cfg.w * cfg.h;
+    printf("%s %s: switched off leaves %.1f%% white\n", ok ? "ok  " : "FAIL", cfg.name,
+           100.0 - 100.0 * ink / (cfg.w * cfg.h));
+    failed += !ok;
+  }
+  return failed;
+}
+
 // Remembers the pixels of the 24 h curve and its dot, and whether the target's value
 // covers any: the only filled rectangle in that chart.
 struct CurveProbe : GFXcanvas16 {
@@ -384,7 +409,7 @@ int main(int argc, char **argv)
   DisplayStats stats = mock_make_stats(now, mock_history, mock_hourly);
 
   if (argc > 1 && strcmp(argv[1], "--check") == 0)
-    return check_badges(now, stats) + check_low_battery(now, stats) + check_target_value(stats) ? 1 : 0;
+    return check_badges(now, stats) + check_low_battery(now, stats) + check_switched_off(now) + check_target_value(stats) ? 1 : 0;
 
   // Noisy variant: exercises smart eviction (TempHistory.h) with more
   // delta-triggered readings than the buffer holds
@@ -474,6 +499,11 @@ int main(int argc, char **argv)
     mock_fill_heat(now, &empty_chart, &empty_heat.heat);
     render_empty_battery(canvas, cfg.w, cfg.h, 3496, now, empty_heat);
     save_and_convert(cfg.name, "_empty-heat", canvas);
+
+    // Scenario 5b: switched off with the button
+    canvas.fillScreen(0xFFFF);
+    render_switched_off(canvas, cfg.w, cfg.h, now);
+    save_and_convert(cfg.name, "_off", canvas);
 
     // Scenario 6: Crash forensics indicator + uN footer field
     canvas.fillScreen(0xFFFF);

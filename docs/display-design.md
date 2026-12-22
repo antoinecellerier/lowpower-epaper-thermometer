@@ -182,6 +182,12 @@ Everything else comes from this table:
 - Heating builds say `heating off`. No order is sent: the receiver opens its relay by
   itself, within an hour of the last one (`docs/heater-control.md`)
 
+### Switched off
+- After a shutdown by the button. The panel is cleared, then redrawn white with one
+  line at the bottom, two on panels under 250 px: `OFF`, the date with its year, and how to start
+- White because a panel may be stored like this. Waveshare advises refreshing to white
+  before long storage; no advice from Good Display was found (2026-12-22)
+
 ### Footer
 - Separated from content by 1px horizontal line
 - For a look at a running device without plugging it in. Most useful first; a fault
