@@ -41,6 +41,8 @@ a 400 mAh LiPo from the load alone. The deployment configuration comes to
 full capacity, with the cadence rows transferred estimates until the soak
 replaces them
 ([budget entry](docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config)).
+With the faster redraw the same estimate gives ~1.9 to ~2.6 C/day, ~560–750 days
+([2026-12-22](docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22)).
 LiPo self-discharge (a few %/month, ≈15–25 µA equivalent) rivals that load, so
 expect on the order of a year; not yet confirmed by a full-length run.
 

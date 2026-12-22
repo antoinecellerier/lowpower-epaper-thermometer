@@ -1404,8 +1404,8 @@ The counter is rescaled when the CPU clock changes, so this is not wall time: tw
 checks shortened by 76.3 ms each make 153 ms. All ran from the crystal.
 
 Open:
-- the daily budgets use 36.77 mC, which is low for a board on older firmware with a
-  full history and high since `b7aa383` (next entry).
+- the August daily budget uses 36.77 mC, which is low for a board on older firmware
+  with a full history. Budget for the current firmware: the 160 MHz entry below.
 
 ## Board 1 + T81: a redraw after the three speed-ups (2026-12-22)
 
@@ -1455,6 +1455,11 @@ change is `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y`. Capture:
 
 The sleep floor is 17.30 µA against 17.33 µA. Dropping to 80 MHz for the reset wait
 and the transfer would save at most 0.15 mC, so the clock stays fixed.
+
+Daily budget, an estimate: the 2026-08-11 table with this floor (1.49 C) and redraw
+(0.17 to 0.80 C at 10.8 to 50 a day) comes to ~1.9 C/day quiet and ~2.6 volatile,
+560 to 750 days on 400 mAh. Its other rows, 0.26 C together, are kept as they were
+and are unmeasured on this build.
 
 Open:
 - the 0.63 mC less in the panel refresh, where the CPU is mostly in light sleep: the
@@ -1707,5 +1712,5 @@ with their closing entry.
 | Connect failure modes (association timeout, weak-link retransmits) | rev A | 2026-08-09 | partly closed 2026-08-11 (absent AP, vanished AP); weak link open |
 | FireBeetle E + BMP390L + Z90 at 4.2 V into the battery input via TP4056: floor over whole cycles plus one wake+refresh (its 19-20 µA / ~112 mC are rail figures; supply node unstated for July; 3300 mV once, 2026-07-25) | E | 2026-08-11 | open; gated on the rig being free of drift arms |
 | XIAO C6 + DESPI-C02 + GDEH0576T81 at 4.2 V on the BAT pads (no battery figure exists; all battery-side XIAO work used the shield rig) | XIAO + T81 | 2026-08-11 | open; would also give the RT9080 rail-to-battery factor a comparator (the ~1.15× LDO factor is the reciprocal of the XIAO's ~90% buck efficiency, not a measurement) |
-| Limit redraws while the room changes fast: the 0.1 C trigger redrew 52 times over one drop of 5.6 C and its recovery (18 Dec 15:30 to 17:07, `hist-xiao-bigscreen-20261219-2319-preheat.bin`), ~1.9 C at the 36.77 mC of rev A | all, worst with an open window | 2026-12-20 | open; the history must still get every point |
+| Limit redraws while the room changes fast: the 0.1 C trigger redrew 52 times over one drop of 5.6 C and its recovery (18 Dec 15:30 to 17:07, `hist-xiao-bigscreen-20261219-2319-preheat.bin`), ~0.8 C at the 15.99 mC of 2026-12-22, ~1.9 C at the 36.77 mC of rev A | all, worst with an open window | 2026-12-20 | open; the history must still get every point |
 | Board 1 first-render mV never logged | rev A board 1 | 2026-08-23 | closed as unrecoverable |
