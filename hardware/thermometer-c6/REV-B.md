@@ -255,7 +255,7 @@ so the cause of the 0.7 V level is unknown.
 Lower priority, no change proposed for this order:
 - Q6 blocks a reversed cell only with USB out. With USB in, the charger lifts
   Q6's source and Q6 conducts in part. The charger's 10 mA precharge current
-  then over-discharges the cell (reasoned, untested).
+  then over-discharges the cell (simulated, untested).
 - D7, DNP, clamps too high to protect U4 (7.0 V absolute maximum) or U2 (6.5 V).
   Its clamp voltage, about 9 V, was not checked against a datasheet.
 - U7's RESET reaches no processor pin, so a radio with a hung SPI port needs the
@@ -267,9 +267,56 @@ BOM lines that can merge, about €1.40 per line and order: R28 to 5.1k (`+`
 then reads 0.16 V, and C25768 needs no check), R10 and R11 to 5.1k, C36 to
 C15195.
 
-The review recommends a hand-soldered RFM69CW, on the boards that heat, over
-the discrete radio. The radio is most of the growth from 74 to 102 placements,
-and its match is untuned. The module needs the parked layout. Undecided.
+The review recommended a hand-soldered RFM69CW, on the boards that heat, over
+the discrete radio, which is most of the growth from 74 to 102 placements. The
+discrete radio stays, so that the fab places all of it (decided 2026-12-22).
+
+### Panel SPI at 13.3 MHz, 2026-12-22
+
+The layout suits the faster panel clock: no change. The firmware runs the T81 at
+13.3 MHz since `852d168`; the layout review of 2026-11-12 assumed 4 MHz.
+
+| Check, board of `3539021` | Result | Source |
+|---|---|---|
+| SCK and MOSI length, all branches | 58.1 and 57.9 mm, against 30.6 and 29.6 mm on rev A | pcbnew |
+| Longest gap in the GND plane under either | 0.52 mm, a via's own hole; rev A has gaps of up to 5.4 mm and works at 13.3 MHz | pcbnew |
+| Signal via to the nearest GND via | 1.5 to 4.1 mm | pcbnew |
+| Setup and hold at the panel, 30 ns each required | **34 to 37 ns**, drive of 33 to 66 ohm, no skew | `verify/simulate.py spi` |
+
+The plane slots that the layout review wanted closed are closed since `30a651b`.
+The missing GND vias beside the clock's layer changes stay negligible: each edge
+is as fast as at 4 MHz, and a redraw sends the same number of them.
+
+A stronger driver than the chip's rating rings: 4.6 V at the panel at 20 ohm. The
+next lower drive setting removes it in the model, for a skew margin of 4 ns.
+
+### Simulations, 2026-12-22
+
+Nothing found needs a change before the order. `verify/simulate.py` runs them in
+ngspice. The transistor, regulator and driver models are fits to typical figures,
+not vendor models: they compare variants, they do not replace a measurement.
+
+| Circuit | Result |
+|---|---|
+| USB unplug, 3.7 V cell, 100 mA | about 12 ms on Q1's body diode with R5 at 10k, 72 ms at 100k; 22 and 143 ms with the weakest Q1 |
+| The same, lowest 3V3 | 2.97 V; 2.76 V at 330 mA; 2.56 V at 330 mA from a 3.5 V cell, against a reset at 2.51 V. R5 shortens the dip, not its depth |
+| Panel switch-on, R12 at 10k | 1.0 A and a dip of 0.32 V on 3V3; gate drive 1.65 V, as measured on rev A |
+| The same, R12 at 100k | 1.7 A and 0.52 V, so R12 stays |
+| Reversed cell, USB out | blocked, no current |
+| Reversed cell, USB in | Q6 conducts: the charger's 10 mA discharges the cell for as long as USB is in, and VBAT sits at 0.8 V |
+| Antenna network, 50 ohm antenna | 0.9 dB lost in the parts; second harmonic down 27 dB, third 53 dB |
+| The same, 1 pF of plane under AE1 (estimate), parts at 5 % | −0.16 dB median, −0.42 dB worst |
+| The same, antenna off by VSWR 3 | −0.8 to −1.7 dB |
+| Buttons, 1 % resistors | MODE 31 to 38 mV, MINUS 282 to 321, PLUS 561 to 633: apart, and under the 825 mV wake level |
+| Sensor on USB while charging (`verify/thermal.py --h 8.14`) | 5.2 K, unchanged |
+
+Not simulated: the panel's booster, which the panel controls and rev A has shown
+to work; the antenna itself; radiated emissions.
+
+Open:
+- the harmonics that U7 itself produces, so whether the second meets the limit;
+- the regulator's real response in the switch-on case: with none at all the dip
+  would be 1.1 V.
 
 ## Layout state, 2026-11-13
 
@@ -395,7 +442,8 @@ Open, radio:
 - The antenna match is untuned. The values are the reference design's, on a
   different stack-up and with a wire antenna.
 - In1 is solid under AE1. The shunt capacitance it adds at the antenna node
-  is unmeasured.
+  is unmeasured; 1 pF would cost 0.16 dB
+  ([simulations](#simulations-2026-12-22)).
 - The antenna node has no ESD part and no DC path to ground. The wire is
   insulated, so none is added (decided 2026-12-17). U7's pins are rated
   class 2 human body model (datasheet rev 1, section 2.1).
