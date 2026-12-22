@@ -152,9 +152,9 @@ Open:
   down by about 200 mV
   ([sweep](../../docs/notes.md#board-1--t81-brownout-sweep-with-and-without-the-usb-pull-up-fix-2026-12-22)),
   and the cold run is still needed;
-- the firmware takes one ADC sample per wake, and one below 3500 mV shuts the
-  board down until reset. The 3494 mV reading may have been such a sample: the
-  panel showed 3594 mV at 3.60 V on the later runs.
+- the 3494 mV reading may have been one ADC sample in a load dip: the panel
+  showed 3594 mV at 3.60 V on the later runs. A reading under the cutoff is now
+  taken five times and the highest counts (`909fae5`).
 
 Fixes: firmware turns the USB pull-ups off when VBUS is absent (`7e6822b`), which
 also serves the rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
