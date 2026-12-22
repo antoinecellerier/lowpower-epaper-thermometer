@@ -610,7 +610,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t label_w = y_label_width(large);
   int16_t pad_top = large ? LARGE_PAD_TOP : at_top ? 2 : 4;
   int16_t pad_bot = large ? LARGE_PAD_BOT : (medium ? 10 : 3); // room for X-axis labels
-  int16_t pad_right = large ? 8 : 3;
+  int16_t pad_right = large ? 6 : 3;
   const HeatDisplay *heat = heat_of(stats);
 
   time_t window_start = now - SPARKLINE_WINDOW_S;
