@@ -186,7 +186,7 @@ static int check_badges(time_t now, const DisplayStats &stats)
         DisplayStats mix = s;
         random_badges(mix, now);
         got.fillScreen(0xFFFF);
-        render_dashboard(got, z.w, z.h, temp, 3842, false, now, &nowtm, mix);
+        render_dashboard(got, z.w, z.h, temp, 3842, rand() % 2 == 0, now, &nowtm, mix);
         bool same = true;
         for (int y = z.y; y < z.y + z.sh; y++)
           for (int x = x0; x < x0 + z.sw; x++)
@@ -198,6 +198,33 @@ static int check_badges(time_t now, const DisplayStats &stats)
              ok ? "ok  " : "FAIL", z.w, z.h, temp, covered, x0, ink, around);
       failed += !ok;
     }
+  return failed;
+}
+
+// Every condition the panel warns about has to show without red: most have none.
+static int check_low_battery(time_t now, const DisplayStats &stats)
+{
+  struct tm nowtm;
+  localtime_r(&now, &nowtm);
+  DisplayStats s = stats;
+  s.dummy_sensor = s.mock_data = false;
+  s.power_efficient = true;
+  int failed = 0;
+  for (const auto &cfg : displays)
+  {
+    GFXcanvas16 fine(cfg.w, cfg.h), low(cfg.w, cfg.h);
+    fine.fillScreen(0xFFFF);
+    low.fillScreen(0xFFFF);
+    render_dashboard(fine, cfg.w, cfg.h, 22.3f, 3540, false, now, &nowtm, s);
+    render_dashboard(low, cfg.w, cfg.h, 22.3f, 3540, true, now, &nowtm, s);
+    int differ = 0;
+    for (int y = 0; y < cfg.h; y++)
+      for (int x = 0; x < cfg.w; x++)
+        differ += (fine.getPixel(x, y) == 0xFFFF) != (low.getPixel(x, y) == 0xFFFF);
+    const bool ok = differ > 50;
+    printf("%s %s: low battery changes %d pixels in black and white\n", ok ? "ok  " : "FAIL", cfg.name, differ);
+    failed += !ok;
+  }
   return failed;
 }
 
@@ -254,7 +281,7 @@ int main(int argc, char **argv)
   DisplayStats stats = mock_make_stats(now, mock_history, mock_hourly);
 
   if (argc > 1 && strcmp(argv[1], "--check") == 0)
-    return check_badges(now, stats) ? 1 : 0;
+    return check_badges(now, stats) + check_low_battery(now, stats) ? 1 : 0;
 
   // Noisy variant: exercises smart eviction (TempHistory.h) with more
   // delta-triggered readings than the buffer holds
@@ -305,7 +332,7 @@ int main(int argc, char **argv)
                       now, &nowtm, noisy_stats);
     save_and_convert(cfg.name, "_noisy", canvas);
 
-    // Scenario 2: Low battery warning (red icon)
+    // Scenario 2: Low battery warning (badge, and a red icon where there is red)
     canvas.fillScreen(0xFFFF);
     render_dashboard(canvas, cfg.w, cfg.h,
                       22.3f, 3150, true,

@@ -167,7 +167,8 @@ Everything else comes from this table:
   The date is skipped entirely pre-NTP (year < 2024), so a bogus clock never
   prints a bogus date.
 - Icon and text vertically centered in zone
-- Low battery: icon and voltage drawn in EPD_RED (falls back to black on non-3-color panels)
+- Low battery: icon and voltage drawn in EPD_RED (falls back to black on non-3-color
+  panels), and `! LOW BAT` in the status line on every panel
 
 ### Footer
 - Separated from content by 1px horizontal line

@@ -1338,14 +1338,14 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 
 // Must cover every token that can be emitted in one frame, because nothing
 // bounds-checks ntok: overrunning tok[] is a stack overwrite, not a dropped
-// badge. The worst case is 11 — lab flags, USB window, NOARCH, crash,
+// badge. The worst case is 12 — lab flags, USB window, NOARCH, LOW BAT, crash,
 // WIFI-or-NTP, NOSYNC, SENSOR, DRIFT, its ppm summary, LP, and the git hash the
 // footer could not fit — plus, with a radio, NORF-or-RFLIM, NOHEAT and NOLOG. Either
 // way this carries one spare slot. Count again before adding a badge.
 #ifdef USE_RADIO_SX1231
-#define IND_MAX_TOKENS 15
+#define IND_MAX_TOKENS 16
 #else
-#define IND_MAX_TOKENS 12
+#define IND_MAX_TOKENS 13
 #endif
 #define IND_TOKEN_LEN  80
 #define IND_LINE_LEN   128
@@ -1390,8 +1390,8 @@ static int16_t indicator_line_h(Adafruit_GFX &gfx, const Layout &L)
 
 // `later_w`: width of the lines after the first.
 static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
-                                       const DisplayStats &stats, time_t now,
-                                       int16_t later_w)
+                                       const DisplayStats &stats, bool low_battery,
+                                       time_t now, int16_t later_w)
 {
   // Only render when there's an issue — no clutter when things are normal
   bool significant_drift = abs(stats.clock_drift_ms) >= 60000;  // >= 1 minute
@@ -1402,7 +1402,7 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
   bool lp_errors_significant = stats.lp_wake_count > 0
                              && stats.lp_error_count >= 3
                              && stats.lp_error_count * 10 >= stats.lp_wake_count;
-  if (stats.wifi_ok && stats.ntp_synced && stats.sensor_ok
+  if (!low_battery && stats.wifi_ok && stats.ntp_synced && stats.sensor_ok
       && !stats.dummy_sensor && !stats.mock_data && !significant_drift
       && !resync_failing && stats.archive_fault == 0
       && !debug_build && !lp_errors_significant && stats.crash_count == 0
@@ -1493,6 +1493,11 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
         break;
     }
   }
+
+  // The next stop is the shutdown screen, and the red voltage in the info bar
+  // looks like any other on a panel without red.
+  if (low_battery)
+    snprintf(tok[ntok++], IND_TOKEN_LEN, "! LOW BAT");
 
 #ifdef USE_RADIO_SX1231
   // The room is not being heated as asked. Ahead of the crash badge for the same
@@ -1966,7 +1971,7 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
     later_w = x - 19;
   }
 
-  render_status_indicators(gfx, L, stats, now, later_w);
+  render_status_indicators(gfx, L, stats, low_battery, now, later_w);
   render_sparkline(gfx, L.spark, stats, now);
   render_monthly_chart(gfx, L.month, stats, now);
 
