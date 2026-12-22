@@ -60,6 +60,7 @@ confirmation of the physical connection. See
 
 import argparse
 import csv
+import datetime
 import io
 import math
 import json
@@ -1700,6 +1701,7 @@ class _Stream:
         self.t_start = None
         self.state = {"awake": None, "wakes": 0,
                       "next_peek": 0.0, "next_print": 0.0}
+        self.meta = meta
         self.raw_fh = open(raw_out, "wb") if raw_out else None
         if raw_out:
             # Save what decoding needs so the capture stays analysable later
@@ -1708,8 +1710,7 @@ class _Stream:
             # vdd_mv is the real voltage in both modes: get_adc_result() folds
             # current_vdd into its offset term with no mode guard, so writing 0
             # for ampere captures biased every offline decode.
-            with open(raw_out + ".json", "w") as fh:
-                json.dump(meta, fh)
+            self._write_sidecar()
             print(f"wrote {raw_out}.json (calibration sidecar)")
         self.peeker = None
         try:
@@ -1717,9 +1718,18 @@ class _Stream:
         except Exception as exc:
             print(f"  (no live progress: {exc})")
 
+    def _write_sidecar(self, **extra):
+        with open(self.raw_out + ".json", "w") as fh:
+            json.dump({**self.meta, **extra}, fh)
+
     def start(self, sanity=True):
         self.ppk.start_measuring()
         self.t_start = time.time()
+        # Time of day of t=0, to line the capture up with another instrument.
+        at = datetime.datetime.fromtimestamp(self.t_start).astimezone()
+        print(f"t=0 is {at.isoformat(timespec='milliseconds')}")
+        if self.raw_out:
+            self._write_sidecar(started=at.isoformat(timespec="milliseconds"))
         if sanity:
             # Stream sanity: fail in under a second rather than after the full
             # capture. Getting the wrong CDC interface yields a trickle of bytes
