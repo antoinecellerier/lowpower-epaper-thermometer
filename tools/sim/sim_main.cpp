@@ -5,14 +5,16 @@
 //   ./tools/sim/render_display                  # all sizes
 //   ./tools/sim/render_display 920x680          # specific size
 //   ./tools/sim/render_display 296x128 200x200  # multiple
-//   ./tools/sim/render_display --check          # no badge over the heater sign
+//   ./tools/sim/render_display --check          # nothing over the heater sign or under the target's value
 //   ./tools/sim/render_display --digest         # a hash of each image, at a fixed time
 
+#include <vector> // ahead of the Arduino macros
 #include "Adafruit_GFX.h"
 #include "DisplayRenderer.h"
 #include "Sensor.hpp"   // TEMP_NO_PREVIOUS
 #include "HistoryStore.h"   // HistoryStoreFault, for the "! NOARCH" scenario
 #include "MockData.h"
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -228,6 +230,107 @@ static int check_low_battery(time_t now, const DisplayStats &stats)
   return failed;
 }
 
+// Remembers the pixels of the 24 h curve and its dot, and whether the target's value
+// covers any: the only filled rectangle in that chart.
+struct CurveProbe : GFXcanvas16 {
+  Rect zone;
+  std::vector<bool> curve;
+  bool recording = false;
+  int tags = 0, covered = 0, outside = 0;
+  Rect tag = {};
+
+  CurveProbe(int16_t w, int16_t h) : GFXcanvas16(w, h), zone(compute_layout(w, h).spark), curve(w * h) {}
+  void drawPixel(int16_t x, int16_t y, uint16_t color) override
+  {
+    if (recording && x >= 0 && y >= 0 && x < width() && y < height())
+      curve[y * width() + x] = true;
+    GFXcanvas16::drawPixel(x, y, color);
+  }
+  void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color) override
+  {
+    recording = true;
+    writeLine(x0, y0, x1, y1, color); // not the base, whose straight lines skip drawPixel
+    recording = false;
+  }
+  void drawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t color) override
+  {
+    recording = true; // the dot; also the strip, which the value must not cover either
+    for (int16_t i = 0; i < h; i++)
+      drawPixel(x, y + i, color);
+    recording = false;
+  }
+  void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color) override
+  {
+    if (y >= zone.y && y < zone.y + zone.h && x >= zone.x)
+    {
+      tags++;
+      tag = {x, y, w, h};
+      outside += x + w > zone.x + zone.w || y <= zone.y || y + h > zone.y + zone.h;
+      for (int16_t j = max(0, y - 1); j < min((int)height(), y + h + 1); j++)
+        for (int16_t i = max(0, x - 1); i < min((int)width(), x + w + 1); i++)
+          covered += curve[j * width() + i];
+    }
+    for (int16_t j = 0; j < h; j++)
+      GFXcanvas16::drawFastHLine(x, y + j, w, color);
+  }
+};
+
+// The target's value never covers the curve, at any time of a day in a model room:
+// comfort from 11:00 to 22:00, else 14 C, and `noise` on the readings.
+static int check_target_value(const DisplayStats &stats)
+{
+  static TempReading history[TEMP_HISTORY_SIZE];
+  static HeatChart chart;
+  int failed = 0;
+  for (const auto &cfg : displays)
+  {
+    int frames = 0, covered = 0, wrong = 0;
+    for (float noise : {0.0f, 0.1f, 0.4f})
+      for (float comfort : {16.0f, 17.5f, 19.0f, 21.0f})
+        for (int minute = 0; minute < 1440; minute += 20)
+        {
+          const time_t now = 1797807600 + minute * 60; // 2026-12-20 23:00 UTC
+          DisplayStats s = stats;
+          mock_fill_heat(now, &chart, &s.heat);
+          float room = 15, share = 0;
+          int n = 0, last = INT_MIN;
+          for (int k = 1 - 3 * 1440; k <= 0; k++)
+          {
+            const int of_day = (minute + k + 3 * 1440) % 1440;
+            const float target = of_day >= 11 * 60 && of_day < 22 * 60 ? comfort : 14;
+            if (of_day % 15 == 0)
+              share = fmaxf(0, fminf(1, (target - room) * 1.5f + (room - 9) / 36));
+            const bool on = of_day % 15 < share * 15;
+            room += (on ? 1.2f / 60 : 0) - (room - 9) / 30 / 60;
+            if (k > -HEAT_CHART_MINUTES)
+            {
+              chart.target_x10[k + HEAT_CHART_MINUTES - 1] = lroundf(target * 10);
+              chart.on[k + HEAT_CHART_MINUTES - 1] = on;
+            }
+            s.heat.target_c = target;
+            const int reading = lroundf((room + noise * (rand() % 201 - 100) / 100) * 10);
+            if (k > -1500 && k % 5 == 0 && reading != last && n < TEMP_HISTORY_SIZE)
+              history[n++] = {(uint32_t)(now + k * 60), (int16_t)(last = reading)};
+          }
+          s.temp_history = history;
+          s.history_count = n;
+          CurveProbe canvas(cfg.w, cfg.h);
+          canvas.fillScreen(0xFFFF);
+          struct tm t;
+          localtime_r(&now, &t);
+          render_dashboard(canvas, cfg.w, cfg.h, last / 10.0f, 3842, false, now, &t, s);
+          frames++;
+          covered += canvas.covered > 0;
+          wrong += canvas.tags != 1 || canvas.outside;
+        }
+    const bool ok = !covered && !wrong;
+    printf("%s %s: the target's value covers the curve in %d of %d frames, is missing or out of place in %d\n",
+           ok ? "ok  " : "FAIL", cfg.name, covered, frames, wrong);
+    failed += !ok;
+  }
+  return failed;
+}
+
 // Combinations the named scenarios leave out: any badges, battery, reading and clock,
 // with and without heating.
 static void digest_mixes(const char *size_name, int16_t w, int16_t h, time_t now, const DisplayStats &stats)
@@ -281,7 +384,7 @@ int main(int argc, char **argv)
   DisplayStats stats = mock_make_stats(now, mock_history, mock_hourly);
 
   if (argc > 1 && strcmp(argv[1], "--check") == 0)
-    return check_badges(now, stats) + check_low_battery(now, stats) ? 1 : 0;
+    return check_badges(now, stats) + check_low_battery(now, stats) + check_target_value(stats) ? 1 : 0;
 
   // Noisy variant: exercises smart eviction (TempHistory.h) with more
   // delta-triggered readings than the buffer holds
@@ -532,6 +635,21 @@ int main(int argc, char **argv)
                       22.3f, 3842, false,
                       now, &nowtm, heat_stats);
     save_and_convert(cfg.name, "_heat", canvas);
+
+    // A room held at its target, so the curve runs along the dashed line at the end.
+    canvas.fillScreen(0xFFFF);
+    static HeatChart held_chart;
+    held_chart = heat_chart;
+    for (int i = 22 * 60; i < HEAT_CHART_MINUTES; i++)
+      held_chart.target_x10[i] = 205;
+    DisplayStats held_stats = heat_stats;
+    held_stats.heat.chart = &held_chart;
+    held_stats.heat.target_c = 20.5f;
+    held_stats.heat.sign = HEAT_SIGN_WAITING;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      20.6f, 3842, false,
+                      now, &nowtm, held_stats);
+    save_and_convert(cfg.name, "_heathold", canvas);
 
     canvas.fillScreen(0xFFFF);
     heat_stats.heat.sign = HEAT_SIGN_WAITING;
