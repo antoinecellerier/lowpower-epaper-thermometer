@@ -2904,6 +2904,7 @@ static uint32_t coprocessor_samples()
 static uint32_t read_battery_confirmed(bool *valid)
 {
   uint32_t best = read_battery_level(valid);
+#ifndef BATTERY_SHUTDOWN_DISABLED // no shutdown to confirm, and tools/ppk2.py knows a boot by its timing
   for (int i = 0; i < 4 && best < no_battery_mv && !vbus_present(); i++)
   {
     sleep_ms(100);
@@ -2915,6 +2916,7 @@ static uint32_t read_battery_confirmed(bool *valid)
       *valid = again_valid;
     }
   }
+#endif
   return best;
 }
 
