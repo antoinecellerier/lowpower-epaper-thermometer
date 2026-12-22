@@ -256,6 +256,11 @@ int16_t render_temperature(Adafruit_GFX &gfx, const Layout &L,
 }
 
 // --- Shared Y-axis gridlines + labels ---
+
+// Left of both charts, so that they line up. Holds a label like "-18" on the small
+// panels; on the large one such a label comes nearer to the chart than the others.
+static int16_t y_label_width(bool large) { return large ? 40 : 14; }
+
 // No label goes above `label_top`: it slides down from its gridline instead. No
 // gridline runs in the last `bottom_rows`.
 
@@ -314,7 +319,8 @@ static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
       snprintf(label, sizeof(label), "%d", deg);
       gfx.getTextBounds(label, 0, 0, &lx, &ly, &lw, &lh);
       int16_t label_gap = large ? 12 : 3;
-      gfx.setCursor(zone_x + label_w - lw - label_gap - lx, max(gy + lh / 2, label_top + lh));
+      const int16_t left = max(zone_x + 1, zone_x + label_w - lw - label_gap);
+      gfx.setCursor(left - lx, max(gy + lh / 2, label_top + lh));
       gfx.print(label);
     }
   }
@@ -611,7 +617,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   bool large = (zone.h >= 100);
   bool medium = (zone.h >= 40);
 
-  int16_t label_w = large ? 40 : (medium ? 20 : 16);
+  int16_t label_w = y_label_width(large);
   int16_t pad_top = large ? 12 : 4;
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
   int16_t pad_right = large ? 8 : 3;
@@ -1021,7 +1027,7 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   float y_range = y_max_f - y_min_f;
 
   // Gridlines + Y-axis labels
-  draw_y_grid(gfx, zone.x, 40, chart_x, chart_y, chart_w, chart_h,
+  draw_y_grid(gfx, zone.x, y_label_width(true), chart_x, chart_y, chart_w, chart_h,
               true, y_min_f, y_range, heat ? zone.y + HEAT_LABEL_TOP : INT16_MIN,
               heat ? HEAT_BARS_ROWS + 1 : 0);
 
@@ -1195,7 +1201,7 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
 
   // Chart area dimensions
   bool large = (zone.h >= 80);
-  int16_t label_w = large ? 40 : 18;
+  int16_t label_w = y_label_width(large);
   int16_t pad_top = large ? 8 : 3;
   int16_t pad_bot = large ? 22 : (zone.h > 30 ? 10 : 2);
   int16_t pad_right = large ? 6 : 3;
