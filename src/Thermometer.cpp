@@ -2075,6 +2075,10 @@ void handle_permanent_shutdown(uint32_t battery_mv)
   if (button_pressed || battery_dead)
   {
     // If button is pressed or battery is dead, powerdown
+    //
+    // Neither arm goes through start_deep_sleep(), so each saves the history itself:
+    // the hours are in the journal, but the last day and the drift block are only in
+    // the base snapshot. Before drawing, whose current can collapse a flat battery.
     if (button_pressed)
     {
       // Looks like we might be getting extremely rare spurious reads of 0
@@ -2093,6 +2097,7 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       heat_shutdown();
 #endif
       // Cleared first, then white but for one line: the panel may be stored like this.
+      history_store_persist_now();
       display_clear();
       time_t now;
       time(&now);
@@ -2103,15 +2108,9 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       time_t now;
       struct tm nowtm;
       get_time(&now, &nowtm);
+      history_store_persist_now();
       display_show_empty_battery(battery_mv, now, make_display_stats(now));
     }
-
-    // This path bypasses start_deep_sleep(), so flush explicitly — it is the
-    // one moment the archive most needs to be current, since the device is
-    // about to be off indefinitely. Hourly entries were journaled as they were
-    // finalized and are already safe; what would otherwise be lost is the base
-    // snapshot, and with it the sparkline and the drift block.
-    history_store_persist_now();
 
     for (int domain = 0; domain < ESP_PD_DOMAIN_MAX; domain++)
       esp_sleep_pd_config((esp_sleep_pd_domain_t)domain, ESP_PD_OPTION_OFF);
