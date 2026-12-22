@@ -298,6 +298,8 @@ wrong. The longer-term detectors are in acova-x2d `docs/integration-control.md`,
   early to be warm at a set time.
 - Holding the output while on USB, where the sensor reads high. The XIAO cannot
   sense USB power.
-- Sending "off" before a low-battery shutdown.
+- Sending "off" before a low-battery shutdown. Not wanted (2026-12-22): the receiver
+  opens its relay by itself, so the worst case is about an hour of extra heating, and
+  the last of the battery goes to the shutdown screen.
 - Open windows, mild days, and learning whether the heaters follow.
 - Reception and learning an address.
