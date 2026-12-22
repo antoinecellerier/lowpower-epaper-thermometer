@@ -232,8 +232,8 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 | 2026-12-16 14:11Z | board 1, small screen | `thermometer_c6_debug`, `RIG=revA-smallscreen` | none | `9794987` (1176688 B) | no | battery byte test (Plan row 10), over a board back from storage on `9fd9451`; archive backed up first (`hist-revA-board1-20261216.bin`, 1869 hourly, base seq 28) |
 | 2026-12-16 17:02Z | board 1, small screen | `thermometer_c6_release`, `RIG=revA-smallscreen` | none | `e7523f2` (1033088 B) | no | production build after the battery byte test |
 
-Boards 1, 2 and 4 are retired to the bench (2026-08-23); board 3 soaks at
-another location. Board 2 is bench scratch: erase it freely.
+Board 1 is the bench board (2026-12-22). Boards 2 and 4 run on their packs until
+empty: do not plug them in. Board 3 soaks at another location.
 
 ## Harvests
 
@@ -255,6 +255,7 @@ in-progress hour, drift window); the archive is untouched.
 | 2026-09-16 | `xiao-hat`, arm 4 day 23.7 | `local/archives/hist-arm4-xiao-hat-20260916.bin` | 1237 / 320 / 63 | | seq 88 | `formatted by 8712f72 (!! unknown)`, `last snapshot cfcc35f` | `! EXP 4 60s/RESYNC/REFRESH`, `#34442 r593 lp34441 23d16h` |
 | 2026-09-16 | `xiao-bigscreen`, arm 5 day 42.1 (23.7 since the August RST) | `local/archives/hist-arm5-xiao-t81-20260916.bin` | 1005 / 320 / 78 | | seq 81 | `formatted by f5e1749`, `last snapshot f5e1749` | `! EXP 5 60s`, `#2187 r1936 lp34688 23d18h … s4h` |
 | 2026-12-16 18:01 CET | rev A board 1, battery byte test | `local/archives/hist-revA-board1-20261216-batt.bin` | 1872 / 320 / 4 | 2026-07-31 12:00Z .. 2026-12-16 16:00Z, off in storage for part of it | seq 28, 2026-12-16 14:09:56Z, cursor 0x007550 | `formatted by 711c3a4`, `last snapshot 9fd9451` | `! DEBUG 5s`, 4084 mV at 17:54 CET |
+| 2026-12-22 11:09 CET | rev A board 1, release build on the pack, day 5.7 | `local/archives/hist-revA-board1-20261222.bin` | 2009 / 320 / 4 | 2026-07-31 12:00Z .. 2026-12-22 09:00Z; unbroken from 2026-12-16 17:00Z, 137 hours, each with a battery reading | seq 33, 2026-12-21 14:20:08Z, cursor 0x007cd0 | `formatted by 711c3a4`, `last snapshot e7523f2` | not read |
 
 Per-arm record counts: arm 1 image 10 at `arm`=0 + 35 at `arm`=1; arm 3 image
 3 at 0 + 17 at 3; 2026-09-16 FireBeetle 10 / 35 / 47 (arms 0 / 1 / 2); hat 3 /

@@ -1477,8 +1477,14 @@ voltage nowhere, and the end reading was taken before USB went in (charger
 | 2 | T81 920x680 | 3998 mV | 3964 mV | 11.62 d | **−2.93 mV/day** | 43 wakes, ~30 refreshes/day |
 | 4 | T81 920x680 | 3996 mV | 3962 mV | 11.65 d | −2.92 mV/day | 43 wakes, ~30 refreshes/day |
 | 1 | GDEM0154I61 200x200 | ~4200 mV assumed | 4086 mV | 23.0 d | ~−4.9 mV/day, bounded | 60.6 wakes/day |
+| 1, `e7523f2` release (2026-12-16 .. 2026-12-22) | GDEM0154I61 200x200 | 4164 mV | 4140 mV | 5.67 d | −3.84 ± 0.14 mV/day, fit over 137 hourly readings | not recorded |
 | FireBeetle, arm 2 (2026-08-23 .. 2026-09-16) | Z90 | 4136 mV | 3688 mV | 23.7 d | −18.9 mV/day | 1440 wakes, 288 repaints/day |
 | FireBeetle, arm 1 | Z90 | | | | −4.9 mV/day | 25 repaints/day, same pack |
+
+The December row of board 1 is the first multi-day curve from the hourly battery
+record: 6 mV steps, no reading more than 7 mV off the fit, room at 17.8 to
+20.9 °C. It starts just after a charge. Without the first day the fit is
+−3.62 ± 0.19 mV/day. Archive: `local/archives/hist-revA-board1-20261222.bin`.
 
 Boards 2 and 4 sat ~10 cm apart: the first same-room discharge pair. Board 1's
 soak row of 2026-07-31 records only "fully charged" and no first-render mV;

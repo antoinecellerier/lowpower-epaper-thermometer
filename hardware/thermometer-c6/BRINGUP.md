@@ -23,14 +23,14 @@ pin 1 = battery side (VBAT_RAW), pin 2 = system side (VBAT, the charger output
 node, *not* VSYS). VSYS has no TP or header; probe D2's cathode (band/west)
 pad, Q1's source, or C1/C2.
 
-## Boards, as of 2026-08-23
+## Boards, as of 2026-12-22
 
 | Board | Panel | State | Since |
 |---|---|---|---|
-| 1 | GDEM0154I61 | off soak, harvested and retired, pack out; holds the only copy of its soak data outside `local/archives/` | 2026-08-23 |
-| 2 | GDEH0576T81 (fitted 2026-08-11) | off soak, bench scratch: erase it freely, its soak archive is backed up | 2026-08-23 |
+| 1 | GDEM0154I61, a GDEH0576T81 next | bench board; harvested, archive backed up | 2026-12-22 |
+| 2 | GDEH0576T81 (fitted 2026-08-11) | on its pack until empty, for a full discharge record: do not plug in | recorded 2026-12-22 |
 | 3 | GDEH0576T81 | on soak at another location, not reachable | 2026-08-12 |
-| 4 | GDEH0576T81 | off soak, harvested and retired, pack out; holds the only copy of its soak data outside `local/archives/` | 2026-08-23 |
+| 4 | GDEH0576T81 | on its pack until empty, for a full discharge record: do not plug in | recorded 2026-12-22 |
 | 5 | none | bare, unassembled; factory 0005 datamatrix | 2026-07-29 |
 
 Boards 3 and 4 carry the T81 per the FC-135 soak conditions in
@@ -200,9 +200,8 @@ transients.
 
 ## What a board off soak unblocks
 
-Boards 1, 2 and 4 came off soak on 2026-08-23. The fleet had been unavailable
-for bench work since 2026-08-12, when board 3 was the last board reachable on
-USB; anything marked open above waited for a board to come off, not for time.
+Board 1 is the only board free for the bench (2026-12-22): board 3 is at
+another location, and boards 2 and 4 run on their packs until empty.
 
 | Item | Needs |
 |---|---|

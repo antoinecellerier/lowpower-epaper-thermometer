@@ -29,7 +29,7 @@ charging, LDO power tree. Design driven by the PPK2 measurement campaign in
 Status: rev A built and working. Ordered 2026-07-20
 ([`archive/order-2026-07-20/`](archive/order-2026-07-20/)), landed at €273.93,
 about €68.50 per assembled board ([`ORDERING.md`](ORDERING.md) §8). Where each
-board is now: [`BRINGUP.md`](BRINGUP.md#boards-as-of-2026-08-23). Board 1
+board is now: [`BRINGUP.md`](BRINGUP.md#boards-as-of-2026-12-22). Board 1
 passed Phases 0–2 on 2026-07-29
 ([`archive/bringup-rev-a-first-article.md`](archive/bringup-rev-a-first-article.md)).
 The deployment configuration is board 2 with a GDEH0576T81, fitted 2026-08-11;
