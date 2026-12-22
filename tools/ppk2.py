@@ -579,6 +579,15 @@ CLUSTER_GAP_S = 3.0       # the EPD busy-wait light-sleeps mid-refresh, dropping
                           # one episode; blips stay their own events
 WAKE_MIN_MC = 1.0
 
+# A C6 boot, by its shape at 1 ms: at least 250 ms above 26 mA, then a notch of
+# 50-200 ms at 17-21.6 mA. The notch before a render has the running level of
+# ~24 mA ahead of it. Rev A with a T81 only, debug lineage, WiFi off. The counts
+# matched the panel's "BROWN xN" on four steps, x1 x3 x6 x12 (2026-12-22).
+BOOT_NOTCH_UA = (17e3, 21.6e3)
+BOOT_NOTCH_S = (0.050, 0.200)
+BOOT_STEP_UA = 26e3
+BOOT_ASLEEP_UA = 500.0
+
 
 def _bin_means(tr, t0, t1, bin_s=STEP_BIN_S):
     """Mean current per fixed bin over [t0, t1), from the cumulative array.
@@ -661,6 +670,32 @@ def _cluster_kind(c):
     return "other"
 
 
+def _restarts(bua, bin_s=STEP_BIN_S):
+    """Boots that follow neither power-on nor sleep: resets while awake.
+
+    The regime label alone cannot show them. A board that resets during a
+    refresh boots and tries again within CLUSTER_GAP_S, so the retries merge into
+    one long episode, and one that gets through in the end sleeps normally.
+    """
+    n = lambda sec: int(round(sec / bin_s))
+    # Unpowered lead-in, so the window's first boot counts as a power-on.
+    ua = np.concatenate([np.zeros(n(1.0)), np.asarray(bua, dtype=float)])
+    smooth = np.convolve(ua, np.ones(5) / 5, "same")
+    notch = (smooth > BOOT_NOTCH_UA[0]) & (smooth < BOOT_NOTCH_UA[1])
+    edge = np.diff(np.concatenate([[0], notch.astype(int), [0]]))
+    count, last = 0, None
+    for a, b in zip(np.flatnonzero(edge == 1), np.flatnonzero(edge == -1)):
+        if not n(BOOT_NOTCH_S[0]) <= b - a <= n(BOOT_NOTCH_S[1]):
+            continue
+        if (a < n(0.4) or (last is not None and a - last <= n(0.25))
+                or np.median(ua[a - n(0.4):a - n(0.15)]) <= BOOT_STEP_UA):
+            continue
+        last = a
+        asleep = np.count_nonzero(ua[max(0, a - n(0.8)):a] < BOOT_ASLEEP_UA)
+        count += asleep < n(0.04)
+    return int(count)
+
+
 def _median(vals):
     vals = sorted(vals)
     return vals[len(vals) // 2] if vals else None
@@ -693,7 +728,7 @@ def classify_step(tr, cfg):
            "floor_ua": None, "power_uw": None, "peak_ma": None,
            "blips": 0, "blips_expected": 0, "blip_median_s": None,
            "wakes": 0, "dwell_refreshes": 0, "refresh": None, "bootloops": 0,
-           "bootloop_median_s": None, "storms": 0, "storm_peak_ma": None,
+           "restarts": 0, "bootloop_median_s": None, "storms": 0, "storm_peak_ma": None,
            "alive": False, "dwell_s": max(0.0, t_end - boot_end)}
     if not len(bua):
         res["label"] = "DEAD"
@@ -728,6 +763,10 @@ def classify_step(tr, cfg):
     res["bootloops"] = len(boots)
     res["bootloop_median_s"] = _median(
         [b["t0"] - a["t0"] for a, b in zip(boots, boots[1:])])
+
+    res["restarts"] = _restarts(bua)
+    if res["restarts"]:
+        notes.append(f"{res['restarts']} restart(s) while awake")
 
     clusters = _clusters(solid)
     blips = [e for e in blips_all if e["t0"] >= boot_end]
@@ -793,7 +832,8 @@ def classify_step(tr, cfg):
                          f"not merely idle")
         else:
             notes.append("no liveness at the expected cadence")
-    elif res["storms"] or (cfg["power_cycle"] and not refresh_b):
+    elif (res["storms"] or res["restarts"]
+          or (cfg["power_cycle"] and not refresh_b)):
         res["label"] = "DEGRADED"
         if cfg["power_cycle"] and not refresh_b:
             notes.append("no completed refresh in the boot window")
@@ -829,6 +869,10 @@ def run_selftest():
     boot_wake = [(2.0, 0.002, 500e3), (2.002, 0.5, 15e3)]
     refresh = [(2.5, 4.0, 20e3), (2.6, 0.003, 450e3)]
     blips = [(10.0 + 5 * k, 0.008, 500.0) for k in range(21)]
+    # One C6 boot: the step, the notch, the running level up to the render.
+    def boot(t0):
+        return [(t0, 0.55, 34e3), (t0 + 0.55, 0.1, 19e3), (t0 + 0.65, 2.3, 24e3),
+                (t0 + 2.95, 0.1, 19e3), (t0 + 3.05, 1.0, 24e3)]
 
     cases = [
         ("healthy", cfg, powered + boot_wake + refresh + blips, "HEALTHY",
@@ -843,6 +887,11 @@ def run_selftest():
          powered + boot_wake + refresh + blips
          + [(40.0, 0.03, 8e3), (60.0, 0.03, 8e3), (80.0, 0.02, 120e3)],
          "DEGRADED", lambda r: r["storms"] == 3),
+        ("clean-boot-no-restart", cfg, powered + boot(2.0) + blips,
+         "HEALTHY", lambda r: r["restarts"] == 0),
+        ("restarts-then-recovers", cfg,
+         powered + boot(2.0) + boot(6.05) + boot(10.1) + blips[1:],
+         "DEGRADED", lambda r: r["restarts"] == 2 and r["alive"]),
         ("degraded-no-refresh", cfg, powered + boot_wake + blips,
          "DEGRADED", lambda r: r["refresh"] is None and r["alive"]),
         ("wrong-cadence", cfg,
@@ -2014,7 +2063,7 @@ def _step_row(res):
             f"{res['label']:10s} "
             f"blips {res['blips']:3d}/{res['blips_expected']:4.0f}  "
             f"refresh {rf_s:>14s}  "
-            f"storms {res['storms']:2d}  peak {(res['peak_ma'] or 0):6.0f} mA  "
+            f"storms {res['storms']:2d}  restarts {res['restarts']:3d}  peak {(res['peak_ma'] or 0):6.0f} mA  "
             f"[{res.get('phase', '?')}]")
 
 
@@ -2031,6 +2080,7 @@ def _md_row(res):
         f"{res['blips']}/{res['blips_expected']:.0f}",
         str(res["storms"]) + (f" (pk {res['storm_peak_ma']:.0f} mA)"
                               if res.get("storm_peak_ma") else ""),
+        str(res["restarts"]),
         f"{(res['peak_ma'] or 0):.0f} mA",
         res.get("phase", "?"),
         "; ".join(res.get("notes", [])) or "-",
@@ -2094,8 +2144,8 @@ def _write_outputs(plan, steps, status, edge):
                  f"power-cycle per step: {plan['power_cycle']}")
     lines.append("")
     lines.append("| VIN | floor | input power | regime | refresh | blips "
-                 "| storms | peak | phase | notes |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+                 "| storms | restarts | peak | phase | notes |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for r in steps:
         lines.append(_md_row(r))
     lines.append("")
