@@ -41,14 +41,15 @@ disputed figures are noted in each section and were not re-proved.
 
 ## Before ordering, 2026-12-21
 
-Two items can change a footprint or a pin, so they close before the order.
-Firmware can fix anything else still open. The RF network's part values are the
-exception: they need a rev B board to tune.
+Three items can change a part, a footprint or a pin, so they close before the
+order. Firmware can fix anything else still open. The RF network's part values
+are the exception: they need a rev B board to tune.
 
 | Item | State |
 |---|---|
 | [Sleep-floor gap](#sleep-floor-gap) | open, bench |
 | [Pins that rev B reuses](#pins-that-rev-b-reuses) | open, bench |
+| [Schematic review](#schematic-review-2026-12-22), four part changes | open, bench then decision |
 
 ### Sleep-floor gap
 
@@ -74,9 +75,18 @@ battery-pin leakage, and temperature.
 | The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
 | Sleep floor of rev A board 2 on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in; the difference is the panel's share | | |
 
-D2 is a hardware decision: the low-leakage fallback, PMEG6010 class, has no SMA
-drop-in, so taking it changes the footprint. A VBUS reading does not separate
-D2 from leakage through U4 into VBUS. If it is high, lift D2 and read again.
+Vishay's typical curve for the SS14 (document 88746, figure 4) reads 2 to 3 µA
+at 4 V and 25 °C, about the size of the gap, and about 100 µA at 75 °C. That
+much through 66.7 kΩ puts 130 to 200 mV on VBUS. The curve is Vishay's; the
+maker of the fitted C2480 was not checked.
+
+The SS16 is on the same datasheet in the same SMA package. Its curve reads 0.3
+to 0.5 µA at 4 V and 25 °C, so taking it keeps the footprint. Its forward drop is
+higher, 0.75 V maximum at 1 A against 0.50 V, and D2 conducts on USB only. Its
+LCSC number and stock are unchecked. The PMEG6010 class has no SMA drop-in.
+
+A VBUS reading does not separate D2 from leakage through U4 into VBUS. If it is
+high, lift D2 and read again.
 
 ### Pins that rev B reuses
 
@@ -94,6 +104,73 @@ Rev A brings all of them out on J5. The wiring is in
 | Button ladder on J5 pin 7, ADC reading per button | 33, 300 and 595 mV (computed) | | |
 | Same wiring: each button from deep sleep | wakes the chip, and the reading names the button | | |
 | Same wiring: sleep floor, no button pressed | equal to the floor without the ladder | | |
+
+### Schematic review, 2026-12-22
+
+No wrong connection was found. Four part changes are proposed, each in the
+present footprint. None is applied.
+
+Conditions: `bb0504e`, schematic only, read against the datasheets, the
+logbooks and the firmware. Every figure is computed or read from a datasheet;
+none is measured.
+
+| Part | Now | Proposed | Reason |
+|---|---|---|---|
+| R12 | 10k | 100k | with R24 it halves Q2's gate drive |
+| D2 | SS14 | SS16, if the leakage check blames D2 | [sleep-floor gap](#sleep-floor-gap) |
+| R5 | 100k | 10k | slow handover from USB to battery |
+| R22 | 100k | 68k, a new BOM line | VBUS_SENSE sits at the C6's input-high limit |
+
+**R12.** R12 pulls Q2's gate to 3V3 on the gate side of R24, so with
+EPD_PWR_EN low the two form a divider. Vgs is −1.65 V, and −1.5 V with 3V3 at
+3.0 V. The AO3401A is specified down to −2.5 V, with a threshold of up to
+−1.3 V. At 100k, Vgs is −3.0 V, and the divider's current during a refresh
+falls from 165 to 30 µA. The weak drive may limit the inrush into C14 today,
+so the gate-on transient is compared on rev A first. C28 is the part to raise
+if it grows. `verify/invariants.py` asserts the present values.
+
+**R5.** Q1's gate is VBUS, which discharges through 66.7 kΩ after an unplug.
+C30 takes VBUS from 4.7 to 9.4 µF. Until Q1 turns on, VSYS is the battery less
+Q1's body diode, about 3.0 V from a 3.7 V cell.
+
+| Time on Q1's body diode, 3.7 V cell | Computed |
+|---|---|
+| Rev A, 4.7 µF and 66.7 kΩ | 0.14 to 0.20 s |
+| Rev B as drawn | 0.28 to 0.41 s |
+| Rev B with R5 at 10k | 0.04 to 0.06 s |
+
+R5 at 10k draws 0.5 mA, from USB only.
+
+**R22.** The C6 guarantees a high above 0.75 × VDD, 2.475 V. The divider gives
+2.50 V at VBUS 5.0 V, so any VBUS below 4.95 V is out of specification. At 68k
+it gives 2.68 to 3.27 V for VBUS from 4.5 to 5.5 V.
+
+| Gate, on rev A | Expected | Observed | Date |
+|---|---|---|---|
+| Q2 gate to 3V3 during a refresh, DMM | −1.65 V as built | | |
+| Q2 source to drain during a refresh, DMM | tens of mV at the 87 to 138 mA refresh load (estimate) | | |
+| Gate-on transient on the PPK2, R12 as built then 100k | no larger at 100k; otherwise raise C28 | | |
+| USB unplugged during a refresh, cell near 3.7 V on J1 | no reset | | |
+| VBUS and GPIO4 on USB, DMM | GPIO4 at half of VBUS; the margin over 2.475 V | | |
+
+Lower priority, no change proposed for this order:
+- Q6 blocks a reversed cell only with USB out. With USB in, the charger lifts
+  Q6's source and Q6 conducts in part. The charger's 10 mA precharge current
+  then over-discharges the cell (reasoned, untested).
+- D7, DNP, clamps too high to protect U4 (7.0 V absolute maximum) or U2 (6.5 V).
+  Its clamp voltage, about 9 V, was not checked against a datasheet.
+- U7's RESET reaches no processor pin, so a radio with a hung SPI port needs the
+  power removed.
+- BTN is a 100k node beside AE1 with no capacitor. 10 nF to ground would filter
+  it and needs a placement.
+
+BOM lines that can merge, about €1.40 per line and order: R28 to 5.1k (`+`
+then reads 0.16 V, and C25768 needs no check), R10 and R11 to 5.1k, C36 to
+C15195.
+
+The review recommends a hand-soldered RFM69CW, on the boards that heat, over
+the discrete radio. The radio is most of the growth from 74 to 102 placements,
+and its match is untuned. The module needs the parked layout. Undecided.
 
 ## Layout state, 2026-11-13
 

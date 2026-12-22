@@ -81,8 +81,8 @@ transients.
       cold; FC-135's 70kΩ spec sits at Espressif's max). Mitigations in
       order: R9 10M bench-stuff, 7pF FC-135 variant. [REVIEW-KICAD-HAPPY ○]
 - [ ] **Warm sleep floor** (~40°C): D2 SS14 reverse leakage lands on the
-      floor via the 66k VBUS pulldowns; PMEG6010-class is the fallback (no
-      SMA drop-in, so a board change for rev B if needed).
+      floor via the 66k VBUS pulldowns. The SS16 is the fallback, in the same
+      SMA package ([`REV-B.md`](REV-B.md#sleep-floor-gap)).
       [REVIEW-KICAD-HAPPY ○]
 - [ ] **FPC-in/out floor pair**, the ~2 h capture that would explain why
       board 2's floor reads 19.05 µA against board 1's 18.3 µA
@@ -176,6 +176,14 @@ transients.
       USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
       above is its warm half. Expected values are in
       [`REV-B.md`](REV-B.md#sleep-floor-gap).
+- [ ] **Schematic review checks, a rev B order gate.** Expected values are in
+      [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
+      - [ ] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
+            VBUS and GPIO4 (J5 pin 6) on USB.
+      - [ ] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
+            Not the PPK2: with USB in, the charger drives J1.
+      - [ ] Rework: R12 to 100k, then the gate-on transient on the PPK2 against
+            a capture taken before the rework on the same board.
 - [ ] **Rev B's reused pins, on J5, a rev B order gate.** The gates are in
       [`REV-B.md`](REV-B.md#pins-that-rev-b-reuses). Fit the header and unplug
       the panel. The radio and the ladder share pin 7, so test one at a time.
@@ -205,6 +213,7 @@ USB; anything marked open above waited for a board to come off, not for time.
 | WiFi PPK2 captures | a board on the PPK2 |
 | shared-bus back-feed (rev B, R32) | a board on the PPK2 and the RFM69CW module |
 | VBUS leakage (rev B order gate) | a battery and a DMM |
+| schematic review checks (rev B order gate) | a DMM, the PPK2, a cell near 3.7 V, one 100k resistor |
 | rev B's reused pins (rev B order gate) | a J5 header, an RFM69CW module, five resistors, the PPK2 for the floor |
 
 Two soak results worth carrying into rev B thinking: the two BMP581s on
