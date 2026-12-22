@@ -105,7 +105,52 @@ static void epd_power_off() {}
   using PanelT = GxEPD2_154_GDEY0154D67;
   GxEPD2_BW<PanelT, PanelT::HEIGHT> display(PanelT(EPD_CS, EPD_DC, EPD_RESET, EPD_BUSY));
 #elif defined(USE_576_T81)
-  using PanelT = GxEPD2_576_GDEH0576T81;
+  // The driver expands every pixel to two bits and hands the 156 KB over byte by
+  // byte. This sends the same bytes in blocks.
+  class PanelT : public GxEPD2_576_GDEH0576T81
+  {
+  public:
+    using GxEPD2_576_GDEH0576T81::GxEPD2_576_GDEH0576T81;
+
+    void writeImageForFullRefresh(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h,
+                                  bool invert = false, bool mirror_y = false, bool pgm = false) override
+    {
+      if (x != 0 || y != 0 || w != WIDTH || h != HEIGHT || invert || mirror_y)
+        return writeImage(bitmap, x, y, w, h, invert, mirror_y, pgm);
+
+      // The driver keeps the reset and register setup private; its smallest image
+      // runs them. The window and the data are then sent again, for the whole panel.
+      writeImage(bitmap, 0, 0, 8, 1);
+      static const uint8_t window[] = {0, 0, (WIDTH - 1) >> 8, (WIDTH - 1) & 0xFF,
+                                       0, 0, (HEIGHT - 1) >> 8, (HEIGHT - 1) & 0xFF, 1};
+      _writeCommand(0x83);
+      for (uint8_t b : window)
+        _writeData(b);
+
+      uint16_t doubled[256]; // each bit twice, first pixel in the first byte sent
+      for (int v = 0; v < 256; v++)
+      {
+        uint16_t d = 0;
+        for (int bit = 0; bit < 8; bit++)
+          if (v & (1 << bit))
+            d |= 3 << (2 * bit);
+        doubled[v] = __builtin_bswap16(d);
+      }
+
+      _writeCommand(0x10);
+      _startTransfer();
+      uint16_t block[1024];
+      const size_t bytes = WIDTH / 8 * HEIGHT;
+      for (size_t i = 0; i < bytes;)
+      {
+        size_t n = 0;
+        while (n < 1024 && i < bytes)
+          block[n++] = doubled[bitmap[i++]];
+        SPI.transfer(block, n * 2);
+      }
+      _endTransfer();
+    }
+  };
   // Heap-allocate: the 78KB buffer won't fit in static BSS alongside other globals,
   // but there's plenty of heap. Paged rendering doesn't work (SSD2677 requires full-screen writes).
   static auto& display = *new GxEPD2_BW<PanelT, PanelT::HEIGHT>(PanelT(EPD_CS, EPD_DC, EPD_RESET, EPD_BUSY));
@@ -173,6 +218,9 @@ static void epd_configure_pins()
   // FPC, and only then does it become a board question.
 #if defined(USE_RADIO_SX1231) && (RADIO_SCK != 19 || RADIO_MOSI != 18)
 #error "the SPI shim keeps one set of pins: a radio on other SCK/MOSI pins leaves the panel without data"
+#endif
+#if defined(USE_576_T81) && defined(THERMOMETER_C6_BOARD)
+  SPI.useDma();
 #endif
   SPI.begin(19 /* SCK, D8 */, -1, 18 /* MOSI, D10 */, -1);
   // Reconfigure DC and BUSY after SPI.begin() since it may have claimed them
@@ -423,6 +471,12 @@ static void init_for_render(int boot_count)
   epd_configure_pins();
   epd_pin_sleep_hold();
   display.epd2.setBusyCallback(&epd_busy_light_sleep);
+#if defined(USE_576_T81) && defined(THERMOMETER_C6_BOARD)
+  // 13.3 MHz, a sixth of 80. The SSD2677 takes 20 MHz (datasheet 1.0, table 12-1),
+  // but its 30 ns each of data setup and hold ask for a cycle of over 60 ns. The
+  // other rigs wire the panel by hand and stay at GxEPD2's 4 MHz.
+  display.epd2.selectSPI(SPI, SPISettings(13400000, MSBFIRST, SPI_MODE0));
+#endif
   // Second arg: true on first boot triggers full hardware reset;
   // false on subsequent boots allows faster partial-update init.
   display.init(0 /* disable serial debug output */,

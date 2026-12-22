@@ -41,7 +41,12 @@ public:
   // digitalWrite/digitalRead flush the buffer first — GxEPD2 toggles DC/CS
   // between transfer() calls, and no buffered byte may cross that edge.
   uint8_t transfer(uint8_t data);
+  // Sends count bytes. With useDma() the buffer must be in internal RAM, and the
+  // CPU idles while a chunk goes out.
   void transfer(void *buf, size_t count);
+  // Before begin(). Off by default: it slows the short transfers of a driver that
+  // sends byte by byte, and speeds up only transfer(buf, count).
+  void useDma() { _dma = true; }
   void flushPending(); // called from the GPIO shim before any pin change/read
 
 private:
@@ -50,6 +55,7 @@ private:
   void maybeYield(size_t bytes);
 
   bool _busInited = false;
+  bool _dma = false;
   int _miso = -1;
   spi_device_handle_t _dev = nullptr;
   uint32_t _devClock = 0;

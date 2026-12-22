@@ -40,9 +40,10 @@ void SPIClass::begin(int sck, int miso, int mosi, int ss)
     buscfg.miso_io_num = _miso;
     buscfg.quadwp_io_num = -1;
     buscfg.quadhd_io_num = -1;
-    // No DMA: transfers are 1-64 bytes (GxEPD2 is byte-wise), and skipping the
-    // per-transaction DMA descriptor setup makes small polling transfers faster
-    ESP_ERROR_CHECK(spi_bus_initialize(SPI_HOST_USED, &buscfg, SPI_DMA_DISABLED));
+    // No DMA by default: transfers are 1-64 bytes (GxEPD2 is byte-wise), and skipping
+    // the per-transaction DMA descriptor setup makes small polling transfers faster
+    ESP_ERROR_CHECK(spi_bus_initialize(SPI_HOST_USED, &buscfg,
+                                       _dma ? SPI_DMA_CH_AUTO : SPI_DMA_DISABLED));
     _busInited = true;
 }
 
@@ -141,8 +142,19 @@ uint8_t SPIClass::transfer(uint8_t data)
 void SPIClass::transfer(void *buf, size_t count)
 {
     flushPending();
-    // Chunk to the non-DMA FIFO limit (64 bytes)
     const uint8_t *p = (const uint8_t *)buf;
+    while (_dma && count > 64)
+    {
+        // 4092 is the bus default for max_transfer_sz
+        const size_t n = count > 4092 ? 4092 : count;
+        spi_transaction_t t = {};
+        t.length = n * 8;
+        t.tx_buffer = p;
+        ESP_ERROR_CHECK(spi_device_transmit(_dev, &t)); // blocks, so IDLE runs
+        p += n;
+        count -= n;
+    }
+    // Chunk to the non-DMA FIFO limit (64 bytes)
     while (count > 0)
     {
         size_t n = count > 64 ? 64 : count;
