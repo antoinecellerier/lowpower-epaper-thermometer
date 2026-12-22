@@ -1281,7 +1281,10 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
   char t_only[8];
   char t_date[16];
   char t_full[24];
-  strftime(t_only, sizeof(t_only), "%H:%M", nowtm);
+  if (has_date(nowtm))
+    strftime(t_only, sizeof(t_only), "%H:%M", nowtm);
+  else
+    snprintf(t_only, sizeof(t_only), "--:--"); // it would count from zero
   snprintf(t_date, sizeof(t_date), "%s %d  %s",
            month_abbr[nowtm->tm_mon], nowtm->tm_mday, t_only);
   snprintf(t_full, sizeof(t_full), "%s %d %d  %s",
@@ -1993,6 +1996,8 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
   if (date && has_date(nowtm))
     snprintf(text, sizeof(text), "%s %d  %02d:%02d", month_abbr[nowtm->tm_mon], nowtm->tm_mday,
              nowtm->tm_hour, nowtm->tm_min);
+  else if (!has_date(nowtm))
+    snprintf(text, sizeof(text), "--:--");
   else
     snprintf(text, sizeof(text), "%02d:%02d", nowtm->tm_hour, nowtm->tm_min);
   gfx.setTextColor(EPD_BLACK);
@@ -2031,37 +2036,6 @@ static void render_info_bar(Adafruit_GFX &gfx, const Layout &L, const HeatDispla
     draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1, heat->sign, heat->percent);
 }
 
-// --- Full dashboard render ---
-
-void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
-                       float temp, uint32_t battery_mv, bool low_battery,
-                       time_t now, const struct tm *nowtm,
-                       const DisplayStats &stats)
-{
-  Layout L = compute_layout(w, h);
-
-  const int16_t temp_end = render_temperature(gfx, L, temp, stats);
-  int16_t later_w = L.temp.w; // of the badge lines after the first
-  const HeatDisplay *heat = heat_of(stats);
-  if (heat && heat->sign != HEAT_SIGN_NONE && has_large_sign(L))
-  {
-    // Midway between the temperature and the edge, so it moves a little with the
-    // digits. One line of badges fits above it.
-    const int16_t x = (temp_end + L.dw - HEAT_SIGN_W) / 2;
-    draw_heat_sign_large(gfx, x, L.temp.y + 28, heat->sign, heat->percent);
-    later_w = x - 19;
-  }
-
-  render_status_indicators(gfx, L, stats, low_battery, now, later_w);
-  render_sparkline(gfx, L.spark, stats, now);
-  render_monthly_chart(gfx, L.month, stats, now);
-
-  render_info_bar(gfx, L, heat, battery_mv, low_battery, nowtm);
-  render_footer(gfx, L.foot, now, stats);
-}
-
-// --- Screens with words ---
-
 struct TextLine {
   const char *text;
   const GFXfont *font;
@@ -2099,6 +2073,75 @@ static void draw_centered_lines(Adafruit_GFX &gfx, const Rect &zone, const TextL
     gfx.print(lines[i].text);
   }
   gfx.setTextWrap(true);
+}
+
+// Words in the place of a chart that has nothing to show. `second` may be null.
+static void render_caption(Adafruit_GFX &gfx, const Rect &zone, const char *first, const char *second)
+{
+  if (zone.h < 20)
+    return;
+  const bool large = zone.w >= 600;
+  const GFXfont *font = large ? &FreeSans12pt7b : &FreeSans9pt7b;
+  gfx.setTextWrap(false);
+  gfx.setTextSize(1);
+  if (width_in(gfx, font, first) > zone.w - 8 || (second && width_in(gfx, font, second) > zone.w - 8))
+    font = &Org_01;
+  const TextLine lines[] = {{first, font, 0}, {second, font, (int16_t)(large ? 14 : 7)}};
+  draw_centered_lines(gfx, zone, lines, second ? 2 : 1);
+}
+
+// The charts, or why there are none.
+static void render_charts(Adafruit_GFX &gfx, const Layout &L, const DisplayStats &stats,
+                          time_t now, const struct tm *nowtm)
+{
+  if (!has_date(nowtm))
+  {
+    // Nothing is recorded without a clock, and restored readings have no place on a
+    // chart that ends now. A reset tries the WiFi at once, where waiting can take hours.
+    const bool large = L.spark.w >= 600;
+    render_caption(gfx, L.spark, large ? "clock not set, nothing is recorded" : "no clock, no history",
+                   !stats.wifi_configured ? nullptr
+                   : large                ? "press reset to try WiFi again"
+                                          : "reset to try again");
+    render_monthly_chart(gfx, L.month, stats, now);
+    return;
+  }
+  render_sparkline(gfx, L.spark, stats, now);
+  if (stats.hourly_count == 0 && L.month.h >= 20)
+  {
+    draw_hline(gfx, L.month.x, L.month.y, L.month.w, EPD_BLACK);
+    render_caption(gfx, L.month, "no history yet", nullptr);
+    return;
+  }
+  render_monthly_chart(gfx, L.month, stats, now);
+}
+
+// --- Full dashboard render ---
+
+void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
+                       float temp, uint32_t battery_mv, bool low_battery,
+                       time_t now, const struct tm *nowtm,
+                       const DisplayStats &stats)
+{
+  Layout L = compute_layout(w, h);
+
+  const int16_t temp_end = render_temperature(gfx, L, temp, stats);
+  int16_t later_w = L.temp.w; // of the badge lines after the first
+  const HeatDisplay *heat = heat_of(stats);
+  if (heat && heat->sign != HEAT_SIGN_NONE && has_large_sign(L))
+  {
+    // Midway between the temperature and the edge, so it moves a little with the
+    // digits. One line of badges fits above it.
+    const int16_t x = (temp_end + L.dw - HEAT_SIGN_W) / 2;
+    draw_heat_sign_large(gfx, x, L.temp.y + 28, heat->sign, heat->percent);
+    later_w = x - 19;
+  }
+
+  render_status_indicators(gfx, L, stats, low_battery, now, later_w);
+  render_charts(gfx, L, stats, now, nowtm);
+
+  render_info_bar(gfx, L, heat, battery_mv, low_battery, nowtm);
+  render_footer(gfx, L.foot, now, stats);
 }
 
 void render_empty_battery(Adafruit_GFX &gfx, int16_t w, int16_t h,

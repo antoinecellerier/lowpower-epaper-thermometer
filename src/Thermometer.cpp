@@ -83,6 +83,9 @@ void ulp_check_data_overlap();
 static void begin_wake_cycle(void);
 static void run_wake_cycle(bool ulp_sample_available);
 bool vbus_present();
+#ifndef DISABLE_WIFI
+static bool wifi_is_configured();
+#endif
 
 #ifdef HAS_USB_SERVICE_WINDOW
 #include "driver/usb_serial_jtag.h"  // usb_serial_jtag_is_connected()
@@ -821,7 +824,13 @@ DisplayStats make_display_stats(time_t now)
     boot_count, previous_boot_count, display_refresh_count,
     lp_wakes, lp_errors, lp_last_err, lp_last_op,
     first_boot_time, next_clear_time, bad_pin27_count,
-    sensor.SupportsUlp(), wake, wifi_ok, ntp_synced, last_sensor_ok,
+    sensor.SupportsUlp(), wake, wifi_ok, ntp_synced,
+#ifdef DISABLE_WIFI
+    false,
+#else
+    wifi_is_configured(),
+#endif
+    last_sensor_ok,
 #ifdef USE_DUMMY_SENSOR
     true,
 #else

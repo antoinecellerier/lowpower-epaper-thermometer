@@ -165,12 +165,19 @@ Everything else comes from this table:
   - **Large** (w >= 600): 28px wide icon, voltage as "NNNNmV", FreeSans12pt
 - Date and time right-aligned, longest variant that fits the space left by the
   battery text: `Mon D YYYY  HH:MM`, then `Mon D  HH:MM`, then `HH:MM` alone.
-  The date is skipped entirely pre-NTP (year < 2024), so a bogus clock never
-  prints a bogus date.
+  With the clock not set (year < 2024) it is `--:--`, so a bogus clock never
+  prints a bogus date or time.
 - Icon and text vertically centered in zone
 - Low battery: icon and voltage drawn in EPD_RED (falls back to black on non-3-color
   panels), the icon empty with a `!` in it (after it in the compact tier), and
   `! LOW BAT` in the status line on every panel
+
+### First screens
+- `no history yet` in place of the 30-day chart until the first hour is complete
+- With the clock not set, the 24-hour chart gives way to `clock not set, nothing is
+  recorded` (`no clock, no history` on small panels), and the time reads `--:--`
+- Then also `press reset to try WiFi again`, where the build has a network to try: a
+  reset tries at once, while the board alone waits for a set number of wakes
 
 ### Empty battery
 - The last screen before the board switches itself off: the dashboard with `EMPTY` in

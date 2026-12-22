@@ -264,6 +264,7 @@ inline DisplayStats mock_make_stats(time_t now,
   stats.wake_cause = WAKE_COPROCESSOR;  // mock
   stats.wifi_ok = true;
   stats.ntp_synced = true;
+  stats.wifi_configured = true;
   stats.sensor_ok = true;
   stats.dummy_sensor = true;
   stats.mock_data = true;

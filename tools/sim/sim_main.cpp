@@ -488,6 +488,32 @@ int main(int argc, char **argv)
                       now, &nowtm, err_stats);
     save_and_convert(cfg.name, "_nontp", canvas);
 
+    // Scenario 4b: first screens, with no history yet and with no clock
+    TempReading first = stats.temp_history[stats.history_count - 1];
+    first.timestamp = now;
+    DisplayStats first_stats = stats;
+    first_stats.boot_count = first_stats.display_refresh_count = 1;
+    first_stats.lp_wake_count = 0;
+    first_stats.first_boot_time = first_stats.last_sync_time = now;
+    first_stats.temp_history = &first;
+    first_stats.history_count = 1;
+    first_stats.hourly_count = 0;
+    canvas.fillScreen(0xFFFF);
+    render_dashboard(canvas, cfg.w, cfg.h, 20.6f, 4120, false, now, &nowtm, first_stats);
+    save_and_convert(cfg.name, "_first", canvas);
+
+    const time_t unset = 12;
+    struct tm unset_tm;
+    localtime_r(&unset, &unset_tm);
+    first_stats.first_boot_time = unset;
+    first_stats.last_sync_time = 0;
+    first_stats.wifi_ok = first_stats.ntp_synced = false;
+    first_stats.history_count = 0;
+    first_stats.has_current_hour = false;
+    canvas.fillScreen(0xFFFF);
+    render_dashboard(canvas, cfg.w, cfg.h, 20.6f, 4120, false, unset, &unset_tm, first_stats);
+    save_and_convert(cfg.name, "_noclock", canvas);
+
     // Scenario 5: Empty battery shutdown screen
     canvas.fillScreen(0xFFFF);
     render_empty_battery(canvas, cfg.w, cfg.h,

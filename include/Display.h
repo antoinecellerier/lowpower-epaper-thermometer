@@ -139,6 +139,7 @@ struct DisplayStats {
   int wake_cause;      // a WakeCode
   bool wifi_ok;        // true if WiFi connected on first boot
   bool ntp_synced;     // true if NTP time sync succeeded
+  bool wifi_configured; // false if the build has no network to try
   bool sensor_ok;      // false if last sensor read had an error/fallback
   bool dummy_sensor;   // true if USE_DUMMY_SENSOR is defined
   bool mock_data;      // true if MOCK_DISPLAY_DATA is defined
