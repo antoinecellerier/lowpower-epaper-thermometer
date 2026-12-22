@@ -1384,8 +1384,26 @@ against 4334 ms (n=1 each, `serial-7c5645e.log`, 229 busy slices in all four). I
 the simulator no curve moves by more than 2 px, but for 4 pixels at a jump in the
 data, where the old spline overshot it.
 
+Start-up measures the 32 kHz crystal twice, 3000 cycles each time. A deep-sleep
+wake now uses 500 (`src/SlowClockCal.cpp`); other resets keep 3000, for a crystal
+that has yet to start. Board 1 on USB, `852d168` plus a probe, n=20 per length
+(`startup/spread.serial` in the same directory):
+
+| Cycles | Time | Mean against 3000 | Standard deviation |
+|---:|---:|---:|---:|
+| 3000 | 91.6 ms | 0 | 0.16 ppm |
+| 1000 | 30.5 ms | +0.11 ppm | 0.56 ppm |
+| **500** | **15.3 ms** | −0.12 ppm | 0.83 ppm |
+| 250 | 7.7 ms | −0.11 ppm | 2.11 ppm |
+| 100 | 3.1 ms | −0.36 ppm | 4.07 ppm |
+
+Six wakes with the short check reached `setup()` at 117.8 ms on the CPU's cycle
+counter, six with the full one at 226.3 ms, alternating (`alternating.serial`).
+The counter is rescaled when the CPU clock changes, so this is not wall time: two
+checks shortened by 76.3 ms each make 153 ms. All ran from the crystal.
+
 Open:
-- the charge of a redraw since `85ac4a7` and `852d168`, on the PPK2. `852d168`
+- the charge of a redraw and of start-up with all three changes, on the PPK2. `852d168`
   sends the image in blocks: a redraw on USB takes 1471 ms, from 1916;
 - the daily budgets use 36.77 mC, so they are low for a board on older firmware
   with a full history.

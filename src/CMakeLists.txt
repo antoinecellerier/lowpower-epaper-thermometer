@@ -15,6 +15,11 @@ idf_component_register(
     PRIV_REQUIRES ${priv_reqs}
 )
 
+# A shorter crystal check on deep-sleep wakes, see SlowClockCal.cpp
+if(CONFIG_RTC_CLK_SRC_EXT_CRYS)
+    target_link_options(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=rtc_clk_cal")
+endif()
+
 # Board identity macro, derived from the IDF target (one board per target).
 # Legacy Arduino-variant names kept so the #if sites across include/ and src/
 # stay unchanged.
