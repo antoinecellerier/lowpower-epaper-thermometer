@@ -107,6 +107,8 @@ transients.
       case of the per-board 1% divider stack, so the shared curve fit
       transfers and boards 3–4 are unlikely to need individual calibration;
       boards 2–4 get a single-point check (~4.0V) during their sweep.
+      Board 1 on a LiPo pack, 2026-12-22: 3708 mV on the panel, 3.708 V by DMM
+      on the pack just before, disconnected.
       While looking at this trace, also check whether the settle wait shows
       as a visible chunk of a non-refresh wake. Analysis 2026-07-22 (deferred
       pending these numbers): the read runs only on CPU wakes, so the
@@ -189,8 +191,8 @@ transients.
       [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
       - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
             VBUS and GPIO4 (J5 pin 6) on USB. Board 1, 2026-12-22.
-      - [ ] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
-            Not the PPK2: with USB in, the charger drives J1.
+      - [x] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
+            Board 1, 2026-12-22: no reset, one try timed by hand.
       - [ ] Rework: R12 to 100k, then the gate-on transient on the PPK2 against
             a capture taken before the rework on the same board.
 - [ ] **Rev B's reused pins, on J5, a rev B order gate.** The gates are in

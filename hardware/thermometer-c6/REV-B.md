@@ -230,7 +230,7 @@ pin, towards a false USB detection.
 | Q2 gate to 3V3 during a refresh, DMM | −1.65 V as built | **−1.644 V**, both of 2 refreshes | 2026-12-22 |
 | Q2 source to drain during a refresh, DMM | tens of mV (estimate, wrongly taken at the 1 ms peak current) | 0.2 to 0.6 mV for about 3 s, then up to 3.4 mV in the last second; 4 refreshes alike | 2026-12-22 |
 | Gate-on transient on the PPK2, R12 as built then 100k | no larger at 100k; otherwise raise C28 | | |
-| USB unplugged during a refresh, cell near 3.7 V on J1 | no reset | | |
+| USB unplugged during a refresh, cell near 3.7 V on J1 | no reset | no `! BROWN` and `! USB` cleared, one try timed by hand, board 1 at `85ac4a7`, cell at 3.708 V before; not repeated | 2026-12-22 |
 | VBUS and GPIO4 on USB, DMM | GPIO4 at half of VBUS; the margin over 2.475 V | 5.087 V and 2.530 V, a margin of 55 mV | 2026-12-22 |
 
 Observed on rev A board 1 with a T81, `b5ca1aa` `thermometer_c6_debug`, on USB
