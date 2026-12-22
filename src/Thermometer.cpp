@@ -277,7 +277,7 @@ static void sleep_until_reset()
 // collapsed under the refresh. A normal start would drain it again, with WiFi on top,
 // and end in the same place. So it rests for a minute, then handle_permanent_shutdown()
 // draws the screen once more; a second reset leaves the board off, whatever the panel
-// shows. The history was saved before the first try.
+// shows. The history is saved before the first try only: the second has it from flash.
 static void resume_shutdown()
 {
   if (crash_log.shutdown_tries == 0)
@@ -2121,7 +2121,8 @@ void handle_permanent_shutdown(uint32_t battery_mv)
     //
     // Neither arm goes through start_deep_sleep(), so each saves the history itself:
     // the hours are in the journal, but the last day and the drift block are only in
-    // the base snapshot. Before drawing, whose current can collapse a flat battery.
+    // the base snapshot, which is written only when marked dirty. Before drawing, whose
+    // current can collapse a flat battery.
     if (button_pressed)
     {
       // Looks like we might be getting extremely rare spurious reads of 0
@@ -2140,6 +2141,7 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       heat_shutdown();
 #endif
       // Cleared first, then white but for one line: the panel may be stored like this.
+      history_store_mark_base_dirty();
       history_store_persist_now();
       display_clear();
       time_t now;
@@ -2151,9 +2153,12 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       time_t now;
       struct tm nowtm;
       get_time(&now, &nowtm);
-      history_store_persist_now();
       if (crash_log.shutdown_tries == 0)
-        crash_log.shutdown_tries = 1;
+      {
+        crash_log.shutdown_tries = 1; // first: the write itself can collapse the battery
+        history_store_mark_base_dirty();
+        history_store_persist_now();
+      }
       crash_log.stage = STAGE_RENDER;
       display_show_empty_battery(battery_mv, now, make_display_stats(now));
     }
