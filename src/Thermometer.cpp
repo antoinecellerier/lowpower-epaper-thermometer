@@ -1543,7 +1543,7 @@ static void maybe_ntp_resync(time_t now)
     time(&last_sync_time);
     ntp_synced = true;
     resync_fail_count = 0;
-    if (first_boot_time == 0)
+    if (!time_is_plausible(first_boot_time)) // counted from 1970 until now
       first_boot_time = last_sync_time;
 #ifdef DRIFT_COMPENSATION
     drift_comp_anchor();

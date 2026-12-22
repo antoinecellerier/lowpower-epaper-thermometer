@@ -1377,7 +1377,7 @@ static bool build_footer_text(Adafruit_GFX &gfx, const Rect &zone, char *text,
 
   // The empty-battery screen can come before the start is recorded: a set clock would
   // then count from 1970.
-  const bool started = stats.first_boot_time > 0 || !time_is_plausible(now);
+  const bool started = time_is_plausible(stats.first_boot_time) || !time_is_plausible(now);
   const time_t uptime = now - stats.first_boot_time;
   const int up_days = (int)(uptime / 86400), up_hours = (int)(uptime % 86400 / 3600);
   char age[10];
