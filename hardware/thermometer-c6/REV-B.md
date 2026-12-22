@@ -122,8 +122,13 @@ thresholds.
 | VBUS, then VBAT to VSYS, at 3.6 V with the D+ pull-up turned off in firmware | near 0 V once awake for 2 s; tens of mV or less | | |
 
 The 3.6 V run holds one wake. The panel then showed `EMPTY BATTERY RECHARGE!`
-and 3494 mV, under the 3500 mV cutoff, so the board had shut down. Whether the
-supply leads sagged or the board's reading is low is unmeasured.
+and 3494 mV, under the 3500 mV cutoff, so the board had shut down.
+
+A second 3.6 V run measured VBAT to GND at the IBAT hole (`K.json`): 3.601 V
+asleep, 3.55 V through most of the wake, dips to 3.45 V in the meter's 0.3 s
+readings. The supply and its leads sag 50 to 150 mV, which is enough to account
+for 3494 mV. The accuracy of the board's own reading is still unmeasured, and
+the 90 mV drop was taken with about 3.55 V at VBAT, not 3.60 V.
 
 The drop grew about sevenfold or more for 0.55 V less battery, which fits a Q1
 that is turning off. The load current was not measured in either run, and the
