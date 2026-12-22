@@ -48,7 +48,7 @@ are the exception: they need a rev B board to tune.
 | Item | State |
 |---|---|
 | [VBUS back-feed](#vbus-back-feed-on-battery-2026-12-22) | open, bench, may change U3's wiring |
-| [Sleep-floor gap](#sleep-floor-gap) | open, bench; D2 cleared at room temperature |
+| [Sleep-floor gap](#sleep-floor-gap) | open, bench; D2 cleared at room temperature, the panel ruled out |
 | [Pins that rev B reuses](#pins-that-rev-b-reuses) | open, bench |
 | [Schematic review](#schematic-review-2026-12-22), four part changes | open, bench then decision |
 
@@ -74,7 +74,7 @@ battery-pin leakage, and temperature.
 |---|---|---|---|
 | VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | **18 mV**, 0.27 µA, board 1 asleep at 4.155 V, 20 to 21 °C; 17 mV during and after 50 s of a fingertip on D2 | 2026-12-22 |
 | The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
-| Sleep floor of rev A board 2 on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in; the difference is the panel's share | | |
+| Sleep floor of a rev A board on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in, board 2 in August; the difference is the panel's share | **17.28 µA** in, 17.26 µA out, board 1, room thermostat 20.5 °C ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)) | 2026-12-22 |
 
 Vishay's typical curve for the SS14 (document 88746, figure 4) reads 2 to 3 µA
 at 4 V and 25 °C, about the size of the gap, and about 100 µA at 75 °C. That

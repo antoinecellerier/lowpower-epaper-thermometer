@@ -1146,7 +1146,10 @@ than the 200x200).
 
 Open:
 - floor captures on board 2 with the FPC plugged and unplugged, back to back in
-  one session, with an ambient reading each. Not run (2026-08-11).
+  one session, with an ambient reading each. Run on board 1 on 2026-12-22: the
+  panel adds 0.02 µA
+  ([entry](#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)).
+  Board 2 itself was not repeated.
 
 ## Budget as measured 2026-08-11 (thermometer-c6 board 2 + T81, the deployment config)
 
@@ -1330,6 +1333,37 @@ Open:
 - the shipped brownout level is 2.51 V, where no edge has been measured with the
   fix, and the saving on a release build is unmeasured;
 - lowering 3550/3500 mV still needs the cold run.
+
+## Board 1 + T81: sleep floor with the panel in and out, and a longer redraw (2026-12-22)
+
+The panel adds 0.02 µA to the sleep floor. A redraw costs 76.6 mC over 4.0 s,
+against 36.77 mC over 2.25 s on board 2 in August.
+
+Conditions: PPK2 source at J1 (`reva-j1`) @4V2, no battery, USB out,
+`thermometer_c6_release` at `5cc3a0e`, no build flags, back to back from 16:33
+and 17:11, 1800 s each, cold boot in each. Room thermostat 20.5 °C, no sensor at
+the bench; the panel read 22.7 °C soon after the start and 21.0 °C at 16:54.
+
+| | FPC in | FPC out |
+|---|---|---|
+| Sleep floor, the same 7 min of each run (1320 to 1740 s) | **17.28 µA** | 17.26 µA |
+| The same without the LP polls | 17.21 µA | 17.20 µA |
+| Quiet stretch after the last wake | 521 s | 1284 s |
+| Wake + redraw | 76.5 to 77.9 mC, 4.00 s (n=8), 77.0 mC, 4.25 s (n=1) | none |
+
+Captures: `local/captures/reva-j1-b1-fpc-in-20261222.bin`,
+`local/captures/reva-j1-b1-fpc-out-20261222.bin`. The live display of the second
+run printed 11.65 A at 1224 s. The recording has no such sample; the preview had
+read across a sample boundary, fixed in `c8cc950`.
+
+The extra charge of a redraw is about 1.9 s at 24 mA before the panel update,
+whose own profile matches August's `reva-j1-t81-cool.bin`. The XIAO + T81 redraw
+of 2026-12-21, 85 mC over 4.02 s, is as long.
+
+Open:
+- the cause of the 1.9 s. The 30-day chart is a hypothesis: board 1 holds a full
+  720 hours, and board 2 was new in August;
+- the daily budgets use 36.77 mC, so they are low while redraws cost this much.
 
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
 

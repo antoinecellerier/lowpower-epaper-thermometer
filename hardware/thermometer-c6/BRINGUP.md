@@ -83,13 +83,15 @@ transients.
 - [ ] **Warm sleep floor** (~40°C): D2 SS14 reverse leakage lands on the
       floor via the 66k VBUS pulldowns. The SS16 is the fallback, in the same
       SMA package ([`REV-B.md`](REV-B.md#sleep-floor-gap)).
+      Protocol: panel connected, as it shows the board's temperature; its
+      datasheet allows 0 to 50 °C, so stop at 45. PPK2 source at J1 @4V2, USB
+      out, DMM from VBUS to GND, both read at each temperature. Pack and
+      instruments stay out of the heat. In an oven: heat it, switch it off, let
+      it fall to 45 °C, then put the board in on something non-conductive.
       [REVIEW-KICAD-HAPPY ○]
-- [ ] **FPC-in/out floor pair**, the ~2 h capture that would explain why
-      board 2's floor reads 19.05 µA against board 1's 18.3 µA
-      ([notes.md](../../docs/notes.md#board-1-vs-board-2-floor-gap-2026-08-11)).
-      Neither figure has a concurrent ambient reading, so the 4% gap is not
-      yet established as a board-to-board difference rather than a thermal
-      one. Rigged and ready on 2026-08-12, traded for the soak start.
+- [x] **FPC-in/out floor pair**, board 1, 2026-12-22: 17.28 µA in, 17.26 µA out
+      ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)).
+      The panel does not explain board 2's 19.05 µA against board 1's 18.3 µA.
 - [ ] **VBAT_ADC accuracy across 3.5–4.2V vs DMM**; confirm the 5ms divider
       settle is ample (τ = 0.5ms). Protocol (2026-07-29): PPK2 source at J1,
       USB OUT (the charger fights the source for VBAT); the panel only shows
@@ -212,7 +214,6 @@ another location, and boards 2 and 4 run on their packs until empty.
 
 | Item | Needs |
 |---|---|
-| FPC-in/out floor pair | a board off battery, ~2 h on the PPK2 |
 | load-cap bench test | a retired board, days per point |
 | VBAT_ADC across 3.5–4.2V | PPK2 source at J1 with USB OUT, so a board off battery |
 | crystal cold start, warm sleep floor | a board that can go in the fridge or a warm box |
