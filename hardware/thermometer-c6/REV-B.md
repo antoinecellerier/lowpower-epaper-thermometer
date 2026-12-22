@@ -21,7 +21,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
 | Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module` |
-| D2 | stays SS14, pending the leakage check | the part the sleep floor was measured with; see [before ordering](#before-ordering-2026-12-21) |
+| D2 | stays SS14, leakage checked to 43 °C on 2026-12-22 | the part the sleep floor was measured with; see [before ordering](#before-ordering-2026-12-21) |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
 | Charger input cap | C30 4.7µF/50V (C98192) added from VBUS to GND, 2.0mm from U4.4, 2026-11-12 | C5, the only other VBUS capacitor, is 29.4mm from the charger's VDD pin |
@@ -73,7 +73,7 @@ battery-pin leakage, and temperature.
 | Gate | Expected | Observed | Date |
 |---|---|---|---|
 | VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | **18 mV**, 0.27 µA, board 1 asleep at 4.155 V, 20 to 21 °C; 17 mV during and after 50 s of a fingertip on D2 | 2026-12-22 |
-| The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
+| The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | **89 mV**, 1.3 µA, at 40.0 °C, read as 44.3 mV on J5 pin 6; the floor is 22.2 µA there ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-and-d2s-leakage-from-33-to-43-c-2026-12-22)) | 2026-12-22 |
 | Sleep floor of a rev A board on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in, board 2 in August; the difference is the panel's share | **17.28 µA** in, 17.26 µA out, board 1, room thermostat 20.5 °C ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)) | 2026-12-22 |
 
 Vishay's typical curve for the SS14 (document 88746, figure 4) reads 2 to 3 µA
@@ -87,8 +87,8 @@ higher, 0.75 V maximum at 1 A against 0.50 V, and D2 conducts on USB only. Its
 LCSC number and stock are unchecked. The PMEG6010 class has no SMA drop-in.
 
 The reading of 2026-12-22 clears D2 at room temperature: 0.27 µA against a gap
-of 1.7 to 2.5 µA, and no rise when warmed. D2 stays SS14 unless the 40 °C check
-says otherwise. The gap is still unattributed.
+of 1.7 to 2.5 µA, and no rise when warmed. At 40 °C
+it leaks 1.3 µA, 0.12 C/day, so D2 stays SS14. The gap is still unattributed.
 
 ### VBUS back-feed on battery, 2026-12-22
 

@@ -811,7 +811,7 @@ refresh peak (the XIAO keeps 3800/3700). Net: roughly 1.5-2 years on 400 mAh.
 
 Open:
 - LED share: re-measure one refresh and one non-refresh wake with `DISABLE_LEDS`;
-- warm floor (D2 leakage vs temperature) and failed-resync tails.
+- failed-resync tails.
 
 ## thermometer-c6 board 1: sleep floor with the VBUS wake armed (2026-07-30)
 
@@ -1466,6 +1466,44 @@ Open:
   clock or a difference between the runs;
 - other boards at a higher clock.
 
+## Board 1 + T81: sleep floor and D2's leakage from 33 to 43 °C (2026-12-22)
+
+At 40 °C the board sleeps at 22.2 µA, 5 µA above room temperature. D2 accounts
+for 1.3 µA of it, so the check gives no reason to replace the SS14.
+
+Conditions: rev A board 1, GDEH0576T81, `25ed37b` `thermometer_c6_release`, no
+extra flags, PPK2 sourcing 4.2 V at J1, no battery, USB out. In a kitchen oven,
+on for two spells, door shut. UT61E+ on J5 pin 6, which is half of VBUS. One
+capture of 3600 s, board powered throughout. Temperature is the board's own
+reading, noted off the panel. Capture `revA-board1-20261222-warm.bin`, meter log
+with notes `revA-board1-20261222-dmm/oven.json`, both under `local/captures/`.
+
+Each sleep between redraws gives one point, from 10 s after the redraw. The rows
+are the cooling, 33 of them.
+
+| Board | Sleep floor | J5 pin 6 | Into VBUS, 66.7 kΩ | Rest of the floor |
+|---|---|---|---|---|
+| 33.1 °C | 19.75 µA | 25.0 mV | 0.75 µA | 19.0 µA |
+| 35.0 °C | 20.34 µA | 29.3 mV | 0.88 µA | 19.5 µA |
+| 38.0 °C | 21.41 µA | 38.0 mV | 1.14 µA | 20.3 µA |
+| 40.0 °C | **22.21 µA** | 44.3 mV | 1.33 µA | 20.9 µA |
+| 42.1 °C | 23.19 µA | 52.9 mV | 1.59 µA | 21.6 µA |
+
+- The current into VBUS doubles every 8.3 °C. It is all counted as D2's, though
+  the chip's GPIO4 pad may add to it.
+- Carried down to 20.5 °C, the two fits give 17.2 µA and 8.7 mV. The room
+  readings of the same day are 17.28 µA and 9 mV (18 mV on VBUS).
+- Temperature is the cause, not time since power-up: after the second heating,
+  three points at 42 °C are within 1.1 % and 0.04 µA of the first cooling.
+- While heating, pin 6 reads 2 to 7 % and the floor 0.2 to 0.35 µA under the
+  cooling curve at the same displayed temperature. The sensor warms before D2 and
+  the chip do.
+- A redraw takes 17.0 mC over the floor (n=56, 16.6 to 17.8), 33 to 43 °C.
+
+D2 costs 0.02 C/day at 20 °C and 0.12 C/day at 40 °C, computed.
+
+Open: what makes up the other 3.9 µA of the rise from 20 to 40 °C.
+
 ## Host-supplied LUT temperature reaches the T81 (2026-08-11)
 
 All five reachable LUT codes select on the panel; refresh cost is a step of
@@ -1692,7 +1730,7 @@ with their closing entry.
 | C6 LP-core wake-latch gating | C6 | July 2026 | open, only if refresh trains appear |
 | 3V3 rail during the 3.5 V quiet phase | XIAO buck | 2026-07-05 | open |
 | LED share of wake charge | rev A board 1 | 2026-07-29 | open; board 2 with `DISABLE_LEDS` read 7.97 vs 7.74 mC non-refresh |
-| Warm floor (D2 leakage vs temperature) | rev A | 2026-07-29 | open |
+| Warm floor (D2 leakage vs temperature) | rev A | 2026-07-29 | done 2026-12-22 ([entry](#board-1--t81-sleep-floor-and-d2s-leakage-from-33-to-43-c-2026-12-22)) |
 | Wake charge excess 26.4-26.6 vs 23.8-24.6 mC at equal duration | rev A board 1 | 2026-07-30 | open |
 | 20.33 µA region after a refresh | rev A board 1 | 2026-07-29 | open, single occurrence |
 | What oscillates below the LDO cliff (~55 Hz) | rev A | 2026-07-30 | open |

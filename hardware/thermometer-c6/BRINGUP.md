@@ -80,15 +80,9 @@ transients.
 - [ ] 32k crystal **cold start**: power-on from fridge-cold (ESR rises when
       cold; FC-135's 70kΩ spec sits at Espressif's max). Mitigations in
       order: R9 10M bench-stuff, 7pF FC-135 variant. [REVIEW-KICAD-HAPPY ○]
-- [ ] **Warm sleep floor** (~40°C): D2 SS14 reverse leakage lands on the
-      floor via the 66k VBUS pulldowns. The SS16 is the fallback, in the same
-      SMA package ([`REV-B.md`](REV-B.md#sleep-floor-gap)).
-      Protocol: panel connected, as it shows the board's temperature; its
-      datasheet allows 0 to 50 °C, so stop at 45. PPK2 source at J1 @4V2, USB
-      out, DMM from VBUS to GND, both read at each temperature. Pack and
-      instruments stay out of the heat. In an oven: heat it, switch it off, let
-      it fall to 45 °C, then put the board in on something non-conductive.
-      [REVIEW-KICAD-HAPPY ○]
+- [x] **Warm sleep floor**, board 1, 2026-12-22: 22.2 µA at 40 °C, of which D2
+      1.3 µA, so the SS14 stays
+      ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-and-d2s-leakage-from-33-to-43-c-2026-12-22)).
 - [x] **FPC-in/out floor pair**, board 1, 2026-12-22: 17.28 µA in, 17.26 µA out
       ([notes.md](../../docs/notes.md#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)).
       The panel does not explain board 2's 19.05 µA against board 1's 18.3 µA.
@@ -217,7 +211,7 @@ another location, and boards 2 and 4 run on their packs until empty.
 |---|---|
 | load-cap bench test | a retired board, days per point |
 | VBAT_ADC across 3.5–4.2V | PPK2 source at J1 with USB OUT, so a board off battery |
-| crystal cold start, warm sleep floor | a board that can go in the fridge or a warm box |
+| crystal cold start | a board that can go in the fridge |
 | WiFi PPK2 captures | a board on the PPK2 |
 | shared-bus back-feed (rev B, R32) | a board on the PPK2 and the RFM69CW module |
 | VBUS leakage (rev B order gate) | a battery and a DMM |
