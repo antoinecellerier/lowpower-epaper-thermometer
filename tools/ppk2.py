@@ -60,6 +60,7 @@ confirmation of the physical connection. See
 
 import argparse
 import csv
+import io
 import math
 import json
 import os
@@ -1549,10 +1550,8 @@ def _cache_paths(raw_path, n):
 def _cache_write(raw_path, n, samples, digital_raw):
     """Save the decoded result so re-analysis is free.
 
-    Decoding runs at ~671k samples/s, so 45 s for a 300 s capture and 4.5 min for
-    a 30-minute one. The cost that actually hurts is repetition: one capture got
-    decoded four times in a session to answer four questions, which on a
-    30-minute capture is 18 minutes of waiting for bytes that never change.
+    A 10-minute capture decodes in 6 s (2026-12-22), but one capture is often
+    read several times to answer several questions.
     """
     f32, d8 = _cache_paths(raw_path, n)
     try:
@@ -1586,6 +1585,25 @@ def _cache_read(raw_path, n):
         print("  (ignoring cache: sample/digital length mismatch)")
         return None
     return samples, list(dig)
+
+
+def _decode_file(ppk, fh, dec_n):
+    """Decode a raw stream: (samples, digital_raw, decimator, bytes read)."""
+    samples = array("f")
+    digital_raw = []
+    npd = _NpDecoder(ppk)
+    dec = _NpDecimator(dec_n)
+    done = 0
+    # 16 MB rather than 1: the vectorized path pays a fixed numpy overhead per
+    # call, and the intermediates are a handful of float64 arrays over 4M
+    # samples, so the working set stays well under the decimated result.
+    while True:
+        b = fh.read(16 << 20)
+        if not b:
+            break
+        dec.feed(*npd.feed(b), samples, digital_raw)
+        done += len(b)
+    return samples, digital_raw, dec, done
 
 
 def decode_raw(args):
@@ -1629,22 +1647,8 @@ def decode_raw(args):
         ppk.current_vdd = args.vdd
         print(f"  assuming mode={args.mode}, vdd={args.vdd} mV — both affect the "
               f"conversion; pass --mode/--vdd if the capture differed")
-    samples = array("f")
-    digital_raw = []
-    npd = _NpDecoder(ppk)
-    dec = _NpDecimator(dec_n)
-    done = 0
-    # 16 MB rather than 1: the vectorized path pays a fixed numpy overhead per
-    # call, and the intermediates are a handful of float64 arrays over 4M
-    # samples, so the working set stays well under the decimated result.
     with _open_capture(args.path) as fh:
-        while True:
-            b = fh.read(16 << 20)
-            if not b:
-                break
-            sm, dg = npd.feed(b)
-            dec.feed(sm, dg, samples, digital_raw)
-            done += len(b)
+        samples, digital_raw, dec, done = _decode_file(ppk, fh, dec_n)
     dt = dec.n / PPK2_SAMPLE_HZ
     print(f"decoded {done} bytes -> {len(samples)} points "
           f"({len(samples)*dt:.1f} s"
@@ -1666,9 +1670,8 @@ class _Stream:
     re-plumbing the acquisition rules.
 
     Acquisition and decode are separated deliberately. The PPK2 streams
-    4 bytes per sample at a fixed 100 kSps = ~400 kB/s, and get_samples() is
-    pure Python doing per-sample work, so decoding inline cannot keep up: the
-    kernel serial buffer backs up and samples are lost silently. The capture
+    4 bytes per sample at a fixed 100 kSps = ~400 kB/s, and a pause in reading
+    backs up the kernel serial buffer, which loses samples silently. The capture
     loop therefore does nothing but read bytes and stash them; everything is
     decoded afterwards. Nothing is decoded during acquisition, including the
     over-current check: that is post-hoc, because a live check fast enough to
@@ -1820,32 +1823,14 @@ class _Stream:
                   f"under-reports it.")
 
     def decode(self, dec_n):
-        """Decode everything captured. Returns (samples, digital_raw, decimator).
-
-        get_samples() keeps cross-chunk remainder state on the ppk object, so it
-        is cleared first — a previous capture on the same connection must not
-        bleed a partial sample into this one.
-        """
-        samples = array("f")
-        digital_raw = []
-        dec = _Decimator(dec_n)
-        self.ppk.remainder = {"sequence": b"", "len": 0}
-
-        def feed(buf):
-            sm, dg = self.ppk.get_samples(buf)
-            dec.feed(sm, dg, samples, digital_raw)
-
+        """Decode everything captured. Returns (samples, digital_raw, decimator)."""
         if self.raw_out:
             with open(self.raw_out, "rb") as fh:
-                while True:
-                    b = fh.read(self.CHUNK)
-                    if not b:
-                        break
-                    feed(b)
+                samples, digital_raw, dec, _ = _decode_file(self.ppk, fh, dec_n)
         else:
-            for off in range(0, len(self.pending), self.CHUNK):
-                feed(self.pending[off:off + self.CHUNK])
-            self.pending = bytearray()
+            with io.BytesIO(self.pending) as fh:
+                self.pending = bytearray()
+                samples, digital_raw, dec, _ = _decode_file(self.ppk, fh, dec_n)
         return samples, digital_raw, dec
 
 
