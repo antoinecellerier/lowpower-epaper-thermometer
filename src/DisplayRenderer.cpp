@@ -111,17 +111,17 @@ static const char *month_abbr[] = {
   "Jul","Aug","Sep","Oct","Nov","Dec"
 };
 
-// Proportional padding with minimum 1°C span, used by all chart Y-range computations.
-static void pad_y_range(float &y_min, float &y_max)
+// Room around the curves, used by all chart Y-range computations: a tenth of the range
+// above, `rows_below` under the lowest value, and at least 1°C in all.
+static void pad_y_range(float &y_min, float &y_max, int16_t chart_h, int16_t rows_below)
 {
-  float pad = max(0.3f, (y_max - y_min) * 0.15f);
-  y_min -= pad;
-  y_max += pad;
-  if (y_max - y_min < 1.0f)
+  y_max += max(0.3f, (y_max - y_min) * 0.1f);
+  y_min -= (y_max - y_min) * rows_below / (chart_h - rows_below);
+  const float missing = 1.0f - (y_max - y_min);
+  if (missing > 0)
   {
-    float mid = (y_max + y_min) / 2;
-    y_min = mid - 0.5f;
-    y_max = mid + 0.5f;
+    y_min -= missing / 2;
+    y_max += missing / 2;
   }
 }
 
@@ -257,6 +257,9 @@ int16_t render_temperature(Adafruit_GFX &gfx, const Layout &L,
 
 // --- Shared Y-axis gridlines + labels ---
 
+// Between a chart and the lines above and below it, on the large panel.
+static const int16_t LARGE_PAD_TOP = 8, LARGE_PAD_BOT = 20, LARGE_LABEL_TOP = 5;
+
 // Left of both charts, so that they line up. Holds a label like "-18" on the small
 // panels; on the large one such a label comes nearer to the chart than the others.
 static int16_t y_label_width(bool large) { return large ? 40 : 14; }
@@ -346,21 +349,6 @@ static int16_t heat_arrow_rows(bool large) { return large ? 7 : 3; }
 // scale leaves them room below, in place of the usual padding.
 static int16_t heat_strip_h(bool large) { return large ? 7 : 4; }
 static const int16_t HEAT_BAR_H = 14, HEAT_BARS_ROWS = HEAT_BAR_H + 2; // the 30-day bars
-
-// Between a chart with heating and the lines above and below it, on the large panel.
-static const int16_t HEAT_PAD_TOP = 8, HEAT_PAD_BOT = 20, HEAT_LABEL_TOP = 5;
-
-static void heat_pad_y_range(float &y_min, float &y_max, int16_t chart_h, int16_t rows_below)
-{
-  y_max += max(0.3f, (y_max - y_min) * 0.1f);
-  y_min -= (y_max - y_min) * rows_below / (chart_h - rows_below);
-  const float missing = 1.0f - (y_max - y_min);
-  if (missing > 0)
-  {
-    y_min -= missing / 2;
-    y_max += missing / 2;
-  }
-}
 
 // How far from the temperatures a target may be and still stretch the scale.
 #define HEAT_STRETCH_C 1.5f
@@ -618,15 +606,10 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   bool medium = (zone.h >= 40);
 
   int16_t label_w = y_label_width(large);
-  int16_t pad_top = large ? 12 : 4;
-  int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
+  int16_t pad_top = large ? LARGE_PAD_TOP : 4;
+  int16_t pad_bot = large ? LARGE_PAD_BOT : (medium ? 10 : 3); // room for X-axis labels
   int16_t pad_right = large ? 8 : 3;
   const HeatDisplay *heat = heat_of(stats);
-  if (heat && large)
-  {
-    pad_top = HEAT_PAD_TOP;
-    pad_bot = HEAT_PAD_BOT;
-  }
 
   time_t window_start = now - SPARKLINE_WINDOW_S;
 
@@ -680,16 +663,13 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   if (chart.w < 10 || chart.h < 10) return;
   const int16_t chart_x = chart.x, chart_y = chart.y, chart_w = chart.w, chart_h = chart.h;
 
-  if (heat)
-    heat_pad_y_range(t_min, t_max, chart_h, heat_plot.rows_below);
-  else
-    pad_y_range(t_min, t_max);
+  pad_y_range(t_min, t_max, chart_h, heat ? heat_plot.rows_below : large ? 8 : 3);
   float t_range = t_max - t_min;
   float time_range = (float)(now - window_start);
 
   // Dotted gridlines + Y-axis labels — adaptive step based on chart height
   draw_y_grid(gfx, zone.x, label_w, chart_x, chart_y, chart_w, chart_h,
-              large, t_min, t_range, heat && large ? zone.y + HEAT_LABEL_TOP : INT16_MIN,
+              large, t_min, t_range, large ? zone.y + LARGE_LABEL_TOP : INT16_MIN,
               heat ? heat_strip_h(large) + 1 : 0);
 
   std::optional<HeatTag> heat_tag;
@@ -782,7 +762,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
       heat_tag->avoid(x, y, x, y, radius);
   }
   if (heat_tag)
-    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + (large ? HEAT_LABEL_TOP : 2), axis_y - heat_strip_h(large) - (large ? 3 : 2));
+    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + (large ? LARGE_LABEL_TOP : 2), axis_y - heat_strip_h(large) - (large ? 3 : 2));
 
   // X-axis labels at round wall-clock hours: 0h, 6h, 12h, 18h
   if (hour_labels)
@@ -1020,15 +1000,12 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   }
 
   const HeatDisplay *heat = heat_of(stats);
-  if (heat)
-    heat_pad_y_range(y_min_f, y_max_f, chart_h, HEAT_BARS_ROWS + 4);
-  else
-    pad_y_range(y_min_f, y_max_f);
+  pad_y_range(y_min_f, y_max_f, chart_h, heat ? HEAT_BARS_ROWS + 4 : 6);
   float y_range = y_max_f - y_min_f;
 
   // Gridlines + Y-axis labels
   draw_y_grid(gfx, zone.x, y_label_width(true), chart_x, chart_y, chart_w, chart_h,
-              true, y_min_f, y_range, heat ? zone.y + HEAT_LABEL_TOP : INT16_MIN,
+              true, y_min_f, y_range, zone.y + LARGE_LABEL_TOP,
               heat ? HEAT_BARS_ROWS + 1 : 0);
 
   // Second pass: convert temp_x10 values to pixel Y coordinates in-place
@@ -1132,7 +1109,7 @@ static void render_monthly_daily(Adafruit_GFX &gfx, const Rect &zone,
 
   if (num_days < 2) return;
 
-  pad_y_range(y_min, y_max);
+  pad_y_range(y_min, y_max, chart_h, 2);
   float y_range = y_max - y_min;
 
   // Gridlines + Y-axis labels
@@ -1202,11 +1179,9 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
   // Chart area dimensions
   bool large = (zone.h >= 80);
   int16_t label_w = y_label_width(large);
-  int16_t pad_top = large ? 8 : 3;
-  int16_t pad_bot = large ? 22 : (zone.h > 30 ? 10 : 2);
+  int16_t pad_top = large ? LARGE_PAD_TOP : 3;
+  int16_t pad_bot = large ? LARGE_PAD_BOT : (zone.h > 30 ? 10 : 2);
   int16_t pad_right = large ? 6 : 3;
-  if (heat_of(stats) && large)
-    pad_bot = HEAT_PAD_BOT;
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
   int16_t chart_w = zone.w - label_w - pad_right;

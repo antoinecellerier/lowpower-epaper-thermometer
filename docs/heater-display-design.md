@@ -33,7 +33,7 @@ Sizes are those of the mock-ups, in pixels.
 | Gap between curve and target | not shaded, the strip already shows the heating |
 | Strip | 7 high, black while the heater is on, no figure. At the foot of the chart, in rows the curve never enters: the scale leaves 14 free there |
 | Heat per day | bars 7 wide and up to 14 high, no figure. A full bar is the longest day shown, or 4 hours if that is more. At the foot of the chart, as the strip is, in 20 free rows; the mock-ups show them under the dates |
-| Lines above and below the charts | no axis label or target value within 4 of the line above: the label slides down from its gridline. The row of hour or date labels is 20 high, 22 without heating |
+| Lines above and below the charts | no axis label or target value within 4 of the line above: the label slides down from its gridline. The row of hour or date labels is 20 high |
 | Sign | 100 wide, from y = 28 to 122, midway between the temperature and the right edge. The temperature stays centred on the panel, so the sign moves with the width of its digits: by up to 13 between 10 and 25 C |
 
 When the room is far too cold, the target runs along the edge:

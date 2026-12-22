@@ -128,7 +128,7 @@ Everything else comes from this table:
 - Fixed 24h time window, readings plotted at true timestamps
 - Catmull-Rom spline interpolation for smooth curves
 - Line breaks at gaps > 4 hours
-- Y-axis auto-scaled with 15% proportional padding (minimum 0.3), 1 degree C minimum range
+- Y-axis auto-scaled: a tenth of the range free above (minimum 0.3), a few pixels below, 1 degree C minimum range
 - Current reading marked with filled dot (radius 4 large, 2 small)
 - Thicker line (2px) on large displays (chart_h >= 100)
 - Spline resolution: 16 steps/segment large, 8 medium, 4 small
@@ -150,7 +150,7 @@ Everything else comes from this table:
 - Arc-length dotted lines use `draw_spline_dotted` (~2px spacing) for envelope (min/max) curves
 - Thick lines (2px) on large zones (chart_h >= 80)
 - Skipped entirely if zone height < 20px
-- Y range: overall min/max with 0.5-degree padding, 1 degree C minimum span
+- Y range: overall min/max, padded as the sparkline is
 - Adaptive gridline step: same logic as sparkline
 - Y labels suppressed near bottom edge to avoid overlap with X-axis date labels
 - X-axis date labels every 7th day in "Mar 7" format (month abbreviation + day number)
