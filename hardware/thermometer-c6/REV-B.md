@@ -160,7 +160,9 @@ Fixes: firmware turns the USB pull-ups off when VBUS is absent (`7e6822b`), whic
 also serves the rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
 copper change. Firmware has to tell 2.5 V from USB: 1.25 V on GPIO4 is neither a sure
 low nor a sure high, so a high level is confirmed with the ADC, against 1.75 V.
-The ADC check is not yet tried on a board.
+On board 1 (`e3f0105`, 2026-12-22) the check reports USB with the cable in and none
+on a bench supply at 3.52 V. VBUS was not measured in either state, so the case
+of a back-fed 2.5 V is not known to have been exercised.
 
 ### Pins that rev B reuses
 
