@@ -25,6 +25,7 @@
 // and on displays where the optimal size matches a library font)
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
+#include <Fonts/FreeSansBold12pt7b.h>
 #include <Fonts/FreeSans9pt7b.h>
 #include <Fonts/FreeSans12pt7b.h>
 #include <Fonts/Org_01.h>
@@ -1202,12 +1203,20 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
                           label_w, large, stats);
 }
 
+// Rendered width of a string in the current font, left bearing included.
+static int16_t text_width(Adafruit_GFX &gfx, const char *s)
+{
+  int16_t bx, by; uint16_t bw, bh;
+  gfx.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
+  return (int16_t)bw + bx;
+}
+
 // False until the clock has been set.
 static bool has_date(const struct tm *t) { return t->tm_year + 1900 >= 2024; }
 
 int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
                      uint32_t battery_mv, bool low_battery,
-                     const struct tm *nowtm, int16_t reserve)
+                     const struct tm *nowtm, int16_t reserve, bool date_first)
 {
   // Three tiers: compact (landscape embed), normal (200x200), large (920x680)
   bool compact = (w < 160);
@@ -1228,8 +1237,23 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
   else
     snprintf(bat_str, sizeof(bat_str), "%dmV", (int)battery_mv);
 
+  // The last screen tells the day the battery died, and the voltage is then always
+  // near the cutoff: it gives way to the year.
+  char t_year[16];
+  snprintf(t_year, sizeof(t_year), "%s %d %d", month_abbr[nowtm->tm_mon], nowtm->tm_mday,
+           nowtm->tm_year + 1900);
+  if (date_first && has_date(nowtm))
+  {
+    const int16_t room = w - 6 - 4 - bat_w - (large ? 12 : 6) - 6 - text_width(gfx, t_year)
+                         - (compact && low_battery ? 4 : 0);
+    if (text_width(gfx, bat_str) > room)
+      snprintf(bat_str, sizeof(bat_str), "%.2fV", battery_mv / 1000.0f);
+    if (text_width(gfx, bat_str) > room)
+      bat_str[0] = '\0';
+  }
+
   int16_t tbx, tby; uint16_t tbw, tbh;
-  gfx.getTextBounds(bat_str, 0, 0, &tbx, &tby, &tbw, &tbh);
+  gfx.getTextBounds(bat_str[0] ? bat_str : "0", 0, 0, &tbx, &tby, &tbw, &tbh);
   int16_t text_h = -tby; // ascent (tby is negative)
 
   // Center icon and text vertically in the info zone.
@@ -1264,8 +1288,8 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
            month_abbr[nowtm->tm_mon], nowtm->tm_mday,
            nowtm->tm_year + 1900, t_only);
 
-  int16_t bat_text_end = bat_x + bat_w + (large ? 12 : 6) + (int16_t)tbw;
-  int16_t min_gap = large ? 20 : 10;
+  int16_t bat_text_end = bat_x + bat_w + (bat_str[0] ? (large ? 12 : 6) + (int16_t)tbw : 0);
+  int16_t min_gap = large ? 20 : date_first ? 6 : 10;
   int16_t avail_w = (x + w - 6) - bat_text_end - reserve - min_gap;
 
   // Skip date if clock is pre-NTP (year looks bogus)
@@ -1275,7 +1299,7 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
   if (year_ok)
   {
     candidates[nc++] = t_full;
-    candidates[nc++] = t_date;
+    candidates[nc++] = date_first ? t_year : t_date;
   }
   candidates[nc++] = t_only;
 
@@ -1308,14 +1332,6 @@ static void fmt_span(char *buf, size_t n, time_t secs)
 }
 
 #define FOOTER_TEXT_LEN 128
-
-// Rendered width of a string in the current font, left bearing included.
-static int16_t text_width(Adafruit_GFX &gfx, const char *s)
-{
-  int16_t bx, by; uint16_t bw, bh;
-  gfx.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
-  return (int16_t)bw + bx;
-}
 
 // The build, with "+" for uncommitted changes: "-dirty" costs a small panel a counter.
 static void version_text(char *out, size_t n)
@@ -1988,7 +2004,8 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
 // Battery and time: a zone of its own, or the foot of the temperature zone in landscape.
 // The small sign goes beside the battery, on the panels too small for the large one.
 static void render_info_bar(Adafruit_GFX &gfx, const Layout &L, const HeatDisplay *heat,
-                            uint32_t battery_mv, bool low_battery, const struct tm *nowtm)
+                            uint32_t battery_mv, bool low_battery, const struct tm *nowtm,
+                            bool date_first = false)
 {
   if (L.landscape && heat)
   {
@@ -2002,13 +2019,14 @@ static void render_info_bar(Adafruit_GFX &gfx, const Layout &L, const HeatDispla
   }
   if (L.landscape)
   {
-    render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22, L.temp.w, battery_mv, low_battery, nowtm);
+    render_info(gfx, L.temp.x, L.temp.y + L.temp.h - 22, L.temp.w, battery_mv, low_battery, nowtm, 0,
+                date_first);
     return;
   }
   const bool small_sign = heat && !has_large_sign(L);
   draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
   const int16_t x = render_info(gfx, L.info.x, L.info.y, L.info.w, battery_mv, low_battery, nowtm,
-                                small_sign ? 8 + HEAT_SIGN_SMALL_W : 0);
+                                small_sign ? 8 + HEAT_SIGN_SMALL_W : 0, date_first);
   if (small_sign)
     draw_heat_sign_small(gfx, x + 8, L.info.y + (L.info.h - HEAT_SIGN_SMALL_H) / 2 + 1, heat->sign, heat->percent);
 }
@@ -2042,72 +2060,102 @@ void render_dashboard(Adafruit_GFX &gfx, int16_t w, int16_t h,
   render_footer(gfx, L.foot, now, stats);
 }
 
+// --- Screens with words ---
+
+struct TextLine {
+  const char *text;
+  const GFXfont *font;
+  int16_t gap; // above it
+};
+
+static int16_t width_in(Adafruit_GFX &gfx, const GFXfont *font, const char *text)
+{
+  gfx.setFont(font);
+  return text_width(gfx, text);
+}
+
+// Lines of text in the middle of a zone, one under the other.
+static void draw_centered_lines(Adafruit_GFX &gfx, const Rect &zone, const TextLine *lines, int n)
+{
+  gfx.setTextWrap(false);
+  gfx.setTextSize(1);
+  gfx.setTextColor(EPD_BLACK);
+  int16_t bx, by; uint16_t bw, bh;
+  int16_t total = 0;
+  for (int i = 0; i < n; i++)
+  {
+    gfx.setFont(lines[i].font);
+    gfx.getTextBounds("E", 0, 0, &bx, &by, &bw, &bh);
+    total += lines[i].gap - by;
+  }
+  int16_t y = zone.y + (zone.h - total) / 2;
+  for (int i = 0; i < n; i++)
+  {
+    gfx.setFont(lines[i].font);
+    gfx.getTextBounds("E", 0, 0, &bx, &by, &bw, &bh);
+    y += lines[i].gap - by;
+    gfx.getTextBounds(lines[i].text, 0, 0, &bx, &by, &bw, &bh);
+    gfx.setCursor(zone.x + (zone.w - (int16_t)bw) / 2 - bx, y);
+    gfx.print(lines[i].text);
+  }
+  gfx.setTextWrap(true);
+}
+
 void render_empty_battery(Adafruit_GFX &gfx, int16_t w, int16_t h,
                            uint32_t battery_mv, time_t now,
                            const DisplayStats &stats)
 {
-  Layout L = compute_layout(w, h);
-  bool large = (min(w, h) >= 400);
+  const Layout L = compute_layout(w, h);
+  const bool large = (min(w, h) >= 400);
+  struct tm nowtm;
+  localtime_r(&now, &nowtm);
 
-  // Warning text — sized to fit the display
+  Rect zone = L.temp;
+  if (L.landscape)
+    zone.h -= 24; // the battery and the time
   gfx.setTextWrap(false);
-  gfx.setTextColor(EPD_BLACK);
+  gfx.setTextSize(1);
 
-  // Compute available height above footer
-  int16_t avail_h = L.foot.y;
+  const bool heats = heat_of(stats) != nullptr;
+  const char *second = !large ? "charge + reset"
+                       : heats ? "charge, then press reset, heating off"
+                               : "charge, then press reset";
+  const int n = (heats && !large) ? 3 : 2;
 
-  int16_t line_gap, y1;
+  const GFXfont *title = get_alert_font(w, h);
+  if (!large)
+  {
+    title = &FreeSansBold24pt7b;
+    if (n == 3 && !L.landscape)
+      title = &FreeSansBold18pt7b;
+    if (width_in(gfx, title, "EMPTY") > zone.w - 8)
+      title = &FreeSansBold18pt7b;
+    if (width_in(gfx, title, "EMPTY") > zone.w - 8)
+      title = &FreeSansBold12pt7b;
+  }
+  const bool tight = n == 3 && !L.landscape;
+  if (tight)
+    zone.h -= 4; // the tail of the g
+  TextLine lines[] = {
+      {"EMPTY", title, 0},
+      {second, &FreeSans9pt7b, (int16_t)(tight ? 4 : 8)},
+      {"heating off", &FreeSans9pt7b, (int16_t)(tight ? 4 : 7)},
+  };
   if (large)
   {
-    // Big display: use the build-time generated alert font (no aliased scaling)
-    gfx.setFont(get_alert_font(w, h));
-    line_gap = 70;
-    y1 = avail_h / 5;
+    lines[1].font = &FreeSans12pt7b;
+    lines[1].gap = 18;
   }
   else
-  {
-    // Small displays: compact layout
-    bool use_small = (avail_h < 140 || w < 220);
-    gfx.setFont(use_small ? &FreeSansBold18pt7b : &FreeSansBold24pt7b);
+    for (int i = 1; i < n; i++)
+      if (width_in(gfx, lines[i].font, lines[i].text) > zone.w - 2)
+        lines[1].font = lines[2].font = &Org_01;
+  draw_centered_lines(gfx, zone, lines, n);
 
-    int16_t tbx, tby; uint16_t tbw, tbh;
-    gfx.getTextBounds("M", 0, 0, &tbx, &tby, &tbw, &tbh);
-    int16_t ascent = -tby;
-    line_gap = ascent + 5;
-
-    int16_t warn_h = ascent + line_gap * 2;
-    int16_t y_start = max((int16_t)2, (int16_t)((avail_h - warn_h) / 2));
-    y1 = y_start + ascent;
-  }
-
-  gfx.setTextSize(1);
-  const char *lines[] = {"EMPTY", "BATTERY", "RECHARGE!"};
-  int16_t tbx, tby; uint16_t tbw, tbh;
-  for (int i = 0; i < 3; i++)
-  {
-    gfx.getTextBounds(lines[i], 0, 0, &tbx, &tby, &tbw, &tbh);
-    gfx.setCursor((w - tbw) / 2 - tbx, y1 + i * line_gap);
-    gfx.print(lines[i]);
-  }
-
-  gfx.setTextWrap(true);
-
-  // Battery info bar (reuse the standard render_info) above footer
-  struct tm now_tm;
-  localtime_r(&now, &now_tm);
-  if (L.info.h > 0)
-  {
-    draw_hline(gfx, L.info.x, L.info.y, L.info.w, EPD_BLACK);
-    render_info(gfx, L.info.x, L.info.y, L.info.w,
-                battery_mv, true, &now_tm);
-  }
-  else
-  {
-    // Landscape: put info at bottom of available space, above footer
-    int16_t info_y = L.foot.y - 22;
-    render_info(gfx, 0, info_y, w, battery_mv, true, &now_tm);
-  }
-
+  if (has_date(&nowtm)) // the last day is drawn against the present time
+    render_sparkline(gfx, L.spark, stats, now);
+  render_monthly_chart(gfx, L.month, stats, now);
+  render_info_bar(gfx, L, nullptr, battery_mv, true, &nowtm, true);
   render_footer(gfx, L.foot, now, stats);
 }
 

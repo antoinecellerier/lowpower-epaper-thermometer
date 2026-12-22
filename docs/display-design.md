@@ -172,6 +172,16 @@ Everything else comes from this table:
   panels), the icon empty with a `!` in it (after it in the compact tier), and
   `! LOW BAT` in the status line on every panel
 
+### Empty battery
+- The last screen before the board switches itself off: the dashboard with `EMPTY` in
+  place of the temperature, and how to start again, since charging alone does not
+- The info bar keeps the date and the year before the time and the voltage: the screen
+  may stay for months, and the voltage is always near the cutoff
+- The charts stay. They add 33 ms of drawing on the 920x680 (`docs/notes.md`,
+  2026-12-22)
+- Heating builds say `heating off`. No order is sent: the receiver opens its relay by
+  itself, within an hour of the last one (`docs/heater-control.md`)
+
 ### Footer
 - Separated from content by 1px horizontal line
 - For a look at a running device without plugging it in. Most useful first; a fault

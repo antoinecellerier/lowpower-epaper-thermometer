@@ -39,14 +39,16 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
                            const DisplayStats &stats, time_t now);
 
 // `reserve`: width to keep free after the battery voltage. Returns where it starts.
+// `date_first`: where date and time do not both fit, keep the date and the year, before the voltage.
 int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
                      uint32_t battery_mv, bool low_battery,
-                     const struct tm *nowtm, int16_t reserve = 0);
+                     const struct tm *nowtm, int16_t reserve = 0, bool date_first = false);
 
 void render_footer(Adafruit_GFX &gfx, const Rect &zone,
                     time_t now, const DisplayStats &stats);
 
-// Full-screen empty battery warning (for permanent shutdown screen).
+// The dashboard with "EMPTY" in place of the temperature: the last screen before
+// the board switches itself off.
 void render_empty_battery(Adafruit_GFX &gfx, int16_t w, int16_t h,
                            uint32_t battery_mv, time_t now,
                            const DisplayStats &stats);

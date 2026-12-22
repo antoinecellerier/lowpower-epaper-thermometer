@@ -468,6 +468,12 @@ int main(int argc, char **argv)
     render_empty_battery(canvas, cfg.w, cfg.h,
                           2950, now, stats);
     save_and_convert(cfg.name, "_empty", canvas);
+    canvas.fillScreen(0xFFFF);
+    DisplayStats empty_heat = stats;
+    static HeatChart empty_chart;
+    mock_fill_heat(now, &empty_chart, &empty_heat.heat);
+    render_empty_battery(canvas, cfg.w, cfg.h, 3496, now, empty_heat);
+    save_and_convert(cfg.name, "_empty-heat", canvas);
 
     // Scenario 6: Crash forensics indicator + uN footer field
     canvas.fillScreen(0xFFFF);
