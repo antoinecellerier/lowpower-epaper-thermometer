@@ -1337,7 +1337,7 @@ Open:
 
 ## Board 1 + T81: sleep floor with the panel in and out, and a longer redraw (2026-12-22)
 
-The panel adds 0.02 µA to the sleep floor. A redraw costs 76.6 mC over 4.0 s,
+The panel adds 0.02 µA to the sleep floor. A redraw costs 77.0 mC over 4.0 s,
 against 36.77 mC over 2.25 s on board 2 in August.
 
 Conditions: PPK2 source at J1 (`reva-j1`) @4V2, no battery, USB out,
@@ -1350,7 +1350,7 @@ the bench; the panel read 22.7 °C soon after the start and 21.0 °C at 16:54.
 | Sleep floor, the same 7 min of each run (1320 to 1740 s) | **17.28 µA** | 17.26 µA |
 | The same without the LP polls | 17.21 µA | 17.20 µA |
 | Quiet stretch after the last wake | 521 s | 1284 s |
-| Wake + redraw | 76.5 to 77.9 mC, 4.00 s (n=8), 77.0 mC, 4.25 s (n=1) | none |
+| Wake + redraw | 76.5 to 77.9 mC, 4.00 s (n=8), 77.0 mC, 4.25 s (n=1) | 103 mC, 5.4 s (n=3), waiting for the missing panel |
 
 Captures: `local/captures/reva-j1-b1-fpc-in-20261222.bin`,
 `local/captures/reva-j1-b1-fpc-out-20261222.bin`. The live display of the second

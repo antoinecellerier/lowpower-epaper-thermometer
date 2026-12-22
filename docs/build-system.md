@@ -57,7 +57,8 @@ time: 160 MHz on `thermometer_c6`, 80 MHz elsewhere.
 Worked example of why the authored/generated distinction matters (the rule is in
 [`.claude/rules/build.md`](../.claude/rules/build.md)): `CONFIG_RTC_CLK_CAL_CYCLES=3000` on `thermometer_c6`
 looks like a tuning decision, but it is the IDF default that follows from
-selecting `EXT_CRYS`. Nobody here chose 3000.
+selecting `EXT_CRYS`. Nobody here chose 3000. (Deep-sleep wakes use 500, which was
+chosen: `src/SlowClockCal.cpp`.)
 
 A stale generated file bit a brownout-level change on 2026-08-11: the reflash
 reported SUCCESS and the board kept the level being changed away from, because

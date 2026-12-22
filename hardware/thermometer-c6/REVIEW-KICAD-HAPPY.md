@@ -89,7 +89,7 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 | SS-001 MPN coverage 0/34 | BOM | Overridden (Run 1): LCSC codes are the JLC sourcing identity |
 | FD-001 no fiducials on F.Cu | board | Accepted: JLC builds the panel with rails and fiducials (`REV-B.md` layout constraints, `ORDERING.md` §8). Untriaged in Run 2 |
 | PM-002 SW1/SW2 0.1mm, U4 0.2mm, R10/R11 0.31mm from edge | north and south edges | Accepted by design, pads pass. These are courtyard or body figures. Nearest pads: SW1/SW2 0.60mm, U4 0.60mm, R10/R11 0.41mm to the north edge. DRC copper-edge minimum is 0.3mm and JLC's routed-edge minimum is 0.2mm. SW1/SW2 are side-actuated (Run 1) |
-| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. EPD SPI runs at 4MHz (`GxEPD2_EPD.cpp:24`). See the antipad slot below |
+| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. Judged at the 4MHz EPD SPI of the time; with the T81 it runs at 13.3MHz since 2026-12-22, not re-judged. See the antipad slot below |
 
 ### Warnings
 
@@ -178,7 +178,8 @@ datasheet Deep Review layer was not re-executed.
    names.
 2. Plane antipads. Set a zone clearance near the board's 0.15mm minimum
    clearance in `add_zones`. This closes the 5.3×1.4mm slot at U1 and the USB
-   antipad crossings. It is optional at 4MHz SPI, 400kHz I2C and full-speed USB.
+   antipad crossings. It is optional at 4MHz SPI, 400kHz I2C and full-speed USB
+   (13.3MHz SPI since 2026-12-22, not re-judged).
 3. LDO output caps hang on one track. C3.2 and C4.2 return through 3.2mm
    and 4.9mm of 0.3mm F.Cu via SW2.2 to the GND via at (19.60,3.58).
    gnd_islands lists (19.60,4.78)→(19.60,3.58) as the sole tie for 3 pads.

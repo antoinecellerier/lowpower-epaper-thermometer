@@ -1086,7 +1086,7 @@ void history_store_flush(const RtcHistory *hist, const HistoryDriftState *drift,
   // Timed because the cadence is an energy decision and the cost is dominated
   // by the flash part's internal erase time, not by anything the firmware
   // controls. Multiply by the active-phase current (~40mA: ~15mA flash +
-  // ~25mA CPU at 80MHz, which spins with the cache disabled) for the charge.
+  // ~25mA CPU at 80MHz, more at the custom board's 160MHz, which spins with the cache disabled) for the charge.
   uint32_t t0 = ms_now();
   if (!part_erase(slot, HS_BASE_SIZE)) return;
   uint32_t t_erase = ms_now();
