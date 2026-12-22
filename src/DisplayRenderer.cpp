@@ -1309,96 +1309,100 @@ static void fmt_span(char *buf, size_t n, time_t secs)
 
 #define FOOTER_TEXT_LEN 128
 
-// Append to a fixed buffer, saturating instead of running off the end.
-// snprintf() returns the length it WOULD have written, so accumulating that
-// return value directly walks `out + pos` past the buffer and makes the next
-// call's `n - pos` underflow to a huge size_t — a stack smash on the render
-// path, reachable whenever the RTC counters hold garbage (which is exactly the
-// ULP-scribbles-on-RTC_DATA case the RTC headroom check exists for). Losing the
-// tail of the footer is fine: the caller measures this string and drops what
-// does not fit anyway.
-static void footer_append(char *out, size_t n, size_t *pos, const char *fmt, ...)
+// Rendered width of a string in the current font, left bearing included.
+static int16_t text_width(Adafruit_GFX &gfx, const char *s)
 {
-  if (n == 0 || *pos >= n - 1) return;
-  va_list ap;
-  va_start(ap, fmt);
-  int w = vsnprintf(out + *pos, n - *pos, fmt, ap);
-  va_end(ap);
-  if (w < 0) return;
-  *pos = ((size_t)w >= n - *pos) ? n - 1 : *pos + (size_t)w;
+  int16_t bx, by; uint16_t bw, bh;
+  gfx.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
+  return (int16_t)bw + bx;
 }
 
-// The footer as one string. Built separately from the drawing so the status
-// indicators can measure it and only repeat the build hash when this line is
-// too long for the panel to show it.
-static void build_footer_text(char *out, size_t n, time_t now,
-                               const DisplayStats &stats)
+// The build, with "+" for uncommitted changes: "-dirty" costs a small panel a counter.
+static void version_text(char *out, size_t n)
 {
-  time_t uptime = now - stats.first_boot_time;
-  int up_days = (int)(uptime / 86400);
-  int up_hours = (int)((uptime % 86400) / 3600);
+  static const char dirty[] = "-dirty";
+  const size_t len = strlen(GIT_HASH), tail = sizeof(dirty) - 1;
+  const bool modified = len > tail && strcmp(GIT_HASH + len - tail, dirty) == 0;
+  snprintf(out, n, "%.*s%s", (int)(modified ? len - tail : len), GIT_HASH, modified ? "+" : "");
+}
 
-  // Unknown-but-nonzero cause: show the raw bitmap so an unmapped wake source
-  // (new IDF cause, LP core trap, ...) is identifiable from the screen.
-  // BIT(0) is excluded — that's just IDF's "undefined" marker, set on every
-  // boot that isn't a deep-sleep wake (power-on, flash, crash reset).
-  char wake_unk[12] = "?";
-  if (stats.wake_cause == WAKE_RESET && (stats.wake_causes_raw & ~1u) != 0)
-    snprintf(wake_unk, sizeof(wake_unk), "?%x", (unsigned)stats.wake_causes_raw);
-  const char *wake_str = (stats.wake_cause == WAKE_COPROCESSOR) ? "ULP" :
-                          (stats.wake_cause == WAKE_TIMER) ? "TMR" :
-                          (stats.wake_cause == WAKE_GPIO) ? "USB" : wake_unk;
+// Adds a field if all of it fits, and says whether it did: half a counter would
+// read as a smaller one. `text` holds FOOTER_TEXT_LEN.
+static bool footer_add(Adafruit_GFX &gfx, int16_t room, char *text, const char *fmt, ...)
+{
+  const size_t len = strlen(text);
+  size_t pos = len;
+  if (len > 0 && len < FOOTER_TEXT_LEN - 1)
+    text[pos++] = ' ';
+  va_list ap;
+  va_start(ap, fmt);
+  const int w = vsnprintf(text + pos, FOOTER_TEXT_LEN - pos, fmt, ap);
+  va_end(ap);
+  if (w >= 0 && (size_t)w < FOOTER_TEXT_LEN - pos && text_width(gfx, text) <= room)
+    return true;
+  text[len] = '\0';
+  return false;
+}
 
-  // Format first boot date if NTP-synced (epoch > 1 day means real time)
-  char boot_date[12] = "";
-  if (stats.ntp_synced)
-  {
-    struct tm bt;
-    localtime_r(&stats.first_boot_time, &bt);
-    snprintf(boot_date, sizeof(boot_date), "%s%d'%02d",
-             month_abbr[bt.tm_mon], bt.tm_mday, bt.tm_year % 100);
-  }
+// Sets the footer's font and builds its text, most useful first. False if the
+// version did not fit: the status indicators show it then.
+static bool build_footer_text(Adafruit_GFX &gfx, const Rect &zone, char *text,
+                              time_t now, const DisplayStats &stats)
+{
+  const bool large = (zone.w >= 600);
+  gfx.setFont(large ? &FreeSans12pt7b : &Org_01);
+  gfx.setTextSize(1);
+  gfx.setTextWrap(false); // or a width saturates at the canvas edge
+  const int16_t room = zone.w - (large ? 8 : 4);
+  text[0] = '\0';
 
-  // Age since last successful NTP sync — confirms resync is actually working
-  // on long-running deployments (grows unbounded if resync silently fails).
-  char sync_str[12] = "";
-  if (stats.ntp_synced && stats.last_sync_time > 0)
-  {
-    char age[10];
-    fmt_span(age, sizeof(age), now - stats.last_sync_time);
-    snprintf(sync_str, sizeof(sync_str), " s%s", age);
-  }
-
-  // Compact uptime: skip "0h", show hours only when non-zero
-  char uptime_str[12];
-  if (up_hours > 0)
-    snprintf(uptime_str, sizeof(uptime_str), "%dd%dh", up_days, up_hours);
+  const time_t uptime = now - stats.first_boot_time;
+  const int up_days = (int)(uptime / 86400), up_hours = (int)(uptime % 86400 / 3600);
+  char age[10];
+  if (up_days >= 1 && up_days < 10 && up_hours > 0)
+    footer_add(gfx, room, text, "%dd%dh", up_days, up_hours);
   else
-    snprintf(uptime_str, sizeof(uptime_str), "%dd", up_days);
+  {
+    fmt_span(age, sizeof(age), uptime);
+    footer_add(gfx, room, text, "%s", age);
+  }
+  if (up_days >= 1)
+    footer_add(gfx, room, text, "%dr/d",
+               (int)(((int64_t)stats.display_refresh_count * 86400 + uptime / 2) / uptime));
 
-  size_t pos = 0;
-  footer_append(out, n, &pos, "#%d r%d lp%u",
-                stats.boot_count, stats.display_refresh_count,
-                (unsigned)stats.lp_wake_count);
+  // Shown only when there is something to say.
+  // An unknown wake cause shows the raw bitmap, so that a new source can be told from
+  // the screen. BIT(0) is IDF's "undefined", set on every boot that is not a
+  // deep-sleep wake (power-on, flash, crash reset).
+  if (stats.wake_cause == WAKE_RESET && (stats.wake_causes_raw & ~1u) != 0)
+    footer_add(gfx, room, text, "w:?%x", (unsigned)stats.wake_causes_raw);
   if (stats.lp_error_count > 0)
-    footer_append(out, n, &pos, " e%u", (unsigned)stats.lp_error_count);
+    footer_add(gfx, room, text, "e%u", (unsigned)stats.lp_error_count);
   if (stats.ulp_reinit_count > 1)
-    footer_append(out, n, &pos, " u%u", (unsigned)stats.ulp_reinit_count);
+    footer_add(gfx, room, text, "u%u", (unsigned)stats.ulp_reinit_count);
   // A working correction hides its own drift; this says it is armed and by how
   // much (ppm, sign as the raw rate: positive = the oscillator runs fast).
   if (stats.drift_comp_ppm != 0)
-    footer_append(out, n, &pos, " c%+d", (int)stats.drift_comp_ppm);
-  footer_append(out, n, &pos, " %s w:%s mx%.1fV",
-                uptime_str, wake_str, stats.max_battery_mv / 1000.0f);
+    footer_add(gfx, room, text, "c%+d", (int)stats.drift_comp_ppm);
   if (stats.bad_pin27_count > 0)
-    footer_append(out, n, &pos, " b27:%d", (int)stats.bad_pin27_count);
-  if (const HeatDisplay *heat = heat_of(stats))
-    footer_append(out, n, &pos, " tx%u", (unsigned)heat->bursts);
-  footer_append(out, n, &pos, " %s", GIT_HASH);
-  if (boot_date[0])
-    footer_append(out, n, &pos, " %s", boot_date);
-  if (sync_str[0])
-    footer_append(out, n, &pos, "%s", sync_str);
+    footer_add(gfx, room, text, "b27:%u", (unsigned)stats.bad_pin27_count);
+
+  char version[24];
+  version_text(version, sizeof(version));
+  const bool version_shown = footer_add(gfx, room, text, "%s", version);
+
+  footer_add(gfx, room, text, "#%d", stats.boot_count);
+  footer_add(gfx, room, text, "r%d", stats.display_refresh_count);
+  // Confirms that resyncs work. One that fails has a badge.
+  if (stats.ntp_synced && stats.last_sync_time > 0)
+  {
+    fmt_span(age, sizeof(age), now - stats.last_sync_time);
+    footer_add(gfx, room, text, "s%s", age);
+  }
+  // The ESP32-E's coprocessor does not count its wakes.
+  if (stats.lp_wake_count > 0)
+    footer_add(gfx, room, text, "lp%u", (unsigned)stats.lp_wake_count);
+  return version_shown;
 }
 
 void render_footer(Adafruit_GFX &gfx, const Rect &zone,
@@ -1407,8 +1411,8 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
   draw_hline(gfx, zone.x, zone.y, zone.w, EPD_BLACK);
 
   bool large = (zone.w >= 600);
-  gfx.setFont(large ? &FreeSans12pt7b : &Org_01);
-  gfx.setTextSize(1);
+  char text[FOOTER_TEXT_LEN];
+  build_footer_text(gfx, zone, text, now, stats);
   gfx.setTextColor(EPD_BLACK);
 
   // Center text vertically in the footer zone
@@ -1416,9 +1420,6 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
   gfx.getTextBounds("M", 0, 0, &fx, &fy, &fw, &fh);
   int16_t footer_text_y = zone.y + zone.h / 2 + (-fy) / 2;
 
-  char text[FOOTER_TEXT_LEN];
-  build_footer_text(text, sizeof(text), now, stats);
-  gfx.setTextWrap(false); // what does not fit is cut
   gfx.setCursor(zone.x + (large ? 4 : 2), footer_text_y);
   gfx.print(text);
   gfx.setTextWrap(true);
@@ -1439,14 +1440,6 @@ void render_footer(Adafruit_GFX &gfx, const Rect &zone,
 #endif
 #define IND_TOKEN_LEN  80
 #define IND_LINE_LEN   128
-
-// Rendered width of a string in the current font, left bearing included.
-static int16_t text_width(Adafruit_GFX &gfx, const char *s)
-{
-  int16_t bx, by; uint16_t bw, bh;
-  gfx.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
-  return (int16_t)bw + bx;
-}
 
 // Longest prefix of s that fits in max_w, never less than one character
 // (otherwise a too-narrow zone would loop forever).
@@ -1727,30 +1720,10 @@ static void render_status_indicators(Adafruit_GFX &gfx, const Layout &L,
   // read. Nothing above is actionable without knowing which build produced it,
   // but leading with it would spend the widest line on a field the panel may
   // already be showing.
-  //
-  // Measure only up to the END OF THE HASH, not the whole footer: the hash is
-  // not the last field — the boot date and sync age follow it — so a footer
-  // that overflows on those still shows the hash, and testing the full width
-  // put a redundant copy in the status line on exactly the panels that did not
-  // need one.
   {
-    bool footer_large = (L.foot.w >= 600);
-    gfx.setFont(footer_large ? &FreeSans12pt7b : &Org_01);
-    gfx.setTextSize(1);
-    // Wrap MUST be off to measure: with it on, getTextBounds wraps at the
-    // canvas edge and the width saturates there, which on a 200px panel is
-    // always wider than foot.w and so reported "clipped" for any footer long
-    // enough to wrap at all. That repeated the hash even when it was plainly
-    // readable in the footer.
-    gfx.setTextWrap(false);
     char footer_text[FOOTER_TEXT_LEN];
-    build_footer_text(footer_text, sizeof(footer_text), now, stats);
-
-    const char *h = strstr(footer_text, GIT_HASH);
-    if (h)
-      footer_text[(h - footer_text) + strlen(GIT_HASH)] = '\0';
-    if (text_width(gfx, footer_text) > L.foot.w - (footer_large ? 8 : 4))
-      snprintf(tok[ntok++], IND_TOKEN_LEN, "%s", GIT_HASH);
+    if (!build_footer_text(gfx, L.foot, footer_text, now, stats))
+      version_text(tok[ntok++], IND_TOKEN_LEN);
   }
 
   bool large = (L.dh >= 400 || L.dw >= 600);

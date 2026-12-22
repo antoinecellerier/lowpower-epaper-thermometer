@@ -103,7 +103,6 @@ struct HeatDisplay {
   HeatSign sign;
   uint8_t percent;     // on-fraction of the running cycle
   float target_c;      // what is being held
-  uint32_t bursts;     // sent since the last reset
   const HeatChart *chart; // set whenever enabled is
 };
 
@@ -114,8 +113,7 @@ inline bool heat_sign_fault(const HeatDisplay &d, bool reading_ok, bool held_at_
   return d.radio_fault || d.duty_limited || d.no_heat || !reading_ok || held_at_eco;
 }
 
-// Why the board woke, as the footer shows it and the heating log keeps it in two
-// bits (tools/heatlog.py WAKES).
+// Why the board woke. The heating log keeps it in two bits (tools/heatlog.py WAKES).
 enum WakeCode : uint8_t {
   WAKE_RESET = 0,       // not a deep-sleep wake, or a cause not listed here
   WAKE_COPROCESSOR = 1, // the temperature changed
@@ -136,10 +134,9 @@ struct DisplayStats {
   uint32_t last_lp_op;      // 0=none, 1=write/trigger, 2=data read
   time_t first_boot_time;
   time_t next_clear_time;
-  uint32_t max_battery_mv;
   uint32_t bad_pin27_count;
   bool ulp_supported;
-  int wake_cause;      // a WakeCode, for footer debug
+  int wake_cause;      // a WakeCode
   bool wifi_ok;        // true if WiFi connected on first boot
   bool ntp_synced;     // true if NTP time sync succeeded
   bool sensor_ok;      // false if last sensor read had an error/fallback

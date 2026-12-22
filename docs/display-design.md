@@ -174,29 +174,26 @@ Everything else comes from this table:
 
 ### Footer
 - Separated from content by 1px horizontal line
-- Same field set on every display size. `build_footer_text()` is the source of
-  truth — it has gained fields more than once, so read it rather than trusting a
-  format string here. In emission order:
-  - `#N` -- boot count
+- For a look at a running device without plugging it in. Most useful first; a fault
+  that has a badge is not repeated here. `121d 43r/d 11cd8dd #6434 r5225 s13d lp174271`
+- `build_footer_text()` is the source of truth. In order:
+  - `Nd` -- uptime since the last power-on, flash or crash (`40m`, `5h`, `3d4h`; no
+    hours from 10 days on)
+  - `Nr/d` -- refreshes per day, averaged over the uptime; from the first full day
+  - only when there is something to say: `w:?<hex>` an unmapped wake cause (raw
+    bitmap), `eN` LP errors, `uN` ULP loads when > 1, `c<ppm>` drift correction,
+    `b27:N` false button reads
+  - the git hash of the build, with `+` for uncommitted changes (`-dirty` elsewhere)
+  - `#N` -- boot count, that is wakes of the main processor
   - `rN` -- display refresh count
-  - `lpN` -- LP core wake count (always present; structurally 0 on ULP FSM boards,
-    which don't populate it)
-  - `eN` -- LP error count, omitted when zero
-  - `uN` -- ULP reinit count, omitted unless > 1
-  - `Nd` or `NdMh` -- uptime in days (hours appended only when non-zero)
-  - `w:X` -- wake cause: `ULP`, `TMR`, `USB`, or `?`. An unmapped cause prints the
-    raw bitmap as `?<hex>` so a new wake source is identifiable off the panel
-  - `mxV.VV` -- max battery voltage ever seen (as `mx%.1fV`)
-  - `b27:N` -- bad pin27 count, omitted when zero
-  - the git hash of the build
-  - first boot date as `MonDD'YY`, omitted until NTP has synced
-  - `sN` -- age since the last successful NTP sync (`45m`/`7h`/`21d`), which is how
-    a silently failing resync shows up
-- Narrow footers clip. `render_status_indicators()` measures the footer up to and
-  including the hash, and re-emits the hash as a badge when that already overflows
-  the zone — so the build stays identifiable even when the tail is cut. On 200x200
-  the line ends around `mx`, which means the date and sync age are **not**
-  panel-readable there; don't send a reader to the footer for them.
+  - `sN` -- age of the last successful NTP sync (`45m`/`7h`/`21d`). A sync that
+    fails has the `! NOSYNC` badge
+  - `lpN` -- LP core wake count, omitted at 0: ULP FSM boards don't count it
+- A field that does not fit is left out whole, since half a counter reads as a
+  smaller one. Later fields that do fit still show. The 200x200 has no room for `lpN`
+  on a long run.
+- When the hash does not fit, `render_status_indicators()` shows it as a badge, so the
+  build stays identifiable.
 - FreeSans12pt when the footer zone is >= 600 wide, Org_01 otherwise
 
 ## Mock Data

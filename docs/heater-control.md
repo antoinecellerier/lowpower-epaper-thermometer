@@ -161,8 +161,8 @@ enforces these, so that no protocol can bypass them:
 
 The target and a strip of heat on the 24 h chart, the hours of heat per day under
 the 30-day chart, and a radiator sign with what the heater is doing. What each looks
-like is in [heater-display-design.md](heater-display-design.md). Every size has `txN`
-in the footer, bursts sent since the last reset. Not yet checked on a board.
+like is in [heater-display-design.md](heater-display-design.md). Not yet checked on a
+board.
 
 Nothing about the heating causes a redraw. It all updates when something else
 redraws the panel, badges included.

@@ -107,7 +107,7 @@ static void usb_service_window(void);
 // RtcHistory, RTC_HISTORY_VERSION and the self_addr scheme live in
 // include/RtcHistory.h so HistoryStore.cpp can serialize the same layout.
 // Bump RTC_STATE_VERSION when changing operational state variables below.
-#define RTC_STATE_VERSION   0xDA05000A
+#define RTC_STATE_VERSION   0xDA05000B
 
 // Initial min/max temperature sentinels (float).
 // Any real reading will replace these on first comparison.
@@ -287,8 +287,6 @@ RTC_DATA_ATTR int previous_boot_count = -1;
 // involves anyway; the retry below covers a panel that came back on its own.
 RTC_DATA_ATTR uint8_t epd_fault = DISPLAY_FAULT_NONE;
 #define EPD_FAULT_RETRY_WAKES 30
-
-RTC_DATA_ATTR uint32_t max_battery_mv = 0;
 
 RTC_DATA_ATTR uint32_t bad_pin27_count = 0;
 
@@ -822,7 +820,7 @@ DisplayStats make_display_stats(time_t now)
   DisplayStats s = {
     boot_count, previous_boot_count, display_refresh_count,
     lp_wakes, lp_errors, lp_last_err, lp_last_op,
-    first_boot_time, next_clear_time, max_battery_mv, bad_pin27_count,
+    first_boot_time, next_clear_time, bad_pin27_count,
     sensor.SupportsUlp(), wake, wifi_ok, ntp_synced, last_sensor_ok,
 #ifdef USE_DUMMY_SENSOR
     true,
@@ -2342,8 +2340,6 @@ static void wake_work(uint32_t battery_mv, uint8_t battery_code, float temp)
   else
   {
     display_refresh_count++;
-    if (max_battery_mv < battery_mv)
-      max_battery_mv = battery_mv;
 
     // Same plausibility gate as update_hourly_history(): a 1970 timestamp here
     // would sit ~54 years before every stored point and never leave the window.
@@ -2656,7 +2652,6 @@ static void reset_rtc_state()
   previous_temp = TEMP_NO_PREVIOUS;
   panel_shows_reading = false;
   previous_boot_count = -1;
-  max_battery_mv = 0;
   bad_pin27_count = 0;
   min_temp_since_boot = TEMP_INIT_MIN;
   max_temp_since_boot = TEMP_INIT_MAX;

@@ -6,7 +6,7 @@ CXX := g++
 # indicator line renders at its real width instead of the 0000000 fallback.
 # Passed as -D: include/git_hash.h yields to a value already defined, so the
 # simulator never picks up a device build's stamp.
-GIT_HASH := $(shell git -C $(PROJECT_ROOT) describe --always --dirty 2>/dev/null || echo unknown)
+GIT_HASH := $(shell git -C $(PROJECT_ROOT) describe --always --dirty --exclude '*' 2>/dev/null || echo unknown)
 CXXFLAGS := -std=c++17 -O2 -Wall -Wno-unused-parameter -DARDUINO=200 -DSLEEP_INTERVAL_S=5 -DARDUINO_DFROBOT_FIREBEETLE_2_ESP32E -DGIT_HASH='"$(GIT_HASH)"'
 
 INCLUDES := \

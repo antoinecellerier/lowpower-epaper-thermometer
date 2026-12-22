@@ -311,7 +311,6 @@ HeatDisplay heat_read_display(time_t now)
   const int64_t clock_s = heat_clock_s();
   const bool clock_set = time_is_plausible(now);
   heat_panel_control(d, s_control.control, heat_settings().schedule, clock_s, s_reading_ok, clock_set);
-  d.bursts = s_link.bursts;
   d.no_log = s_log.result != (uint8_t)HeatLogResult::Ok;
 
   static HeatChart chart;

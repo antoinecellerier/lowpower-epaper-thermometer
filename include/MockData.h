@@ -233,7 +233,6 @@ inline void mock_fill_heat(time_t now, HeatChart *chart, HeatDisplay *heat)
   heat->percent = 40;
   heat->sign = HEAT_SIGN_WAITING;
   heat->target_c = MOCK_HEAT_ECO_C;
-  heat->bursts = 5120;
   heat->chart = chart;
 }
 #endif
@@ -260,7 +259,6 @@ inline DisplayStats mock_make_stats(time_t now,
   stats.last_lp_op = 0;
   stats.first_boot_time = now - 12 * 86400;
   stats.next_clear_time = now + 3600;
-  stats.max_battery_mv = 4200;
   stats.bad_pin27_count = 0;
   stats.ulp_supported = true;
   stats.wake_cause = WAKE_COPROCESSOR;  // mock

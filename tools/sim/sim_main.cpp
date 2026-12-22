@@ -606,8 +606,7 @@ int main(int argc, char **argv)
     // Scenario 11: parked awake for a USB host, so the port stays enumerated
     // for a reflash. An otherwise clean field build, USB-powered: the badge is
     // the only thing saying the board is burning milliamps and that its own CPU
-    // is warming the sensor, so check it survives on the narrowest panel — and
-    // that the plug-in wake reads as "w:USB" in the footer.
+    // is warming the sensor, so check it survives on the narrowest panel.
     canvas.fillScreen(0xFFFF);
     DisplayStats usb_stats = stats;
     usb_stats.dummy_sensor = false;
@@ -619,6 +618,23 @@ int main(int argc, char **argv)
                       22.3f, 4180, false,
                       now, &nowtm, usb_stats);
     save_and_convert(cfg.name, "_usb", canvas);
+
+    // 121 days on one battery, with the counters of a panel photographed 2026-12-22:
+    // the footer leaves out what does not fit.
+    canvas.fillScreen(0xFFFF);
+    DisplayStats long_stats = stats;
+    long_stats.dummy_sensor = false;
+    long_stats.mock_data = false;
+    long_stats.power_efficient = true;
+    long_stats.boot_count = 6434;
+    long_stats.display_refresh_count = 5225;
+    long_stats.lp_wake_count = 174271;
+    long_stats.first_boot_time = now - 121 * 86400;
+    long_stats.last_sync_time = now - 13 * 86400;
+    render_dashboard(canvas, cfg.w, cfg.h,
+                      19.4f, 3626, false,
+                      now, &nowtm, long_stats);
+    save_and_convert(cfg.name, "_longrun", canvas);
 
     // Scenario 12: heater control (docs/heater-display-design.md). The sign is
     // set by hand, as what the mock day gives depends on the hour.

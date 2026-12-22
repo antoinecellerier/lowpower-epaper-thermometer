@@ -146,8 +146,7 @@ unpowered — so esptool's download-mode reset, which is what stands in for the
 BOOT button on this chip, has nothing to talk to. Three ways in, cheapest first:
 
 1. **The custom board holds the port open by itself.** With a host attached it
-   runs a USB service window instead of sleeping (`! USB` badge on the panel,
-   `w:USB` in the footer on the plug-in wake), so a plain `pio run -t upload`
+   runs a USB service window instead of sleeping (`! USB` badge on the panel), so a plain `pio run -t upload`
    works unattended within a wake of plugging in. Build with
    `-DUSB_WINDOW_OBSERVE_CYCLES=N` to spend the first N of those sleeps on real
    deep sleep instead — needed whenever what you are testing *is* the sleep path,

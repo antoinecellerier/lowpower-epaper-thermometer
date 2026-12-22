@@ -95,7 +95,8 @@ floor. Builds since 2026-07-25 compute the target from the measured window
   window was a multiple of the displayed one. Cross-check the footer uptime: a
   badge still at the 7d cold-boot default means every attempt failed and uptime
   is the window.
-- The hash clips on the 200x200 panel, so the status line repeats it there.
+- The hash clips on the 200x200 panel in builds before 2026-12-22, so the status
+  line repeats it there.
   Resolve a prefix with `git log --pretty='%h %ad %s' | grep -E '^<prefix>'`.
   Builds before `1ad746a` (2026-05-25) measured ~0 drift and never showed the badge.
 - Failed resyncs are not journaled, but each one stretches the next window by
