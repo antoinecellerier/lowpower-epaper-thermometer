@@ -31,8 +31,9 @@ Sizes are those of the mock-ups, in pixels.
 | Its value | white on black, 4 of padding, always at the right end, which is now. Above or below the line, as near to it as the curve allows. Inside the chart, which keeps its full width |
 | Target off the scale | the scale stretches by up to 1.5 C. Past that the line runs along the top or bottom edge, with a small arrow at its right end and the value beside it |
 | Gap between curve and target | not shaded, the strip already shows the heating |
-| Strip | 7 high, black while the heater is on, no figure. Between the chart and its hour labels |
-| Heat per day | bars 7 wide and up to 17 high, no figure. A full bar is the longest day shown, or 4 hours if that is more. Between the chart and its date labels, as the strip is; the mock-ups show them under the dates |
+| Strip | 7 high, black while the heater is on, no figure. At the foot of the chart, in rows the curve never enters: the scale leaves 14 free there |
+| Heat per day | bars 7 wide and up to 14 high, no figure. A full bar is the longest day shown, or 4 hours if that is more. At the foot of the chart, as the strip is, in 20 free rows; the mock-ups show them under the dates |
+| Lines above and below the charts | no axis label or target value within 4 of the line above: the label slides down from its gridline. The row of hour or date labels is 20 high, 22 without heating |
 | Sign | 100 wide, from y = 28 to 122, midway between the temperature and the right edge. The temperature stays centred on the panel, so the sign moves with the width of its digits: by up to 13 between 10 and 25 C |
 
 When the room is far too cold, the target runs along the edge:
@@ -129,7 +130,7 @@ keep heat from coming back.
 | Its place, 296x128 and 212x104 | right half of a block under the temperature. Battery and time are stacked on the left, so nothing looks missing when the sign goes |
 | Temperature curve | 1 thick, as today |
 | Target | dashes of 4 with gaps of 2, its value in TomThumb with 1 of padding |
-| Strip | 4 high. A pixel is nine minutes or more, too coarse for single cycles: the ticks stand closer the more it heats |
+| Strip | 4 high, in 6 free rows. A pixel is nine minutes or more, too coarse for single cycles: the ticks stand closer the more it heats |
 | Heat per day | left out, no room |
 | Mild season | the same mark without the sun |
 
@@ -155,6 +156,7 @@ Badges cannot reach the sign on these.
 | The target's value in a right margin | built first, and narrowed both charts by 54 on the 920x680. The wider chart is better, seen side by side in the room |
 | The target's value under the sign, or in the info bar | no room on the small panels, and a lone number under no sign says nothing |
 | The target's value anywhere along the line | far from the right end it does not read as the current target |
+| The strip and the daily bars in rows of their own, under the charts | built first. The scale already leaves empty rows at the foot of a chart, so the curves lost height for nothing: 140 and 116 high against 173 and 143, in a model room held at 17.5 C |
 | Sun alone for the mild season | beside a battery it reads as solar charging |
 | Next 6 hours on the 24 h chart | costs 6 hours of history |
 

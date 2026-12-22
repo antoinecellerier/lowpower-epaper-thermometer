@@ -256,11 +256,14 @@ int16_t render_temperature(Adafruit_GFX &gfx, const Layout &L,
 }
 
 // --- Shared Y-axis gridlines + labels ---
+// No label goes above `label_top`: it slides down from its gridline instead. No
+// gridline runs in the last `bottom_rows`.
 
 static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
                           int16_t chart_x, int16_t chart_y,
                           int16_t chart_w, int16_t chart_h,
-                          bool large, float y_min, float y_range)
+                          bool large, float y_min, float y_range,
+                          int16_t label_top = INT16_MIN, int16_t bottom_rows = 0)
 {
   const GFXfont *label_font = large ? &FreeSans12pt7b : &TomThumb;
   gfx.setFont(label_font);
@@ -298,7 +301,7 @@ static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
   for (int deg = grid_start; deg <= deg_max; deg += grid_step)
   {
     int16_t gy = chart_y + chart_h - 1 - (int16_t)(((float)deg - y_min) / y_range * (chart_h - 1));
-    if (gy <= chart_y || gy >= chart_y + chart_h - 1) continue;
+    if (gy <= chart_y || gy >= chart_y + chart_h - 1 - bottom_rows) continue;
     draw_dotted_hline(gfx, chart_x, gy, chart_w, grid_spacing, EPD_BLACK);
 
     // Label only at multiples of label_step, away from X-axis labels
@@ -311,7 +314,7 @@ static void draw_y_grid(Adafruit_GFX &gfx, int16_t zone_x, int16_t label_w,
       snprintf(label, sizeof(label), "%d", deg);
       gfx.getTextBounds(label, 0, 0, &lx, &ly, &lw, &lh);
       int16_t label_gap = large ? 12 : 3;
-      gfx.setCursor(zone_x + label_w - lw - label_gap - lx, gy + lh / 2);
+      gfx.setCursor(zone_x + label_w - lw - label_gap - lx, max(gy + lh / 2, label_top + lh));
       gfx.print(label);
     }
   }
@@ -333,6 +336,26 @@ static inline const HeatDisplay *heat_of(const DisplayStats &stats)
 
 static int16_t heat_arrow_rows(bool large) { return large ? 7 : 3; }
 
+// The marks of the heating sit inside the charts, in rows the curve never enters: the
+// scale leaves them room below, in place of the usual padding.
+static int16_t heat_strip_h(bool large) { return large ? 7 : 4; }
+static const int16_t HEAT_BAR_H = 14, HEAT_BARS_ROWS = HEAT_BAR_H + 2; // the 30-day bars
+
+// Between a chart with heating and the lines above and below it, on the large panel.
+static const int16_t HEAT_PAD_TOP = 8, HEAT_PAD_BOT = 20, HEAT_LABEL_TOP = 5;
+
+static void heat_pad_y_range(float &y_min, float &y_max, int16_t chart_h, int16_t rows_below)
+{
+  y_max += max(0.3f, (y_max - y_min) * 0.1f);
+  y_min -= (y_max - y_min) * rows_below / (chart_h - rows_below);
+  const float missing = 1.0f - (y_max - y_min);
+  if (missing > 0)
+  {
+    y_min -= missing / 2;
+    y_max += missing / 2;
+  }
+}
+
 // How far from the temperatures a target may be and still stretch the scale.
 #define HEAT_STRETCH_C 1.5f
 
@@ -340,6 +363,7 @@ struct HeatPlot {
   Rect chart;        // the temperature curve's area
   int16_t top, bot;  // where a target off the scale runs
   int16_t axis_y;    // the strip ends just above it
+  int16_t rows_below; // that the scale leaves free under the lowest value
   float t_min, t_range;
   bool large;
 
@@ -462,6 +486,8 @@ struct HeatTag {
       above = curve_top - clear + 1 - box.h;
     if (below <= curve_bot + clear - 1 && below + box.h > curve_top - clear + 1)
       below = curve_bot + clear;
+    if (above < top && top + box.h <= min((int)line_y, curve_top - clear + 1))
+      above = top; // no room for the gap, but on its line
     const bool above_fits = above >= top, below_fits = below + box.h - 1 <= bottom;
     const bool nearer = line_y - (above + box.h) <= below - line_y;
     box.y = above_fits && (nearer || !below_fits) ? above
@@ -481,7 +507,7 @@ struct HeatTag {
 // coarse for single cycles: ticks then stand closer the more it heated.
 static void draw_heat_strip(Adafruit_GFX &gfx, const HeatPlot &p, const HeatChart &heat)
 {
-  const int16_t h = p.large ? 7 : 4;
+  const int16_t h = heat_strip_h(p.large);
   const int around = 22; // minutes each way: evens out a cycle
   float owed = 0.5f;
   for (int16_t i = 0; i < p.chart.w; i++)
@@ -502,13 +528,12 @@ static void draw_heat_strip(Adafruit_GFX &gfx, const HeatPlot &p, const HeatChar
   }
 }
 
-// Hours of heat per calendar day, between the 30-day chart and its date labels, as
-// the strip sits above the hour labels of the 24 h chart.
-static const int16_t HEAT_DAYS_H = 24;
+// Hours of heat per calendar day, at the foot of the 30-day chart, as the strip is at
+// that of the 24 h chart.
 static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t chart_x, int16_t chart_w,
                             int16_t bottom, time_t oldest, float seconds, time_t now)
 {
-  const int full_h = 17, bar_w = 7;
+  const int full_h = HEAT_BAR_H, bar_w = 7;
   int top = 40; // 4 hours: a full bar, unless a day had more
   for (int i = 0; i < HEAT_CHART_DAYS; i++)
     if (heat.day[i] != HEAT_NO_DAY)
@@ -535,7 +560,7 @@ static void draw_heat_days(Adafruit_GFX &gfx, const HeatChart &heat, int16_t cha
   }
 }
 
-// Takes what the heating needs from the 24 h chart: the strip under it and, for a target far off the scale, an edge to run along. Widens the scale to
+// Takes what the heating needs from the 24 h chart: rows for the strip and, for a target far off the scale, an edge to run along. Widens the scale to
 // the targets near it.
 static HeatPlot heat_make_room(const HeatDisplay &heat, bool large, Rect &chart,
                                float &t_min, float &t_max)
@@ -543,11 +568,12 @@ static HeatPlot heat_make_room(const HeatDisplay &heat, bool large, Rect &chart,
   HeatPlot p = {};
   p.large = large;
   p.axis_y = chart.y + chart.h;
-  chart.h -= large ? 16 : 7;
 
   const int16_t inset = large ? 3 : 0, rail = large ? 14 : 5;
   p.top = chart.y + inset;
-  p.bot = chart.y + chart.h - 1 - inset;
+  const int16_t strip = heat_strip_h(large);
+  p.bot = p.axis_y - strip - (large ? 6 : 2);
+  p.rows_below = strip + (large ? 7 : 2);
   bool above = false, below = false;
   heat_stretch(heat, t_min, t_max, above, below);
   if (above)
@@ -556,7 +582,10 @@ static HeatPlot heat_make_room(const HeatDisplay &heat, bool large, Rect &chart,
     chart.h -= rail;
   }
   if (below)
-    chart.h -= rail;
+  {
+    chart.h = p.bot + 1 + inset - rail - chart.y;
+    p.rows_below = large ? 4 : 1; // the strip is further down
+  }
   return p;
 }
 
@@ -586,6 +615,12 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   int16_t pad_top = large ? 12 : 4;
   int16_t pad_bot = large ? 22 : (medium ? 10 : 3); // room for X-axis labels
   int16_t pad_right = large ? 8 : 3;
+  const HeatDisplay *heat = heat_of(stats);
+  if (heat && large)
+  {
+    pad_top = HEAT_PAD_TOP;
+    pad_bot = HEAT_PAD_BOT;
+  }
 
   time_t window_start = now - SPARKLINE_WINDOW_S;
 
@@ -633,20 +668,23 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
                 (int16_t)(zone.w - label_w - pad_right), (int16_t)(zone.h - pad_top - pad_bot)};
   const int16_t axis_y = chart.y + chart.h;
   const bool hour_labels = chart.h > 30;
-  const HeatDisplay *heat = heat_of(stats);
   HeatPlot heat_plot;
   if (heat)
     heat_plot = heat_make_room(*heat, large, chart, t_min, t_max);
   if (chart.w < 10 || chart.h < 10) return;
   const int16_t chart_x = chart.x, chart_y = chart.y, chart_w = chart.w, chart_h = chart.h;
 
-  pad_y_range(t_min, t_max);
+  if (heat)
+    heat_pad_y_range(t_min, t_max, chart_h, heat_plot.rows_below);
+  else
+    pad_y_range(t_min, t_max);
   float t_range = t_max - t_min;
   float time_range = (float)(now - window_start);
 
   // Dotted gridlines + Y-axis labels — adaptive step based on chart height
   draw_y_grid(gfx, zone.x, label_w, chart_x, chart_y, chart_w, chart_h,
-              large, t_min, t_range);
+              large, t_min, t_range, heat && large ? zone.y + HEAT_LABEL_TOP : INT16_MIN,
+              heat ? heat_strip_h(large) + 1 : 0);
 
   std::optional<HeatTag> heat_tag;
   if (heat)
@@ -738,7 +776,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
       heat_tag->avoid(x, y, x, y, radius);
   }
   if (heat_tag)
-    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + 3, axis_y - (large ? 10 : 6));
+    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + (large ? HEAT_LABEL_TOP : 2), axis_y - heat_strip_h(large) - (large ? 3 : 2));
 
   // X-axis labels at round wall-clock hours: 0h, 6h, 12h, 18h
   if (hour_labels)
@@ -867,12 +905,12 @@ static HourlyEntry get_hourly_entry(const DisplayStats &stats, int i)
 
 // --- Monthly chart: X-axis date labels at midnight boundaries ---
 
-// `below`: rows between the chart and its labels.
+// `tick_up`: rows of a tick inside the chart.
 static void draw_monthly_xlabels(Adafruit_GFX &gfx,
                                    int16_t chart_x, int16_t chart_y,
                                    int16_t chart_w, int16_t chart_h,
                                    bool large, time_t oldest_time,
-                                   float total_seconds, int16_t below = 0)
+                                   float total_seconds, int16_t tick_up = 2)
 {
   if (chart_h <= 20) return;
 
@@ -906,8 +944,8 @@ static void draw_monthly_xlabels(Adafruit_GFX &gfx,
     int16_t mark_x = chart_x + (int16_t)((float)(midnight - oldest_time) / total_seconds * chart_w);
     if (mark_x >= chart_x + 5 && mark_x <= chart_x + chart_w - 10)
     {
-      const int16_t axis_y = chart_y + chart_h + below;
-      gfx.drawLine(mark_x, axis_y - (below ? 0 : 2), mark_x, axis_y + 1, EPD_BLACK);
+      const int16_t axis_y = chart_y + chart_h;
+      gfx.drawLine(mark_x, axis_y - tick_up, mark_x, axis_y + 1, EPD_BLACK);
 
       struct tm label_tm;
       localtime_r(&midnight, &label_tm);
@@ -975,12 +1013,17 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
     if (fmax > y_max_f) y_max_f = fmax;
   }
 
-  pad_y_range(y_min_f, y_max_f);
+  const HeatDisplay *heat = heat_of(stats);
+  if (heat)
+    heat_pad_y_range(y_min_f, y_max_f, chart_h, HEAT_BARS_ROWS + 4);
+  else
+    pad_y_range(y_min_f, y_max_f);
   float y_range = y_max_f - y_min_f;
 
   // Gridlines + Y-axis labels
   draw_y_grid(gfx, zone.x, 40, chart_x, chart_y, chart_w, chart_h,
-              true, y_min_f, y_range);
+              true, y_min_f, y_range, heat ? zone.y + HEAT_LABEL_TOP : INT16_MIN,
+              heat ? HEAT_BARS_ROWS + 1 : 0);
 
   // Second pass: convert temp_x10 values to pixel Y coordinates in-place
   for (int i = 0; i < total_pts; i++)
@@ -1002,11 +1045,10 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   // X-axis date labels every 7 days
   time_t oldest_time = stats.hourly_latest_time - (time_t)(stats.hourly_count - 1) * 3600;
   float total_seconds = (float)(total_pts - 1) * 3600;
-  const HeatDisplay *heat = heat_of(stats);
   draw_monthly_xlabels(gfx, chart_x, chart_y, chart_w, chart_h,
-                        true, oldest_time, total_seconds, heat ? HEAT_DAYS_H : 0);
+                        true, oldest_time, total_seconds, heat ? 0 : 2);
   if (heat)
-    draw_heat_days(gfx, *heat->chart, chart_x, chart_w, chart_y + chart_h + HEAT_DAYS_H - 3,
+    draw_heat_days(gfx, *heat->chart, chart_x, chart_w, chart_y + chart_h - 2,
                    oldest_time, total_seconds, now);
 
   free(py_avg); free(py_min); free(py_max);
@@ -1158,7 +1200,7 @@ void render_monthly_chart(Adafruit_GFX &gfx, const Rect &zone,
   int16_t pad_bot = large ? 22 : (zone.h > 30 ? 10 : 2);
   int16_t pad_right = large ? 6 : 3;
   if (heat_of(stats) && large)
-    pad_bot += HEAT_DAYS_H;
+    pad_bot = HEAT_PAD_BOT;
   int16_t chart_x = zone.x + label_w;
   int16_t chart_y = zone.y + pad_top;
   int16_t chart_w = zone.w - label_w - pad_right;
