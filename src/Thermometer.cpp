@@ -1550,6 +1550,7 @@ static void maybe_ntp_resync(time_t now)
     drift_comp_anchor();
 #endif
     next_resync_time = last_sync_time + resync_interval_s;
+    history_store_mark_base_dirty();
     LOGI("NTP bootstrap: clock set, resuming normal resyncs");
     // No drift to measure: the clock was wrong by an unknown amount, not
     // drifting from a known reference.
@@ -2209,7 +2210,10 @@ void on_first_boot()
   time(&first_boot_time);
   ntp_synced = time_is_plausible(first_boot_time);
   if (synced)
+  {
     resync_fail_count = 0;
+    history_store_mark_base_dirty(); // or a crash brings the older sync time back
+  }
   // The clock was set just now, whatever sync the flash remembers: the next drift is
   // measured over the time since. Without a sync the remembered one still counts.
   if (synced || (ntp_synced && last_sync_time == 0))
