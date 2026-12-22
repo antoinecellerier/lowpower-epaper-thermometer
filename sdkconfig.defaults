@@ -3,8 +3,8 @@
 
 CONFIG_FREERTOS_HZ=1000
 
-# CPU fixed at 80MHz on both boards (project-wide invariant — wake path is
-# flash-bound, higher clocks measured no better; see docs/notes.md).
+# CPU clock, fixed at build time. The custom board overrides it with 160MHz,
+# which measured better there; higher clocks are unmeasured on the other boards.
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_80=y
 
 # Both boards run a ULP coprocessor for temperature polling during deep

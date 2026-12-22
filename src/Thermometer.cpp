@@ -3098,7 +3098,7 @@ void setup()
   }
 
   begin_wake_cycle();
-  // CPU frequency is fixed at 80 MHz at build time (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ)
+  // CPU frequency is fixed at build time (CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ)
   // — replaces the Arduino-era setCpuFrequencyMhz(80) on non-first boots.
 
   LOGI("Boot count: %d [%s] rig %s sizeof(TempReading)=%d sizeof(time_t)=%d",

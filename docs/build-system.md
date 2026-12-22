@@ -51,8 +51,8 @@ driver's fixed 20..30 °C fallback (verified 2026-08-11).
 ## sdkconfig
 
 Authored `sdkconfig.defaults` and `sdkconfig.defaults.<target>` are tracked;
-generated `sdkconfig.<env>` files are gitignored. CPU is fixed at 80 MHz at build
-time.
+generated `sdkconfig.<env>` files are gitignored. The CPU clock is fixed at build
+time: 160 MHz on `thermometer_c6`, 80 MHz elsewhere.
 
 Worked example of why the authored/generated distinction matters (the rule is in
 [`.claude/rules/build.md`](../.claude/rules/build.md)): `CONFIG_RTC_CLK_CAL_CYCLES=3000` on `thermometer_c6`

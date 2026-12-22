@@ -16,3 +16,7 @@ CONFIG_RTC_CLK_SRC_EXT_CRYS=y
 # would not fire. IDF's own guidance is to disable it when the pad has an
 # external resistor network. No other GPIO deep-sleep wake exists here.
 CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS=n
+
+# A redraw costs less at 160MHz than at 80 (docs/notes.md, 2026-12-22): drawing
+# finishes sooner, and the waits cost about the same.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
