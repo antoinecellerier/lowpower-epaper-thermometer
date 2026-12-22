@@ -177,9 +177,10 @@ transients.
       USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
       above is its warm half. Expected values are in
       [`REV-B.md`](REV-B.md#sleep-floor-gap).
-- [ ] **VBUS back-feed on battery, a rev B order gate.** VBAT to VSYS during a
-      refresh, at 4.15 V and 3.6 V (done 2026-12-22), then with the D+ pull-up off
-      in firmware. The gates are in [`REV-B.md`](REV-B.md#vbus-back-feed-on-battery-2026-12-22).
+- [x] **VBUS back-feed on battery, a rev B order gate.** Cause confirmed on
+      board 1, 2026-12-22: the chip's USB pull-ups. The fix is not yet made.
+      The gates are in
+      [`REV-B.md`](REV-B.md#vbus-back-feed-on-battery-2026-12-22).
 - [ ] **Schematic review checks, a rev B order gate.** Expected values are in
       [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
       - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;

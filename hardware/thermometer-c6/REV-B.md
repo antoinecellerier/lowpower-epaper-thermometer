@@ -92,8 +92,8 @@ says otherwise. The gap is still unattributed.
 
 ### VBUS back-feed on battery, 2026-12-22
 
-With USB out, VBUS rises to 2.51 V for about 3.6 s at a time. Rev B has the same
-circuit.
+The chip's USB pull-ups put 2.5 V on VBUS while it is awake on battery, which
+weakens Q1. Turning both off in firmware clears it. Rev B has the same circuit.
 
 Conditions: rev A board 1 with a T81, `b5ca1aa` `thermometer_c6_debug`, on its
 pack at 4.155 V, 20 to 21 °C, UT61E+ from VBUS to GND. Source:
@@ -104,7 +104,7 @@ pack at 4.155 V, 20 to 21 °C, UT61E+ from VBUS to GND. Source:
 | Asleep | 17 to 18 mV |
 | Three bursts; the first two are marked as screen refreshes in the recording | **2.51 V** |
 
-Reading, untested: the chip's USB pull-up on D+ feeds VBUS through U3's upper
+Mechanism: the chip's USB pull-ups feed VBUS, by the circuit through U3's upper
 clamp diode, whose cathode is pin 5. Nothing in the firmware turns the pull-up
 off. VBUS is Q1's gate, so Q1's drive while awake falls from the full battery
 voltage to about 1.6 V at 4.15 V, and to about 1.0 V at 3.55 V. The AO3401A's
@@ -120,7 +120,7 @@ thresholds.
 | VBAT to VSYS while awake, pack at 4.155 V | small, tens of mV or less | 4 mV on two of four wakes; 13 mV for 3 s, then 4 mV, on the other two, one of them after RST; 0.1 mV asleep | 2026-12-22 |
 | The same at 3.6 V, bench supply at J1 | hundreds of mV | **about 90 mV** over one 9 s wake after RST, readings up to 175 mV; 0.1 mV asleep | 2026-12-22 |
 | VBUS at 3.6 V with the USB pad's D+ pull-up turned off in firmware | near 0 V within 2 s | 2.516 V to **1.773 V** at the switch, then flat for 31 s | 2026-12-22 |
-| VBUS, then VBAT to VSYS, at 3.6 V with the IO MUX pull-ups on D+ and D− off too, CPU busy | near 0 V; a smaller drop than with them on | | |
+| VBUS, then VBAT to VSYS, at 3.6 V with the IO MUX pull-ups on D+ and D− off too, CPU busy | near 0 V; a smaller drop than with them on | VBUS 2.483 V on, 19 mV off; VBAT to VSYS **32 mV on, 2.3 mV off**, five cycles | 2026-12-22 |
 
 The 3.6 V run holds one wake. The panel then showed `EMPTY BATTERY RECHARGE!`
 and 3494 mV, under the 3500 mV cutoff, so the board had shut down.
@@ -137,11 +137,20 @@ meter's 0.3 s readings hide millisecond peaks. Sources: `H.json` and `I.json` in
 the same directory.
 
 The step to 1.773 V shows that the USB pad's pull-up feeds VBUS, and that it is
-not the only source. The likely second one is the IO MUX pull-up on the same
-pin: ESP-IDF's `gpio_ll_pullup_dis()` clears both for D+. That is untested. The
-test was meant to turn the pull-up back on every 12 s and never did, so its VBAT
-to VSYS reading, 2.6 mV with the CPU idle, has nothing to compare with. Source:
-`LM.json`.
+not the only source. The second is the IO MUX pull-up: ESP-IDF's
+`gpio_ll_pullup_dis()` clears both for D+, and with both off VBUS falls to
+19 mV. The first test was meant to turn the pull-up back on every 12 s and never
+did, so its VBAT to VSYS reading, 2.6 mV with the CPU idle, has nothing to
+compare with. Sources: `LM.json` and `LM2.json`, builds in
+[the validation log](../../docs/history-store-validation.md).
+
+Open:
+- the drop during a refresh at 3.6 V with the pull-ups off; the comparison above
+  is at a busy-CPU load, not a refresh;
+- how much lower the 3550/3500 mV thresholds could go with the fix;
+- the firmware takes one ADC sample per wake, and one below 3500 mV shuts the
+  board down until reset. The 3494 mV reading may have been such a sample: the
+  panel showed 3594 mV at 3.60 V on the later runs.
 
 Fixes: firmware drops the USB pull-ups when VBUS is absent, which also serves the
 rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
