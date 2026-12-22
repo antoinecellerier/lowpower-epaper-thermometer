@@ -1481,6 +1481,29 @@ Open:
   clock or a difference between the runs;
 - other boards at a higher clock.
 
+## Board 1 + T81: drawing the dashboard against the empty-battery screen (2026-12-22)
+
+The dashboard takes **74.4 ms** to draw, the empty-battery screen without charts
+41.8 ms.
+
+Conditions: `thermometer_c6_debug` at `a4e0df5-dirty`, the timers being the only
+change, on USB, 160 MHz, 720 hours and 320 points of history. Both screens drawn
+into memory in random order at two redraws in each of four boots, without sending
+them to the panel. Captures: `local/captures/revA-board1-20261222-render-timing/empty-screen/`.
+
+| Drawn | Mean | Range | n |
+|---|---:|---:|---:|
+| Whole dashboard | **74.4 ms** | 70.9 to 76.7 ms | 8 |
+| Empty-battery screen, no charts | 41.8 ms | 41.5 to 42.0 ms | 8 |
+| 24 h chart alone | 13.4 ms | 13.2 to 13.6 ms | 8 |
+| 30-day chart alone | 25.4 ms | 25.4 to 25.5 ms | 8 |
+
+The 33 ms between the two is about 1 mC, an estimate at the 30 mA of the drawing
+phase above.
+
+Open:
+- the charge of a redraw at the shutdown voltage on a cold or worn cell.
+
 ## Board 1 + T81: sleep floor and D2's leakage from 33 to 43 °C (2026-12-22)
 
 At 40 °C the board sleeps at 22.2 µA, 5 µA above room temperature. D2 accounts
