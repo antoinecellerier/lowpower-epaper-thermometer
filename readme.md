@@ -25,8 +25,7 @@ rail and an LDO higher, so the tags are not interchangeable.
 | XIAO ESP32-C6 + BMP581 + GDEH0576T81 via DESPI-C02 (FDN340P gate) | 15.5–16 µA `@3V3 rail` | LP core I2C every 60 s: ~1 mA × 3 ms | ~45 mC `@3V3 rail`, cold-LUT waveform, superseded | [July 2026](docs/notes.md#c6-skip-validate-and--os-combined-july-2026), [LUT, 2026-08-11](docs/notes.md#t81-waveform-lut-selection-under-hardware-spi-rev-a-board-2-2026-08-11) |
 | XIAO ESP32-C6 + BMP581 + GDEW029I6FD via Seeed ePaper Driver Board (no gate) | ~25 µA `@3V3 rail`<br>**21.7 µA `@4V2 bat`** | LP core I2C every 60 s: ~1 mA × 3 ms | 12.2 mC `@3V3 rail`<br>**10.05 mC `@4V2 bat`** | [2026-07-26](docs/notes.md#c6-epaper-rig-measured-budget-2026-07-26) |
 | thermometer-c6 rev A + BMP581 + GDEM0154I61 (on-board gated booster, LEDs on) | **18.3 µA `@4V2 bat`** | unmeasured | **~24.3 mC `@4V2 bat`** | [2026-07-29](docs/notes.md#budget-as-measured-2026-07-29-thermometer-c6-board-1) |
-| thermometer-c6 rev A + BMP581 + GDEH0576T81 (on-board gated booster), the deployment configuration | **19.05 µA `@4V2 bat`** | unmeasured | **36.77 mC `@4V2 bat`** | [2026-08-11](docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config) |
-| the same on board 1, faster redraw and CPU at 160 MHz | **17.30 µA `@4V2 bat`** | unmeasured | **15.99 mC `@4V2 bat`** | [2026-12-22](docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22) |
+| thermometer-c6 rev A + BMP581 + GDEH0576T81 (on-board gated booster), the deployment configuration | **17.30 µA `@4V2 bat`** | unmeasured | **15.99 mC `@4V2 bat`** | [2026-12-22](docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22) |
 
 Blank or "unmeasured" cells are unmeasured, not zero. The per-rig summary with
 every figure's conditions is the logbook's own [results table](docs/notes.md#results).
@@ -37,12 +36,10 @@ still dominates the daily budget. Long-term averages land in a ~16–51 µA band
 depending on rig and refresh cadence (the low end is a XIAO floor with no
 refreshes, the high end the E rig at one refresh per hour), roughly 1–3 years on
 a 400 mAh LiPo from the load alone. The deployment configuration comes to
-~2.3 C/day at a quiet cadence and ~3.8 volatile, ~380–620 days on 400 mAh at
-full capacity, with the cadence rows transferred estimates until the soak
-replaces them
-([budget entry](docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config)).
-With the faster redraw the same estimate gives ~1.9 to ~2.6 C/day, ~560–750 days
-([2026-12-22](docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22)).
+~1.9 C/day at a quiet cadence and ~2.6 volatile, ~560–750 days on 400 mAh at
+full capacity, an estimate: the floor and the refresh are measured, the cadences
+and the smaller terms transferred
+([budget entry](docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22)).
 LiPo self-discharge (a few %/month, ≈15–25 µA equivalent) rivals that load, so
 expect on the order of a year; not yet confirmed by a full-length run.
 
