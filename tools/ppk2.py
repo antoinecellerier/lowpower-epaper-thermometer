@@ -1771,7 +1771,9 @@ class _Stream:
         state = self.state
         if self.peeker is None or len(buf) < 8:
             return
-        off = len(buf) % 4                      # align to a 4-byte sample boundary
+        # Align to a 4-byte sample boundary. A read can end in mid-sample too, so
+        # count from the start of the stream; nbytes already includes buf.
+        off = (len(buf) - self.nbytes) % 4
         slice_ = bytes(buf[off:off + self.PEEK_BYTES])
         if len(slice_) < 8:
             return
