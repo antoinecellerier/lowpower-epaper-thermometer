@@ -50,7 +50,7 @@ are the exception: they need a rev B board to tune.
 | [VBUS back-feed](#vbus-back-feed-on-battery-2026-12-22) | open, bench, may change U3's wiring |
 | [Sleep-floor gap](#sleep-floor-gap) | open, bench; D2 cleared at room temperature, the panel ruled out |
 | [Pins that rev B reuses](#pins-that-rev-b-reuses) | open, bench |
-| [Schematic review](#schematic-review-2026-12-22), four part changes | open, bench then decision |
+| [Schematic review](#schematic-review-2026-12-22), four part changes | R5 taken, R12 stays; U3 and R22 below |
 
 ### Sleep-floor gap
 
@@ -183,8 +183,8 @@ Rev A brings all of them out on J5. The wiring is in
 
 ### Schematic review, 2026-12-22
 
-No wrong connection was found. Four part changes are proposed, each in the
-present footprint. None is applied.
+No wrong connection was found. Of the part changes proposed, each in the present
+footprint, R5 is applied and R12 is declined (both 2026-12-22).
 
 Conditions: `bb0504e`, schematic only, read against the datasheets, the
 logbooks and the firmware. Every figure is computed or read from a datasheet;
@@ -192,10 +192,10 @@ none is measured.
 
 | Part | Now | Proposed | Reason |
 |---|---|---|---|
-| R12 | 10k | 100k | with R24 it halves Q2's gate drive |
+| R12 | 10k | 100k, declined 2026-12-22 | with R24 it halves Q2's gate drive |
 | D2 | SS14 | no change, cleared 2026-12-22 | [sleep-floor gap](#sleep-floor-gap) |
 | U3 pin 5 | VBUS | off VBUS, or a firmware change | [VBUS back-feed](#vbus-back-feed-on-battery-2026-12-22) |
-| R5 | 100k | 10k | slow handover from USB to battery |
+| R5 | 10k | applied 2026-12-22, was 100k | slow handover from USB to battery |
 | R22 | 100k | 68k, a new BOM line | VBUS_SENSE sits at the C6's input-high limit |
 
 **R12.** R12 pulls Q2's gate to 3V3 on the gate side of R24, so with
@@ -213,8 +213,8 @@ Q1's body diode, about 3.0 V from a 3.7 V cell.
 | Time on Q1's body diode, 3.7 V cell | Computed |
 |---|---|
 | Rev A, 4.7 µF and 66.7 kΩ | 0.14 to 0.20 s |
-| Rev B as drawn | 0.28 to 0.41 s |
-| Rev B with R5 at 10k | 0.04 to 0.06 s |
+| Rev B with R5 at 100k | 0.28 to 0.41 s |
+| Rev B with R5 at 10k, as drawn | 0.04 to 0.06 s |
 
 R5 at 10k draws 0.5 mA on USB. On battery it also loads the back-feed below while
 the chip is awake, unless that is fixed.
@@ -229,7 +229,7 @@ pin, towards a false USB detection.
 |---|---|---|---|
 | Q2 gate to 3V3 during a refresh, DMM | −1.65 V as built | **−1.644 V**, both of 2 refreshes | 2026-12-22 |
 | Q2 source to drain during a refresh, DMM | tens of mV (estimate, wrongly taken at the 1 ms peak current) | 0.2 to 0.6 mV for about 3 s, then up to 3.4 mV in the last second; 4 refreshes alike | 2026-12-22 |
-| Gate-on transient on the PPK2, R12 as built then 100k | no larger at 100k; otherwise raise C28 | | |
+| Gate-on transient on the PPK2, R12 as built then 100k | no larger at 100k; otherwise raise C28 | dropped with the R12 change | 2026-12-22 |
 | USB unplugged during a refresh, cell near 3.7 V on J1 | no reset | no `! BROWN` and `! USB` cleared, one try timed by hand, board 1 at `85ac4a7`, cell at 3.708 V before; not repeated | 2026-12-22 |
 | VBUS and GPIO4 on USB, DMM | GPIO4 at half of VBUS; the margin over 2.475 V | 5.087 V and 2.530 V, a margin of 55 mV | 2026-12-22 |
 
@@ -239,8 +239,9 @@ second, which averages out millisecond peaks. Source:
 `local/captures/revA-board1-20261222-dmm/ABCD.json`.
 
 The half gate drive is confirmed, and Q2 drops next to nothing with it on this
-board. R12 is therefore a margin change for a worst-case part, not a fix for an
-observed fault: take it only if the gate-on transient does not grow. The
+board. R12 would be a margin change for a worst-case part, not a fix for an
+observed fault. It stays at 10k: 100k would turn Q2 on about 1.5 times as fast
+(estimate), and testing that needs a resistor swapped on a rev A board. The
 VBUS_SENSE margin is confirmed small, on a supply at 5.09 V.
 
 Open: with the panel gated off, EPD_VCC sat 1.6 to 1.9 V below 3V3 instead of at

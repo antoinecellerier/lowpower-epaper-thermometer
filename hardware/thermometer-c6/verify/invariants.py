@@ -359,9 +359,9 @@ def main():
           V("R1") == "5.1k" and V("R2") == "5.1k")
     check("Battery divider = matched 100k 1% pair (VBAT/2 into the ADC)",
           V("R20") == "100k 1%" and V("R21") == "100k 1%")
-    check("Divider switch + VBUS sense resistors all 100k (leak-bounded)",
+    check("Divider switch + VBUS sense resistors 100k, Q1 gate pull-down 10k",
           V("R18") == "100k" and V("R19") == "100k"
-          and V("R22") == "100k" and V("R23") == "100k" and V("R5") == "100k")
+          and V("R22") == "100k" and V("R23") == "100k" and V("R5") == "10k")
     check("EPD gate: 10k pull-up, 10k series + 10nF soft-start (~100us ramp)",
           V("R12") == "10k" and V("R24") == "10k" and V("C28") == "10nF")
     check("RESE = 0.47R 1% (DESPI-C02 value)",

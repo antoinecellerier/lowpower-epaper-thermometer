@@ -98,8 +98,8 @@ COMPONENTS = [
          lcsc="C2480", zone="C: USB-C + charger"),
     dict(ref="Q1", lib_id="Transistor_FET:AO3401A", value="AO3401A", footprint=SOT23,
          lcsc="C15127", zone="C: USB-C + charger"),
-    dict(ref="R5", lib_id="Device:R", value="100k", footprint=R0402,
-         lcsc="C25741", zone="C: USB-C + charger"),
+    dict(ref="R5", lib_id="Device:R", value="10k", footprint=R0402,
+         lcsc="C25744", zone="C: USB-C + charger"),  # Q1 gate pull-down: fast handover
     dict(ref="R22", lib_id="Device:R", value="100k", footprint=R0402,
          lcsc="C25741", zone="C: USB-C + charger"),  # VBUS sense top
     dict(ref="R23", lib_id="Device:R", value="100k", footprint=R0402,

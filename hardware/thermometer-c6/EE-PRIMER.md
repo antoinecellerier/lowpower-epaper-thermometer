@@ -76,7 +76,7 @@ keyed to actual reference designators so you can follow along in the PDF.
 - **Load sharing** (D2 + Q1): with USB plugged, VBUS feeds VSYS through
   the Schottky and Q1's gate (=VBUS) turns the P-FET off, so the system
   runs from USB while the charger sees only the battery. Unplug: gate
-  falls, Q1's body diode conducts for a microsecond, then the channel
+  falls, Q1's body diode conducts for tens of milliseconds, then the channel
   turns fully on and shorts the diode out. Zero standing current either way.
 - **Reverse protection** (Q6): P-FET wired "backwards" in the battery
   feed. Correct polarity: body diode conducts first, then V_GS = −VBAT
