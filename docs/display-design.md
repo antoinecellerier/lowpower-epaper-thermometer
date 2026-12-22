@@ -174,8 +174,8 @@ Everything else comes from this table:
 
 ### First screens
 - `no history yet` in place of the 30-day chart until the first hour is complete
-- With the clock not set, the 24-hour chart gives way to `clock not set, nothing is
-  recorded` (`no clock, no history` on small panels), and the time reads `--:--`
+- With the clock not set, the time reads `--:--` and the 24-hour chart gives way to
+  `clock not set, nothing is recorded`, or `no clock, no history` on small panels
 - Then also `press reset to try WiFi again`, where the build has a network to try: a
   reset tries at once, while the board alone waits for a set number of wakes
 
