@@ -119,7 +119,8 @@ thresholds.
 |---|---|---|---|
 | VBAT to VSYS while awake, pack at 4.155 V | small, tens of mV or less | 4 mV on two of four wakes; 13 mV for 3 s, then 4 mV, on the other two, one of them after RST; 0.1 mV asleep | 2026-12-22 |
 | The same at 3.6 V, bench supply at J1 | hundreds of mV | **about 90 mV** over one 9 s wake after RST, readings up to 175 mV; 0.1 mV asleep | 2026-12-22 |
-| VBUS, then VBAT to VSYS, at 3.6 V with the D+ pull-up turned off in firmware | near 0 V once awake for 2 s; tens of mV or less | | |
+| VBUS at 3.6 V with the USB pad's D+ pull-up turned off in firmware | near 0 V within 2 s | 2.516 V to **1.773 V** at the switch, then flat for 31 s | 2026-12-22 |
+| VBUS, then VBAT to VSYS, at 3.6 V with the IO MUX pull-ups on D+ and D− off too, CPU busy | near 0 V; a smaller drop than with them on | | |
 
 The 3.6 V run holds one wake. The panel then showed `EMPTY BATTERY RECHARGE!`
 and 3494 mV, under the 3500 mV cutoff, so the board had shut down.
@@ -132,10 +133,17 @@ the 90 mV drop was taken with about 3.55 V at VBAT, not 3.60 V.
 
 The drop grew about sevenfold or more for 0.55 V less battery, which fits a Q1
 that is turning off. The load current was not measured in either run, and the
-meter's 0.3 s readings hide millisecond peaks. The D+ pull-up as the source is
-still untested. Sources: `H.json` and `I.json` in the same directory.
+meter's 0.3 s readings hide millisecond peaks. Sources: `H.json` and `I.json` in
+the same directory.
 
-Fixes: firmware drops the D+ pull-up when VBUS is absent, which also serves the
+The step to 1.773 V shows that the USB pad's pull-up feeds VBUS, and that it is
+not the only source. The likely second one is the IO MUX pull-up on the same
+pin: ESP-IDF's `gpio_ll_pullup_dis()` clears both for D+. That is untested. The
+test was meant to turn the pull-up back on every 12 s and never did, so its VBAT
+to VSYS reading, 2.6 mV with the CPU idle, has nothing to compare with. Source:
+`LM.json`.
+
+Fixes: firmware drops the USB pull-ups when VBUS is absent, which also serves the
 rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
 copper change. Firmware has to tell 2.5 V from USB, so it reads GPIO4 with the
 ADC instead of as a logic level.
