@@ -710,97 +710,81 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
   }
 }
 
-// Draw a Catmull-Rom spline as individual dots at regular arc-length intervals.
-// dot_spacing is the distance in pixels between consecutive dots along the curve.
-static void draw_spline_dotted(Adafruit_GFX &gfx,
-                                 const int16_t *py, int n,
-                                 int16_t x0, int16_t chart_w,
-                                 int16_t y_clamp_min, int16_t y_clamp_max,
-                                 float dot_spacing, uint16_t color)
+// Visit the pixels of a Catmull-Rom spline through n points evenly spaced over
+// chart_w, in order from the first. plot(x, y, len) gets the length walked since
+// the previous pixel, in 1/256 px.
+//
+// The spline is evaluated about every SPLINE_CHORD_PX and the pixels between are
+// walked in integers: floating point is done in software on the C6. Points closer
+// than that need no evaluation at all, as on the 30-day chart once it fills.
+#define SPLINE_CHORD_PX 4
+template <typename Plot>
+static void walk_spline(const int16_t *py, int n, int16_t x0, int16_t chart_w,
+                        int16_t y_clamp_min, int16_t y_clamp_max, Plot plot)
 {
-  if (n < 2 || dot_spacing <= 0) return;
-  // Fine evaluation: enough steps so each covers well under 1px of arc length,
-  // even on steep curve sections where Y changes rapidly between data points.
-  int steps = max(32, chart_w / max(1, n - 1));
-
-  // Track position in float to avoid int16_t truncation errors in distance calc.
-  // With sub-pixel step sizes (~0.15px/step), integer rounding would lose most
-  // of the X movement and make spacing appear Y-only.
-  float prev_fx = (float)x0;
-  float prev_fy = constrain((float)py[0], (float)y_clamp_min, (float)y_clamp_max);
-  gfx.drawPixel((int16_t)prev_fx, (int16_t)prev_fy, color);
-  float accum = 0;
+  if (n < 2) return;
+  int x = x0, y = constrain(py[0], y_clamp_min, y_clamp_max);
+  plot(x, y, 0);
 
   for (int i = 0; i < n - 1; i++)
   {
-    float p0 = py[max(0, i - 1)];
-    float p1 = py[i];
-    float p2 = py[i + 1];
-    float p3 = py[min(n - 1, i + 2)];
+    const int xa = x0 + i * chart_w / (n - 1);
+    const int xb = x0 + (i + 1) * chart_w / (n - 1);
+    const int chords = 1 + (max(xb - xa, abs(py[i + 1] - py[i])) - 1) / SPLINE_CHORD_PX;
 
-    for (int s = 1; s <= steps; s++)
+    for (int c = 1; c <= chords; c++)
     {
-      float t = (float)s / steps;
+      const int to_x = xa + (xb - xa) * c / chords;
+      int to_y = py[i + 1];
+      if (c < chords)
+        to_y = (int)catmull_rom(py[max(0, i - 1)], py[i], py[i + 1], py[min(n - 1, i + 2)],
+                                (float)c / chords);
+      to_y = constrain(to_y, (int)y_clamp_min, (int)y_clamp_max);
 
-      float frac = (i + t) / (n - 1);
-      float cur_fx = x0 + frac * chart_w;
-      float cur_fy = catmull_rom(p0, p1, p2, p3, t);
-      cur_fy = constrain(cur_fy, (float)y_clamp_min, (float)y_clamp_max);
-
-      float dx = cur_fx - prev_fx;
-      float dy = cur_fy - prev_fy;
-      accum += sqrtf(dx * dx + dy * dy);
-
-      if (accum >= dot_spacing)
+      // Bresenham
+      const int dx = abs(to_x - x), dy = -abs(to_y - y);
+      const int step_x = x < to_x ? 1 : -1, step_y = y < to_y ? 1 : -1;
+      int err = dx + dy;
+      while (x != to_x || y != to_y)
       {
-        gfx.drawPixel((int16_t)cur_fx, (int16_t)cur_fy, color);
-        accum = 0;
+        const int e2 = 2 * err;
+        const bool move_x = e2 >= dy, move_y = e2 <= dx;
+        if (move_x) { err += dy; x += step_x; }
+        if (move_y) { err += dx; y += step_y; }
+        plot(x, y, move_x && move_y ? 362 : 256);
       }
-
-      prev_fx = cur_fx;
-      prev_fy = cur_fy;
     }
   }
 }
 
-// Draw a solid Catmull-Rom spline through an array of Y values evenly spaced on X.
+// Dots at regular arc-length intervals, dot_spacing pixels apart along the curve.
+static void draw_spline_dotted(Adafruit_GFX &gfx,
+                                 const int16_t *py, int n,
+                                 int16_t x0, int16_t chart_w,
+                                 int16_t y_clamp_min, int16_t y_clamp_max,
+                                 int dot_spacing, uint16_t color)
+{
+  const int spacing = dot_spacing * 256;
+  int since = spacing; // the first pixel gets a dot
+  walk_spline(py, n, x0, chart_w, y_clamp_min, y_clamp_max, [&](int x, int y, int len) {
+    since += len;
+    if (since < spacing) return;
+    gfx.drawPixel(x, y, color);
+    since -= spacing;
+  });
+}
+
 static void draw_spline(Adafruit_GFX &gfx,
                          const int16_t *py, int n,
                          int16_t x0, int16_t chart_w,
                          int16_t y_clamp_min, int16_t y_clamp_max,
                          bool thick, uint16_t color)
 {
-  if (n < 2) return;
-  int steps = max(2, chart_w / max(1, n - 1));
-
-  for (int i = 0; i < n - 1; i++)
-  {
-    float p0 = py[max(0, i - 1)];
-    float p1 = py[i];
-    float p2 = py[i + 1];
-    float p3 = py[min(n - 1, i + 2)];
-
-    int16_t prev_sx = x0 + (int16_t)((float)i / (n - 1) * chart_w);
-    int16_t prev_sy = constrain((int16_t)p1, y_clamp_min, y_clamp_max);
-
-    for (int s = 1; s <= steps; s++)
-    {
-      float t = (float)s / steps;
-
-      float frac = (i + t) / (n - 1);
-      int16_t cur_sx = x0 + (int16_t)(frac * chart_w);
-
-      float sy = catmull_rom(p0, p1, p2, p3, t);
-      int16_t cur_sy = constrain((int16_t)sy, y_clamp_min, y_clamp_max);
-
-      gfx.drawLine(prev_sx, prev_sy, cur_sx, cur_sy, color);
-      if (thick)
-        gfx.drawLine(prev_sx, prev_sy + 1, cur_sx, cur_sy + 1, color);
-
-      prev_sx = cur_sx;
-      prev_sy = cur_sy;
-    }
-  }
+  walk_spline(py, n, x0, chart_w, y_clamp_min, y_clamp_max, [&](int x, int y, int) {
+    gfx.drawPixel(x, y, color);
+    if (thick)
+      gfx.drawPixel(x, y + 1, color);
+  });
 }
 
 // Access hourly entry i from the circular buffer, including the in-progress
@@ -945,9 +929,9 @@ static void render_monthly_hourly(Adafruit_GFX &gfx, const Rect &zone,
   draw_spline(gfx, py_avg, total_pts, chart_x, chart_w,
                chart_y, y_clamp_max, true, EPD_BLACK);
   draw_spline_dotted(gfx, py_max, total_pts, chart_x, chart_w,
-                      chart_y, y_clamp_max, 2.0f, EPD_BLACK);
+                      chart_y, y_clamp_max, 2, EPD_BLACK);
   draw_spline_dotted(gfx, py_min, total_pts, chart_x, chart_w,
-                      chart_y, y_clamp_max, 2.0f, EPD_BLACK);
+                      chart_y, y_clamp_max, 2, EPD_BLACK);
 
   // X-axis date labels every 7 days
   time_t oldest_time = stats.hourly_latest_time - (time_t)(stats.hourly_count - 1) * 3600;
@@ -1058,9 +1042,9 @@ static void render_monthly_daily(Adafruit_GFX &gfx, const Rect &zone,
   if (chart_h >= 20)
   {
     draw_spline_dotted(gfx, py_max_arr, num_days, chart_x, chart_w,
-                        chart_y, y_clamp_max, 2.0f, EPD_BLACK);
+                        chart_y, y_clamp_max, 2, EPD_BLACK);
     draw_spline_dotted(gfx, py_min_arr, num_days, chart_x, chart_w,
-                        chart_y, y_clamp_max, 2.0f, EPD_BLACK);
+                        chart_y, y_clamp_max, 2, EPD_BLACK);
   }
 
   // X-axis date labels every 7 days

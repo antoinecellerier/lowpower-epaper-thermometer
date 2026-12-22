@@ -40,6 +40,8 @@ compiling a non-heating env and comparing its size.
 
 - Primary curve (avg): thick solid.
 - Envelope (min/max): arc-length dotted via `draw_spline_dotted()`, ~2px spacing.
+- Curves are walked in integers (`walk_spline()`): the C6 has no FPU, and a
+  per-pixel float on the 30-day chart dominates the cost of a redraw.
 - Large displays render the hourly avg curve plus the min/max envelope; small
   displays derive daily min/max/avg from the hourly data at render time.
 - Heating (`docs/heater-display-design.md`): the temperature curve stays the heaviest
