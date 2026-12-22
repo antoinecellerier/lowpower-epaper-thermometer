@@ -2897,6 +2897,27 @@ static uint32_t coprocessor_samples()
 }
 #endif
 
+// The battery reading the shutdown decision rests on. One ADC sample can land in a
+// load dip, and the shutdown it would cause lasts until someone presses reset, so a
+// reading under the cutoff is taken again and the highest one counts: every sample
+// has to be low. Costs nothing on a healthy battery.
+static uint32_t read_battery_confirmed(bool *valid)
+{
+  uint32_t best = read_battery_level(valid);
+  for (int i = 0; i < 4 && best < no_battery_mv && !vbus_present(); i++)
+  {
+    sleep_ms(100);
+    bool again_valid;
+    const uint32_t again = read_battery_level(&again_valid);
+    if (again > best)
+    {
+      best = again;
+      *valid = again_valid;
+    }
+  }
+  return best;
+}
+
 // One trip through the high-power path, from the battery reading to the flash
 // mirror. The coprocessor's sample is used when this trip has one that can be
 // trusted, and a direct read is the fallback — which rescues the wake on the
@@ -2911,7 +2932,7 @@ static uint32_t coprocessor_samples()
 static void run_wake_cycle(bool ulp_sample_available)
 {
   bool battery_valid;
-  const uint32_t battery_mv = read_battery_level(&battery_valid);
+  const uint32_t battery_mv = read_battery_confirmed(&battery_valid);
   // VBUS sampled next to the ADC read it qualifies, not when the hour closes.
   const uint8_t battery_code =
       history_battery_code(battery_mv, battery_valid, vbus_present());
