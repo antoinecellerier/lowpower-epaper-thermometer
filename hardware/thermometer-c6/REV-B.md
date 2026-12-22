@@ -147,11 +147,28 @@ it gives 2.68 to 3.27 V for VBUS from 4.5 to 5.5 V.
 
 | Gate, on rev A | Expected | Observed | Date |
 |---|---|---|---|
-| Q2 gate to 3V3 during a refresh, DMM | −1.65 V as built | | |
-| Q2 source to drain during a refresh, DMM | tens of mV at the 87 to 138 mA refresh load (estimate) | | |
+| Q2 gate to 3V3 during a refresh, DMM | −1.65 V as built | **−1.644 V**, both of 2 refreshes | 2026-12-22 |
+| Q2 source to drain during a refresh, DMM | tens of mV (estimate, wrongly taken at the 1 ms peak current) | 0.2 to 0.6 mV for about 3 s, then up to 3.4 mV in the last second; 4 refreshes alike | 2026-12-22 |
 | Gate-on transient on the PPK2, R12 as built then 100k | no larger at 100k; otherwise raise C28 | | |
 | USB unplugged during a refresh, cell near 3.7 V on J1 | no reset | | |
-| VBUS and GPIO4 on USB, DMM | GPIO4 at half of VBUS; the margin over 2.475 V | | |
+| VBUS and GPIO4 on USB, DMM | GPIO4 at half of VBUS; the margin over 2.475 V | 5.087 V and 2.530 V, a margin of 55 mV | 2026-12-22 |
+
+Observed on rev A board 1 with a T81, `b5ca1aa` `thermometer_c6_debug`, on USB
+without a pack, ambient not logged. The meter is a UT61E+ at 10 readings per
+second, which averages out millisecond peaks. Source:
+`local/captures/revA-board1-20261222-dmm/ABCD.json`.
+
+The half gate drive is confirmed, and Q2 drops next to nothing with it on this
+board. R12 is therefore a margin change for a worst-case part, not a fix for an
+observed fault: take it only if the gate-on transient does not grow. The
+VBUS_SENSE margin is confirmed small, on a supply at 5.09 V.
+
+Open: with the panel gated off, EPD_VCC sat 1.6 to 1.9 V below 3V3 instead of at
+ground. The meter bridged Q2, so that level may be the meter's own. It sat about
+0.7 V below 3V3 for 7.0 s and 5.5 s before two of the four refreshes. RST was
+tapped once; the later refreshes are put down to the sensor warming near a hand.
+The firmware drives the panel's pins only after the gate is on
+(`src/Display.cpp`), so the cause of the 0.7 V level is unknown.
 
 Lower priority, no change proposed for this order:
 - Q6 blocks a reversed cell only with USB out. With USB in, the charger lifts

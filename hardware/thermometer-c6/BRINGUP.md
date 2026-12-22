@@ -178,8 +178,8 @@ transients.
       [`REV-B.md`](REV-B.md#sleep-floor-gap).
 - [ ] **Schematic review checks, a rev B order gate.** Expected values are in
       [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
-      - [ ] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
-            VBUS and GPIO4 (J5 pin 6) on USB.
+      - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
+            VBUS and GPIO4 (J5 pin 6) on USB. Board 1, 2026-12-22.
       - [ ] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
             Not the PPK2: with USB in, the charger drives J1.
       - [ ] Rework: R12 to 100k, then the gate-on transient on the PPK2 against
