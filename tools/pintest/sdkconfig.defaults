@@ -1,0 +1,7 @@
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../partitions.csv"
+# GPIO16 is the radio's MISO: only the boot ROM may talk on it.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# External resistors set the level on both wake pins, as in the thermometer.
+CONFIG_ESP_SLEEP_GPIO_ENABLE_INTERNAL_RESISTORS=n

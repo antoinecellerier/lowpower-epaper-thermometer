@@ -193,19 +193,18 @@ transients.
             VBUS and GPIO4 (J5 pin 6) on USB. Board 1, 2026-12-22.
       - [x] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
             Board 1, 2026-12-22: no reset, one try timed by hand.
-      - [ ] Rework: R12 to 100k, then the gate-on transient on the PPK2 against
-            a capture taken before the rework on the same board.
+      - [x] R12 rework: dropped, R12 stays at 10k (2026-12-22).
 - [ ] **Rev B's reused pins, on J5, a rev B order gate.** The gates are in
       [`REV-B.md`](REV-B.md#pins-that-rev-b-reuses). Fit the header and unplug
       the panel. The radio and the ladder share pin 7, so test one at a time.
+      Firmware, wiring and steps: [`tools/pintest`](../../tools/pintest/README.md).
       - [ ] Radio, RFM69CW: 3V3 from pin 2, GND pin 1, NSS pin 8 with 10k to
             3V3, MISO pin 4. The panel's SCK and MOSI are not on J5, so SCK
-            goes to pin 5 (GPIO17) and MOSI to pin 7 (GPIO5). This needs a
-            bench build: the panel's SPI shim accepts only GPIO19 and 18.
+            goes to pin 5 (GPIO17) and MOSI to pin 7 (GPIO5).
       - [ ] DIO0 wake: add DIO0 to pin 6 (GPIO4), a low-power pin like rev B's
             GPIO3. Keep USB out while it is wired: pin 6 is the VBUS divider,
             which USB pulls to 2.5V. The bench build must not read pin 6 high
-            as USB present. The test only receives.
+            as USB present. The test only receives, and receives noise.
       - [ ] Buttons: 100k from pin 7 to 3V3, then 1k, 10k and 22k from pin 7
             to GND through a jumper or button each.
 
