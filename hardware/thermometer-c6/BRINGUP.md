@@ -27,7 +27,7 @@ pad, Q1's source, or C1/C2.
 
 | Board | Panel | State | Since |
 |---|---|---|---|
-| 1 | GDEM0154I61, a GDEH0576T81 next | bench board; harvested, archive backed up | 2026-12-22 |
+| 1 | GDEH0576T81 (fitted 2026-12-22) | bench board; harvested, archive backed up | 2026-12-22 |
 | 2 | GDEH0576T81 (fitted 2026-08-11) | on its pack until empty, for a full discharge record: do not plug in | recorded 2026-12-22 |
 | 3 | GDEH0576T81 | on soak at another location, not reachable | 2026-08-12 |
 | 4 | GDEH0576T81 | on its pack until empty, for a full discharge record: do not plug in | recorded 2026-12-22 |
