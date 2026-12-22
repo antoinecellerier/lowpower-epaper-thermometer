@@ -599,14 +599,16 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
 {
   if (stats.history_count == 0) return;
 
-  draw_hline(gfx, zone.x, zone.y, zone.w, EPD_BLACK);
+  const bool at_top = zone.y == 0; // of the panel: nothing to divide it from
+  if (!at_top)
+    draw_hline(gfx, zone.x, zone.y, zone.w, EPD_BLACK);
 
   // Size-aware rendering parameters
   bool large = (zone.h >= 100);
   bool medium = (zone.h >= 40);
 
   int16_t label_w = y_label_width(large);
-  int16_t pad_top = large ? LARGE_PAD_TOP : 4;
+  int16_t pad_top = large ? LARGE_PAD_TOP : at_top ? 2 : 4;
   int16_t pad_bot = large ? LARGE_PAD_BOT : (medium ? 10 : 3); // room for X-axis labels
   int16_t pad_right = large ? 8 : 3;
   const HeatDisplay *heat = heat_of(stats);
@@ -762,7 +764,7 @@ void render_sparkline(Adafruit_GFX &gfx, const Rect &zone,
       heat_tag->avoid(x, y, x, y, radius);
   }
   if (heat_tag)
-    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + (large ? LARGE_LABEL_TOP : 2), axis_y - heat_strip_h(large) - (large ? 3 : 2));
+    heat_tag->draw(gfx, large, heat_plot.y(heat->target_c), zone.y + (large ? LARGE_LABEL_TOP : at_top ? 1 : 2), axis_y - heat_strip_h(large) - (large ? 3 : 2));
 
   // X-axis labels at round wall-clock hours: 0h, 6h, 12h, 18h
   if (hour_labels)
