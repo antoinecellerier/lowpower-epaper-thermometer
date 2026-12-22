@@ -5,6 +5,7 @@
 #ifndef DISABLE_DISPLAY
 
 #include "DisplayRenderer.h"
+#include "BatteryLevels.h"
 #include "HistoryStore.h"   // HistoryStoreFault, for the "! NOARCH" badge
 #include "app_common.h"
 #include "Sensor.hpp"   // TEMP_NO_PREVIOUS, the "no reading" sentinel
@@ -68,14 +69,28 @@ static void draw_dotted_hline(Adafruit_GFX &gfx, int16_t x, int16_t y,
 
 static void draw_battery_icon(Adafruit_GFX &gfx, int16_t x, int16_t y,
                                int16_t w, int16_t h,
-                               uint32_t mv, uint16_t color)
+                               uint32_t mv, bool low, uint16_t color)
 {
   int16_t nub_w = max((int16_t)2, (int16_t)(w / 8));
   int16_t nub_h = h / 3;
   gfx.drawRect(x, y, w, h, color);
   gfx.fillRect(x + w, y + (h - nub_h) / 2, nub_w, nub_h, color);
-  // Cast to signed to avoid unsigned underflow when mv < 3000
-  float fill = constrain((float)((int32_t)mv - 3000) / (4200.0f - 3000.0f), 0.0f, 1.0f);
+  if (low)
+  {
+    // An exclamation mark in the empty outline, or after it where the outline is
+    // too small to hold one.
+    const bool inside = h >= 9;
+    const int16_t mw = h >= 14 ? 4 : 2, dot = h >= 14 ? 2 : 1;
+    const int16_t mh = inside ? h - 4 : h, gap = h >= 14 ? 2 : 1;
+    const int16_t mx = inside ? x + (w - mw) / 2 : x + w + nub_w + 2;
+    const int16_t my = inside ? y + 2 : y;
+    gfx.fillRect(mx, my, mw, mh - gap - dot, color);
+    gfx.fillRect(mx, my + mh - dot, mw, dot, color);
+    return;
+  }
+  // Empty is where the board shuts down. Signed: mv can be under it.
+  const int32_t empty_mv = no_battery_mv;
+  float fill = constrain((float)((int32_t)mv - empty_mv) / (4200 - empty_mv), 0.0f, 1.0f);
   int16_t fill_w = (int16_t)((w - 4) * fill);
   if (fill_w > 0)
     gfx.fillRect(x + 2, y + 2, fill_w, h - 4, color);
@@ -1153,7 +1168,9 @@ int16_t render_info(Adafruit_GFX &gfx, int16_t x, int16_t y, int16_t w,
 
   int16_t bat_x = x + 4;
   int16_t bat_y = mid_y - bat_h / 2;
-  draw_battery_icon(gfx, bat_x, bat_y, bat_w, bat_h, battery_mv, bat_color);
+  draw_battery_icon(gfx, bat_x, bat_y, bat_w, bat_h, battery_mv, low_battery, bat_color);
+  if (compact && low_battery)
+    bat_w += 4; // the mark after the icon
 
   int16_t text_baseline = mid_y + text_h / 2;
 
@@ -1904,10 +1921,10 @@ static void render_info_stacked(Adafruit_GFX &gfx, int16_t x, int16_t y, bool da
   gfx.setTextSize(1);
   gfx.setTextWrap(false);
 
-  draw_battery_icon(gfx, x, y, 12, 6, battery_mv, color);
+  draw_battery_icon(gfx, x, y, 12, 6, battery_mv, low_battery, color);
   snprintf(text, sizeof(text), "%.2fV", battery_mv / 1000.0f);
   gfx.setTextColor(color);
-  gfx.setCursor(x + 18, y + 5);
+  gfx.setCursor(x + (low_battery ? 22 : 18), y + 5);
   gfx.print(text);
 
   // No date before the clock is set, as on the other panels.

@@ -157,7 +157,8 @@ Everything else comes from this table:
 - Date labels shown only when chart_h > 20 and total_pts > 7
 
 ### Info Bar
-- Battery icon with proportional fill level (3000-4200mV range, nub on right end)
+- Battery icon with proportional fill level (from the board's shutdown
+  voltage, `include/BatteryLevels.h`, to 4200mV; nub on right end)
 - Three tiers based on zone width:
   - **Compact** (w < 160, landscape embed): 12px wide icon, voltage as "X.XXV", Org_01 font
   - **Normal** (160 <= w < 600): 18px wide icon, voltage as "NNNNmV", FreeSans9pt
@@ -168,7 +169,8 @@ Everything else comes from this table:
   prints a bogus date.
 - Icon and text vertically centered in zone
 - Low battery: icon and voltage drawn in EPD_RED (falls back to black on non-3-color
-  panels), and `! LOW BAT` in the status line on every panel
+  panels), the icon empty with a `!` in it (after it in the compact tier), and
+  `! LOW BAT` in the status line on every panel
 
 ### Footer
 - Separated from content by 1px horizontal line
