@@ -2231,9 +2231,9 @@ bool periodic_display_clear(const time_t now, struct tm nowtm)
   // Trigger screen clear daily
   if (next_clear_time == 0)
   {
-    if (now < one_day)
+    if (!time_is_plausible(now))
     {
-      // We don't seem to have a synchronized clock, clear screen periodically from first boot
+      // The clock is not set: a day from now, whatever the hour
       next_clear_time = now + one_day;
     }
     else
@@ -2258,7 +2258,9 @@ bool periodic_display_clear(const time_t now, struct tm nowtm)
   }
 
   display_clear();
-  next_clear_time += one_day; // Schedule next clear in a day
+  // The next wake picks the next one from the clock as it is then. Adding a day would
+  // stay in the past after a late first sync, and clear on every wake.
+  next_clear_time = 0;
   return true;
 }
 
