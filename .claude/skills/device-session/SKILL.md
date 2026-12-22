@@ -219,8 +219,9 @@ right".
 
 ## 5. Is it healthy, or boot looping?
 
-**A base snapshot only gets written at the first deep sleep**, so its existence
-proves the device completed boot → render → sleep:
+**A base snapshot is written on the way to sleep**, so its existence proves the
+device completed boot → render → sleep. The exception is a shutdown, by the button
+or a flat battery: that writes one before drawing, so it proves only the boot.
 
 ```bash
 ~/.platformio/penv/bin/python3 tools/history.py backup   # -> local/archives/

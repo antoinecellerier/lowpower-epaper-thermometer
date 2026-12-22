@@ -35,7 +35,7 @@ facts that do damage when unknown:
 - **esptool and `history.py` enter download mode, which resets the chip and wipes
   RTC** (`rst:0x1 POWERON_RESET`) — destroying the boot counters, in-progress
   hour and drift window you may be measuring.
-- **A base snapshot's existence proves a full boot->render->sleep cycle.** `base
+- **A base snapshot proves a full boot->render->sleep cycle, or a shutdown.** `base
   (none — journal only)` after a settle window means boot loop, not "hasn't slept yet".
 - **`EPD_POWER_GATE` fails silently.** On any on-device anomaly, enumerate
   physical causes (jumpers, probe orientation, panel rail) first.

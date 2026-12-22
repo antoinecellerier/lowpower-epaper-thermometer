@@ -34,7 +34,7 @@ two implementations on one format — so it must *assert*, not merely print.
   `include/HistoryStore.h` header. Don't add a per-refresh record type;
   short-lived data crowds out the permanent archive.
 - **The RPO is one hour**, delivered by the journal, not by the base snapshot's
-  cadence. The base cadence is emergent — a successful NTP resync, or a
+  cadence. The base cadence is emergent — a successful NTP sync, a shutdown, or a
   journal-volume backstop — so it varies with how bad the board's clock is. Say
   "one hour" when documenting the guarantee.
 

@@ -47,7 +47,7 @@
 //
 // The snapshot earns its keep elsewhere — it holds the only copy of the 24h
 // sparkline, it is the anchor restore cannot proceed without, and it bounds
-// journal replay. One per 24 records plus one per successful NTP resync is
+// journal replay. One per 24 records plus one per successful NTP sync is
 // 7mC/day, **0.1%** of this rig's ~7.1C/day. Hourly would be 171mC/day (2.4%),
 // every wake 514mC/day (7.2%).
 
@@ -172,13 +172,15 @@ void history_store_append_hourly(time_t hour_start, const HourlyEntry *entry,
                                  uint8_t battery_code = HISTORY_BATT_NONE);
 void history_store_append_drift(const HistoryDriftSample *s);
 
-// Request a base snapshot at the next flush. Called after a successful NTP
-// resync so the drift state is persisted promptly. It is not what bounds the
-// data at risk — the store's own 24-record rule does that, because the resync
-// interval is adaptive and an accurate clock stretches it to 28 days.
+// Request a base snapshot at the next flush. Called after a successful NTP sync
+// so the drift state is persisted promptly, and before a shutdown screen, which
+// may be the last thing the battery allows. It is not what bounds the data at
+// risk — the store's own 24-record rule does that, because the resync interval is
+// adaptive and an accurate clock stretches it to 28 days.
 void history_store_mark_base_dirty(void);
 
-// Perform any deferred flash work. Call once, from start_deep_sleep(), so all
-// of it lands at a single point that is easy to isolate on the PPK2.
+// Perform any deferred flash work; nothing without a request pending. Call once per
+// wake, from start_deep_sleep() or on the way to a shutdown, so all of it lands at a
+// single point that is easy to isolate on the PPK2.
 void history_store_flush(const RtcHistory *hist, const HistoryDriftState *drift,
                         time_t now);
