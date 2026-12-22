@@ -1374,6 +1374,11 @@ boots seen but for the total (`local/captures/revA-board1-20261222-render-timing
 `draw_spline_dotted()` takes at least 32 steps per hour drawn, in floating point
 that the C6 computes in software.
 
+A prototype that walks from point to point in integers, not in the firmware,
+draws both dotted curves in 10.8 ms at 720 hours against 1819 ms, timed side by
+side at `736d4ed` (`v2/serial.log` in the same directory). The dashboard would
+take 237 ms instead of 2045 ms.
+
 Open:
 - the daily budgets use 36.77 mC, so they are low while redraws cost this much.
 
