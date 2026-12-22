@@ -72,7 +72,7 @@ battery-pin leakage, and temperature.
 
 | Gate | Expected | Observed | Date |
 |---|---|---|---|
-| VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | **18 mV**, 0.27 µA, board 1 asleep at 4.155 V, 20 to 21 °C; 17 mV after a fingertip on D2 for 30 s | 2026-12-22 |
+| VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | **18 mV**, 0.27 µA, board 1 asleep at 4.155 V, 20 to 21 °C; 17 mV during and after 50 s of a fingertip on D2 | 2026-12-22 |
 | The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
 | Sleep floor of rev A board 2 on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in; the difference is the panel's share | | |
 
@@ -102,7 +102,7 @@ pack at 4.155 V, 20 to 21 °C, UT61E+ from VBUS to GND. Source:
 | State | VBUS |
 |---|---|
 | Asleep | 17 to 18 mV |
-| Three bursts, taken to be wakes with a refresh | **2.51 V** |
+| Three bursts; the first two are marked as screen refreshes in the recording | **2.51 V** |
 
 Reading, untested: the chip's USB pull-up on D+ feeds VBUS through U3's upper
 clamp diode, whose cathode is pin 5. Nothing in the firmware turns the pull-up
@@ -117,9 +117,18 @@ thresholds.
 
 | Gate, on rev A board 1, USB out | Expected if the reading is right | Observed | Date |
 |---|---|---|---|
-| VBAT to VSYS during a refresh, pack near 4.15 V | small, tens of mV or less | | |
-| The same at 3.6 V, PPK2 source at J1 | hundreds of mV | | |
-| The same at 3.6 V with 100 Ω from VBUS to GND | tens of mV or less | | |
+| VBAT to VSYS while awake, pack at 4.155 V | small, tens of mV or less | 4 mV on two of four wakes; 13 mV for 3 s, then 4 mV, on the other two, one of them after RST; 0.1 mV asleep | 2026-12-22 |
+| The same at 3.6 V, bench supply at J1 | hundreds of mV | **about 90 mV** over one 9 s wake after RST, readings up to 175 mV; 0.1 mV asleep | 2026-12-22 |
+| VBUS, then VBAT to VSYS, at 3.6 V with the D+ pull-up turned off in firmware | near 0 V once awake for 2 s; tens of mV or less | | |
+
+The 3.6 V run holds one wake. The panel then showed `EMPTY BATTERY RECHARGE!`
+and 3494 mV, under the 3500 mV cutoff, so the board had shut down. Whether the
+supply leads sagged or the board's reading is low is unmeasured.
+
+The drop grew about sevenfold or more for 0.55 V less battery, which fits a Q1
+that is turning off. The load current was not measured in either run, and the
+meter's 0.3 s readings hide millisecond peaks. The D+ pull-up as the source is
+still untested. Sources: `H.json` and `I.json` in the same directory.
 
 Fixes: firmware drops the D+ pull-up when VBUS is absent, which also serves the
 rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
@@ -207,10 +216,11 @@ VBUS_SENSE margin is confirmed small, on a supply at 5.09 V.
 
 Open: with the panel gated off, EPD_VCC sat 1.6 to 1.9 V below 3V3 instead of at
 ground. The meter bridged Q2, so that level may be the meter's own. It sat about
-0.7 V below 3V3 for 7.0 s and 5.5 s before two of the four refreshes. RST was
-tapped once; the later refreshes are put down to the sensor warming near a hand.
-The firmware drives the panel's pins only after the gate is on
-(`src/Display.cpp`), so the cause of the 0.7 V level is unknown.
+0.7 V below 3V3 for 7.0 s and 5.5 s before two of the four refreshes. The first
+starts at the RST tap marked in the recording. The second has no reset marked,
+and the later refreshes are put down to the sensor warming near a hand. The
+firmware drives the panel's pins only after the gate is on (`src/Display.cpp`),
+so the cause of the 0.7 V level is unknown.
 
 Lower priority, no change proposed for this order:
 - Q6 blocks a reversed cell only with USB out. With USB in, the charger lifts
