@@ -2145,7 +2145,8 @@ void handle_permanent_shutdown(uint32_t battery_mv)
       history_store_persist_now();
       display_clear();
       time_t now;
-      time(&now);
+      struct tm nowtm;
+      get_time(&now, &nowtm); // sets the time zone too
       display_show_switched_off(boot_count, now);
     }
     else //  battery_mv < no_battery_mv
