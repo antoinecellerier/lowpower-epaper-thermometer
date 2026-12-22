@@ -41,13 +41,14 @@ disputed figures are noted in each section and were not re-proved.
 
 ## Before ordering, 2026-12-21
 
-Three items can change a part, a footprint or a pin, so they close before the
+Four items can change a part, a footprint or a pin, so they close before the
 order. Firmware can fix anything else still open. The RF network's part values
 are the exception: they need a rev B board to tune.
 
 | Item | State |
 |---|---|
-| [Sleep-floor gap](#sleep-floor-gap) | open, bench |
+| [VBUS back-feed](#vbus-back-feed-on-battery-2026-12-22) | open, bench, may change U3's wiring |
+| [Sleep-floor gap](#sleep-floor-gap) | open, bench; D2 cleared at room temperature |
 | [Pins that rev B reuses](#pins-that-rev-b-reuses) | open, bench |
 | [Schematic review](#schematic-review-2026-12-22), four part changes | open, bench then decision |
 
@@ -71,7 +72,7 @@ battery-pin leakage, and temperature.
 
 | Gate | Expected | Observed | Date |
 |---|---|---|---|
-| VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | | |
+| VBUS to GND on a rev A board, battery in, USB out, DMM, ambient logged | R5 in parallel with R22 + R23 is 66.7 kΩ, so 1 µA into VBUS reads 67 mV; near 0 V clears D2 | **18 mV**, 0.27 µA, board 1 asleep at 4.155 V, 20 to 21 °C; 17 mV after a fingertip on D2 for 30 s | 2026-12-22 |
 | The same at about 40 °C | D2's leakage rises with temperature; decides whether it stays SS14 | | |
 | Sleep floor of rev A board 2 on current firmware, 4.2 V at J1, ambient logged, FPC in then out | 19.05 µA with the FPC in; the difference is the panel's share | | |
 
@@ -85,8 +86,45 @@ to 0.5 µA at 4 V and 25 °C, so taking it keeps the footprint. Its forward drop
 higher, 0.75 V maximum at 1 A against 0.50 V, and D2 conducts on USB only. Its
 LCSC number and stock are unchecked. The PMEG6010 class has no SMA drop-in.
 
-A VBUS reading does not separate D2 from leakage through U4 into VBUS. If it is
-high, lift D2 and read again.
+The reading of 2026-12-22 clears D2 at room temperature: 0.27 µA against a gap
+of 1.7 to 2.5 µA, and no rise when warmed. D2 stays SS14 unless the 40 °C check
+says otherwise. The gap is still unattributed.
+
+### VBUS back-feed on battery, 2026-12-22
+
+With USB out, VBUS rises to 2.51 V for about 3.6 s at a time. Rev B has the same
+circuit.
+
+Conditions: rev A board 1 with a T81, `b5ca1aa` `thermometer_c6_debug`, on its
+pack at 4.155 V, 20 to 21 °C, UT61E+ from VBUS to GND. Source:
+`local/captures/revA-board1-20261222-dmm/EFG.json`.
+
+| State | VBUS |
+|---|---|
+| Asleep | 17 to 18 mV |
+| Three bursts, taken to be wakes with a refresh | **2.51 V** |
+
+Reading, untested: the chip's USB pull-up on D+ feeds VBUS through U3's upper
+clamp diode, whose cathode is pin 5. Nothing in the firmware turns the pull-up
+off. VBUS is Q1's gate, so Q1's drive while awake falls from the full battery
+voltage to about 1.6 V at 4.15 V, and to about 1.0 V at 3.55 V. The AO3401A's
+threshold is 0.5 to 1.3 V. On a low battery Q1 would stop conducting and the load
+would run through its body diode. That would be the series drop between J1 and
+the LDO that the
+[board 2 sweep](../../docs/notes.md#board-2--t81-battery-floor-sweep-and-the-boot-transients-2026-08-11)
+asked for, and part of the 300 to 500 mV droop behind the 3550/3500 mV
+thresholds.
+
+| Gate, on rev A board 1, USB out | Expected if the reading is right | Observed | Date |
+|---|---|---|---|
+| VBAT to VSYS during a refresh, pack near 4.15 V | small, tens of mV or less | | |
+| The same at 3.6 V, PPK2 source at J1 | hundreds of mV | | |
+| The same at 3.6 V with 100 Ω from VBUS to GND | tens of mV or less | | |
+
+Fixes: firmware drops the D+ pull-up when VBUS is absent, which also serves the
+rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
+copper change. Firmware has to tell 2.5 V from USB, so it reads GPIO4 with the
+ADC instead of as a logic level.
 
 ### Pins that rev B reuses
 
@@ -117,7 +155,8 @@ none is measured.
 | Part | Now | Proposed | Reason |
 |---|---|---|---|
 | R12 | 10k | 100k | with R24 it halves Q2's gate drive |
-| D2 | SS14 | SS16, if the leakage check blames D2 | [sleep-floor gap](#sleep-floor-gap) |
+| D2 | SS14 | no change, cleared 2026-12-22 | [sleep-floor gap](#sleep-floor-gap) |
+| U3 pin 5 | VBUS | off VBUS, or a firmware change | [VBUS back-feed](#vbus-back-feed-on-battery-2026-12-22) |
 | R5 | 100k | 10k | slow handover from USB to battery |
 | R22 | 100k | 68k, a new BOM line | VBUS_SENSE sits at the C6's input-high limit |
 
@@ -139,11 +178,14 @@ Q1's body diode, about 3.0 V from a 3.7 V cell.
 | Rev B as drawn | 0.28 to 0.41 s |
 | Rev B with R5 at 10k | 0.04 to 0.06 s |
 
-R5 at 10k draws 0.5 mA, from USB only.
+R5 at 10k draws 0.5 mA on USB. On battery it also loads the back-feed below while
+the chip is awake, unless that is fixed.
 
 **R22.** The C6 guarantees a high above 0.75 × VDD, 2.475 V. The divider gives
 2.50 V at VBUS 5.0 V, so any VBUS below 4.95 V is out of specification. At 68k
-it gives 2.68 to 3.27 V for VBUS from 4.5 to 5.5 V.
+it gives 2.68 to 3.27 V for VBUS from 4.5 to 5.5 V. On hold: the back-feed below
+puts 2.5 V on VBUS with USB out, which 68k would raise from 1.26 to 1.49 V at the
+pin, towards a false USB detection.
 
 | Gate, on rev A | Expected | Observed | Date |
 |---|---|---|---|

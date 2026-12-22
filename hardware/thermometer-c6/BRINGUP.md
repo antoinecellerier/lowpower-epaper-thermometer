@@ -172,10 +172,14 @@ transients.
       EPD_VCC, the sleep floor and the panel image. Repeat with EPD_CS
       released and a 100k bodged from EPD_CS to EPD_VCC, then with EPD_CS
       driven high. Rev B fits the 100k unmeasured.
-- [ ] **VBUS leakage at room temperature, a rev B order gate.** Battery in,
+- [x] **VBUS leakage at room temperature, a rev B order gate.** Done on board 1,
+      2026-12-22. Battery in,
       USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
       above is its warm half. Expected values are in
       [`REV-B.md`](REV-B.md#sleep-floor-gap).
+- [ ] **VBUS back-feed on battery, a rev B order gate.** VBAT to VSYS during a
+      refresh, at 4.15 V and 3.6 V, then with 100 Ω from VBUS to GND. The gates
+      are in [`REV-B.md`](REV-B.md#vbus-back-feed-on-battery-2026-12-22).
 - [ ] **Schematic review checks, a rev B order gate.** Expected values are in
       [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
       - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
