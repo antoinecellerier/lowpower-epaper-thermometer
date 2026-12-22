@@ -2245,15 +2245,13 @@ bool periodic_display_clear(const time_t now, struct tm nowtm)
     {
       // We have a synchronzied clock, clear screen periodically when it's likely to be least disruptive
       // Let's pick the next time it's 04h00
-      time_t offset = 0;
       if (4 <= nowtm.tm_hour)
-      {
-        offset = one_day;
-      }
+        nowtm.tm_mday++;
       nowtm.tm_hour = 4;
       nowtm.tm_min = 0;
       nowtm.tm_sec = 0;
-      next_clear_time = mktime(&nowtm) + offset;
+      nowtm.tm_isdst = -1; // the night may change to or from summer time
+      next_clear_time = mktime(&nowtm);
     }
   }
 
