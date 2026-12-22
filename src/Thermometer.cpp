@@ -286,6 +286,7 @@ static void resume_shutdown()
   {
     crash_log.shutdown_tries = 0;
     s_wake_cause = ESP_SLEEP_WAKEUP_UNDEFINED; // the coprocessor is not running
+    s_wake_causes_raw = 0;
     return;
   }
   if (esp_reset_reason() == ESP_RST_DEEPSLEEP)
