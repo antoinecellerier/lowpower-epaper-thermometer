@@ -121,6 +121,7 @@ thresholds.
 | The same at 3.6 V, bench supply at J1 | hundreds of mV | **about 90 mV** over one 9 s wake after RST, readings up to 175 mV; 0.1 mV asleep | 2026-12-22 |
 | VBUS at 3.6 V with the USB pad's D+ pull-up turned off in firmware | near 0 V within 2 s | 2.516 V to **1.773 V** at the switch, then flat for 31 s | 2026-12-22 |
 | VBUS, then VBAT to VSYS, at 3.6 V with the IO MUX pull-ups on D+ and D− off too, CPU busy | near 0 V; a smaller drop than with them on | VBUS 2.483 V on, 19 mV off; VBAT to VSYS **32 mV on, 2.3 mV off**, five cycles | 2026-12-22 |
+| The same with the fix (`7e6822b`, WiFi on), through a real refresh at 3.6 V | near 0 V; well under 90 mV | VBUS 19 mV, with a spike at each boot, highest reading 2.1 V; VBAT to VSYS **2.5 mV** during a refresh, 8 mV for 3 s after RST, single readings of 57 and 75 mV at boot | 2026-12-22 |
 
 The 3.6 V run holds one wake. The panel then showed `EMPTY BATTERY RECHARGE!`
 and 3494 mV, under the 3500 mV cutoff, so the board had shut down.
@@ -141,19 +142,19 @@ not the only source. The second is the IO MUX pull-up: ESP-IDF's
 `gpio_ll_pullup_dis()` clears both for D+, and with both off VBUS falls to
 19 mV. The first test was meant to turn the pull-up back on every 12 s and never
 did, so its VBAT to VSYS reading, 2.6 mV with the CPU idle, has nothing to
-compare with. Sources: `LM.json` and `LM2.json`, builds in
+compare with. Sources: `LM.json`, `LM2.json`, `NO.json`, builds in
 [the validation log](../../docs/history-store-validation.md).
 
 Open:
-- the drop during a refresh at 3.6 V with the pull-ups off; the comparison above
-  is at a busy-CPU load, not a refresh;
+- the boot before the firmware runs still has the pull-ups on; its length is
+  not measured, as the meter takes 0.3 s per reading;
 - how much lower the 3550/3500 mV thresholds could go with the fix;
 - the firmware takes one ADC sample per wake, and one below 3500 mV shuts the
   board down until reset. The 3494 mV reading may have been such a sample: the
   panel showed 3594 mV at 3.60 V on the later runs.
 
-Fixes: firmware drops the USB pull-ups when VBUS is absent, which also serves the
-rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
+Fixes: firmware turns the USB pull-ups off when VBUS is absent (`7e6822b`), which
+also serves the rev A boards but not the ROM and early boot; or U3 pin 5 leaves VBUS, which is a
 copper change. Firmware has to tell 2.5 V from USB, so it reads GPIO4 with the
 ADC instead of as a logic level.
 

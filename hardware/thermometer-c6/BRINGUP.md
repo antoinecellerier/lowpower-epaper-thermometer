@@ -178,7 +178,8 @@ transients.
       above is its warm half. Expected values are in
       [`REV-B.md`](REV-B.md#sleep-floor-gap).
 - [x] **VBUS back-feed on battery, a rev B order gate.** Cause confirmed on
-      board 1, 2026-12-22: the chip's USB pull-ups. The fix is not yet made.
+      board 1, 2026-12-22: the chip's USB pull-ups. Firmware fix `7e6822b`
+      confirmed the same day; the margin it buys is not yet measured.
       The gates are in
       [`REV-B.md`](REV-B.md#vbus-back-feed-on-battery-2026-12-22).
 - [ ] **Schematic review checks, a rev B order gate.** Expected values are in
