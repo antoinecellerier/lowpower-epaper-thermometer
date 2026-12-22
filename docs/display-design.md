@@ -204,7 +204,7 @@ Everything else comes from this table:
   that has a badge is not repeated here. `121d 43r/d 11cd8dd #6434 r5225 s13d lp174271`
 - `build_footer_text()` is the source of truth. In order:
   - `Nd` -- uptime since the last power-on, flash or crash (`40m`, `5h`, `3d4h`; no
-    hours from 10 days on)
+    hours from 10 days on). Left out, with `Nr/d`, while the start is not recorded
   - `Nr/d` -- refreshes per day, averaged over the uptime; from the first full day
   - only when there is something to say: `w:?<hex>` an unmapped wake cause (raw
     bitmap), `eN` LP errors, `uN` ULP loads when > 1, `c<ppm>` drift correction,

@@ -526,6 +526,17 @@ int main(int argc, char **argv)
     render_empty_battery(canvas, cfg.w, cfg.h, 3496, now, empty_heat);
     save_and_convert(cfg.name, "_empty-heat", canvas);
 
+    // Drawn on the second try, after a reset wiped the counters
+    canvas.fillScreen(0xFFFF);
+    DisplayStats empty_retry = stats;
+    empty_retry.first_boot_time = 0;
+    empty_retry.ntp_synced = false;
+    empty_retry.boot_count = 1;
+    empty_retry.display_refresh_count = 0;
+    empty_retry.lp_wake_count = 0;
+    render_empty_battery(canvas, cfg.w, cfg.h, 3496, now, empty_retry);
+    save_and_convert(cfg.name, "_empty-retry", canvas);
+
     // Scenario 5b: switched off with the button
     canvas.fillScreen(0xFFFF);
     render_switched_off(canvas, cfg.w, cfg.h, now);

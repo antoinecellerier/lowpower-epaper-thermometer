@@ -1375,17 +1375,20 @@ static bool build_footer_text(Adafruit_GFX &gfx, const Rect &zone, char *text,
   const int16_t room = zone.w - (large ? 8 : 4);
   text[0] = '\0';
 
+  // The empty-battery screen can come before the start is recorded: a set clock would
+  // then count from 1970.
+  const bool started = stats.first_boot_time > 0 || !time_is_plausible(now);
   const time_t uptime = now - stats.first_boot_time;
   const int up_days = (int)(uptime / 86400), up_hours = (int)(uptime % 86400 / 3600);
   char age[10];
-  if (up_days >= 1 && up_days < 10 && up_hours > 0)
+  if (started && up_days >= 1 && up_days < 10 && up_hours > 0)
     footer_add(gfx, room, text, "%dd%dh", up_days, up_hours);
-  else
+  else if (started)
   {
     fmt_span(age, sizeof(age), uptime);
     footer_add(gfx, room, text, "%s", age);
   }
-  if (up_days >= 1)
+  if (started && up_days >= 1)
     footer_add(gfx, room, text, "%dr/d",
                (int)(((int64_t)stats.display_refresh_count * 86400 + uptime / 2) / uptime));
 
