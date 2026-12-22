@@ -2201,8 +2201,12 @@ void on_first_boot()
   // WiFi-burning bootstrap path indefinitely.
   time(&first_boot_time);
   ntp_synced = time_is_plausible(first_boot_time);
-  if (ntp_synced && last_sync_time == 0)
-    last_sync_time = first_boot_time;   // a value restored from flash wins
+  if (synced)
+    resync_fail_count = 0;
+  // The clock was set just now, whatever sync the flash remembers: the next drift is
+  // measured over the time since. Without a sync the remembered one still counts.
+  if (synced || (ntp_synced && last_sync_time == 0))
+    last_sync_time = first_boot_time;
 #ifdef DRIFT_COMPENSATION
   if (ntp_synced)
     drift_comp_anchor();
