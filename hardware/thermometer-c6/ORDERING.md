@@ -5,6 +5,11 @@ gerbers/drill → CPL/BOM → zip → `verify/check_fab.py`) is the mechanism;
 this file is the human procedure around it. Settled fab decisions live in
 [`CLAUDE.md`](CLAUDE.md) ("Settled decisions — don't re-ask").
 
+**The settings in §1 to §7 are rev A's, as ordered 2026-07-20.** Rev B differs:
+53.5×32mm, 4 layers, plugged vias instead of POFV, 102 placements
+([`REV-B.md`](REV-B.md)). Do not order rev B from this checklist until it is
+rewritten.
+
 ## 1. Generate & upload
 
 - [ ] Check out the ordering commit on a **clean tree** and run `make fab`.

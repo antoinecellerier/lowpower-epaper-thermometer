@@ -33,8 +33,11 @@ board is now: [`BRINGUP.md`](BRINGUP.md#boards-as-of-2026-12-22). Board 1
 passed Phases 0–2 on 2026-07-29
 ([`archive/bringup-rev-a-first-article.md`](archive/bringup-rev-a-first-article.md)).
 The deployment configuration is board 2 with a GDEH0576T81, fitted 2026-08-11;
-its **19.05µA** sleep floor and 36.77mC per wake and refresh `@4V2 bat` are in
+its daily budget is in
 [`docs/notes.md`](../../docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config).
+Board 1 with the same panel and December's faster firmware sleeps at
+**17.30µA** and spends 15.99mC per redraw `@4V2 bat`
+([notes.md 2026-12-22](../../docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22)).
 Board 1's 18.3µA deployment-path sleep floor at 4.2V over a full field
 interval
 ([notes.md 2026-07-29](../../docs/notes.md#budget-as-measured-2026-07-29-thermometer-c6-board-1)),
@@ -47,8 +50,8 @@ schematic sign-off, requirements proven against primary sources, findings with
 dispositions: [`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md).
 
 The generator describes the rev B circuit ([`REV-B.md`](REV-B.md) scope).
-The rev B PCB is not yet laid out, so `thermometer-c6.kicad_pcb` still holds
-rev A copper.
+`thermometer-c6.kicad_pcb` is the routed rev B board, radio included, not yet
+ordered. Rev A's files are at tag `rev-a`.
 
 ## Why these choices (measurement rationale)
 

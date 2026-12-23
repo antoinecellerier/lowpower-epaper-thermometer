@@ -1,7 +1,7 @@
-# Rev B candidates — proposal register
+# Rev B: scope, layout state and research
 
-Proposals for a rev B of thermometer-c6. **None is ordered**; rev A is the
-board in service. Rev B was scoped on 2026-11-12 and the scope table holds the
+Rev B of thermometer-c6 is designed and routed. **It is not ordered**; rev A is
+the board in service. Rev B was scoped on 2026-11-12 and the scope table holds the
 decision per item. A candidate row's observed cell is filled when a measurement
 lands, with a link to the logbook entry that holds it. The supporting research
 per item follows the tables, as researched on the dates given.
@@ -375,8 +375,9 @@ Nothing here is measured on hardware, and the board is not ordered.
 
 Conditions: `6ec65fa` on branch `wip/rev-b-sx1231h-discrete`. `make gate`
 (the 4-layer board and the 2-layer variant) and `make fab` (stamp
-`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `6487669`, the board to
-order from. The table is as of `6ec65fa`.
+`rev B 6ec65fa 2026-12-21`) pass. Both pass again at `6487669`. The board to
+order from is `3539021`, which changed R5 to 10k; `make gate` passes on it
+(2026-12-23), `make fab` was not rerun. The table is as of `6ec65fa`.
 
 | Figure | `18dcdd3`, no radio | `6ec65fa` | Source |
 |---|---|---|---|

@@ -46,25 +46,23 @@ Scope items still need a scope. The 10 Hz multimeter reaches the *sustained*
 rails (VGH/VGL through a multi-second refresh) but not the millisecond
 transients.
 
-- [ ] **VGH/VGL at C1/C2 during refresh with JP2+JP5** (0.47Ω/10µH universal
-      config). Refdes correction, 2026-11-12: C1/C2 here and below are
-      DESPI-C02 designators. On rev A, VGH is on C20 and VGL on C19, both
-      4.7µF/50V (`generator/circuit.py`); rev A's C1/C2 are the LDO input
-      caps. The 25V concern below does not apply to this board. GDEH0576T81's datasheet config is 2.2Ω/47µH = JP3+JP6, the
-      on-board fallback if VGH sags. The pre-regulation rails PREVGH/PREVGL
-      showed no sag on 2026-08-11 (archive record;
+- [ ] **VGH/VGL at C20/C19 during refresh with JP2+JP5** (0.47Ω/10µH universal
+      config). On rev A, VGH is on C20 and VGL on C19, both 4.7µF/50V to GND
+      (`generator/circuit.py` at tag `rev-a`). GDEH0576T81's datasheet config is
+      2.2Ω/47µH = JP3+JP6, the on-board fallback if VGH sags. The
+      pre-regulation rails PREVGH/PREVGL showed no sag on 2026-08-11 (archive
+      record;
       [notes.md](../../docs/notes.md#boost-rails-under-the-worst-case-waveform-board-2--t81-2026-08-11)),
       but that was measured *ahead of* the panel's internal regulation, so
-      C1/C2 themselves are still formally unmeasured, and 10 Hz sees nothing
-      under ~100 ms. Partly reachable without a scope: VGH/VGL land on
-      **C2/C1** (4.7µF/25V to GND, README pin table) as SMD pads, and are held
-      for the duration of a driving phase, so 10 Hz logging gets tens of
-      samples across a T81 refresh. The comparisons that need no external
-      reference (the firmware sends no PWR `0x01`, so these are module OTP
-      defaults and nothing publishes them): VGH at PON vs mid-drive on the
-      same refresh, and T81 vs a 200×200 panel on the same board and bridges.
-      Measure *after* the LUT question is settled; a colder waveform loads the
-      charge pump differently. [REVIEW-KICAD-HAPPY ○]
+      VGH/VGL themselves are still formally unmeasured, and 10 Hz sees nothing
+      under ~100 ms. Partly reachable without a scope: C20 and C19 are SMD
+      parts, and the rails are held for the duration of a driving phase, so
+      10 Hz logging gets tens of samples across a T81 refresh. The comparisons
+      that need no external reference (the firmware sends no PWR `0x01`, so
+      these are module OTP defaults and nothing publishes them): VGH at PON vs
+      mid-drive on the same refresh, and T81 vs a 200×200 panel on the same
+      board and bridges. Measure *after* the LUT question is settled; a colder
+      waveform loads the charge pump differently. [REVIEW-KICAD-HAPPY ○]
 - [ ] EPD_VCC ramp with the R24/C28 soft-start on a scope (no brownout at
       gate-on). [README PPK2 items]
 - [ ] EPD_VCC probe after hibernate on the panel-attached board: expect the
