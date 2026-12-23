@@ -264,6 +264,17 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 Board 1 is the bench board (2026-12-22). Boards 2 and 4 run on their packs until
 empty: do not plug them in. Board 3 soaks at another location.
 
+The local commits since 2026-11-13 were rewritten on 2026-12-23, before their first
+push, and the hashes in this repository follow. Builds flashed before that still
+show the old ones, as do the captures and backups in `local/`. Still running:
+
+| Board | Shows | Commit now |
+|---|---|---|
+| `xiao-bigscreen` + RFM69CW, room B | `c5f1d3c-dirty` | `c8aec7e` |
+| board 1 | `3bbc5a2` | `4c71fee` |
+
+The full list is `local/hash-map-20261223.txt`, not in git.
+
 ## Harvests
 
 `history.py backup --full`, no flash unless the device-state table says so.
