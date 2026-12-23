@@ -21,18 +21,19 @@ your hands, it is a rev A: start at [`REV-A.md`](REV-A.md).
 | Sleep current, rev A | **17.30µA** at 4.2V on board 1, [December 2026 firmware](../../docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22); 19.05µA on board 2, the deployed one, [August firmware](../../docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config) |
 | One redraw, rev A | 15.99mC at 4.2V in December, 36.77mC in August (same boards and entries) |
 | Battery life | estimate for 400mAh: 560 to 750 days on December's figures, with part of the budget carried over from August; 380 to 620 days on August's |
-| Cost, rev A | about €68.50 per assembled board, landed, for four ([breakdown](ORDERING.md#8-quote-history)) |
+| Cost, rev A | about €68.50 per assembled board, landed, for four ([breakdown](archive/rev-a/ordering.md#8-quote-history)) |
 
 ## Rev A and rev B
 
 | | Rev A | Rev B |
 |---|---|---|
-| Status | built; board 1 passed bring-up Phases 0–2 on 2026-07-29, Phase 3 measurements open | routed, not ordered |
+| Top side | <img src="../../docs/photos/revA-render-top.png" width="269" alt="Rev A, top side render"> | <img src="../../docs/photos/revB-render-top.png" width="300" alt="Rev B, top side render"> |
+| Status | in service, some measurements open | routed, not ordered |
 | Size | 48×35mm, 2 layers | 53.5×32mm, 4 layers |
 | 868MHz radio | no | SX1231H, for thermostat use |
 | Buttons | RST, BOOT | RST, BOOT, MODE, −, + |
 | Panel booster | selected by solder jumpers | fixed values |
-| Bench access | 11 test points, debug header, current-measurement break | 19 labelled pads |
+| Bench access | 11 test points, two headers | 19 labelled pads |
 | Second sensor site | BMP585 | none |
 | Reference | [`REV-A.md`](REV-A.md) | [`REV-B.md`](REV-B.md) |
 | What is left to do | [`BRINGUP.md`](BRINGUP.md) | [`REV-B-STATUS.md`](REV-B-STATUS.md) |
@@ -40,9 +41,8 @@ your hands, it is a rev A: start at [`REV-A.md`](REV-A.md).
 Pins and test points differ between the two. TP4 is the 3.3V supply on rev A and
 a panel signal on rev B, so check the revision letter on the back silk first.
 
-![Rev B, KiCad render, not a photo](../../docs/photos/revB-render-top.png)
-
-*Rev B, top side. KiCad render of the routed board; none has been built.*
+The images are KiCad renders at the same scale, not photos. The rev A boards
+built have a white solder mask, and no rev B has been built.
 
 ## How it fits together
 
@@ -109,7 +109,7 @@ matching against `circuit.py` (anonymous `~` nets matched by pin set).
 | look up a rev B pin, pad or part | [`REV-B.md`](REV-B.md) |
 | know what stands between rev B and an order | [`REV-B-STATUS.md`](REV-B-STATUS.md) |
 | change the copper | [`HAND-ROUTING.md`](HAND-ROUTING.md) |
-| order boards from JLCPCB | [`ORDERING.md`](ORDERING.md), its settings are still rev A's |
+| order boards from JLCPCB | [`ORDERING.md`](ORDERING.md) |
 | learn to read the schematic | [`EE-PRIMER.md`](EE-PRIMER.md) |
 | look up a panel or carrier, or the booster circuit | [`../datasheets/`](../datasheets/README.md) |
 | find power figures, or how they were measured | [`docs/notes.md`](../../docs/notes.md) |

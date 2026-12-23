@@ -653,7 +653,7 @@ The table is in [`REV-B.md`](../../REV-B.md#layout-constraints).
 
 Consequences. Tented vias are the via covering, and a dog-bone via needs 0.13mm
 of mask between its annulus and the pad opening. JLC already grew rev A's panel
-to 70×71mm (`ORDERING.md` §8), so a smaller board changes neither the panel JLC
+to 70×71mm (`archive/rev-a/ordering.md` §8), so a smaller board changes neither the panel JLC
 builds nor its price. The no-via rule on the clock traces puts Y1 on U1's layer
 beside pins 12 and 13; rev A has a via in each crystal pad. The guidelines'
 placement figure ticks two of five positions. Both put the module at a board
@@ -703,7 +703,7 @@ form does not. JLC's via-covering article says a via closer than 0.35mm to a
 pad cannot be plugged with ink.
 
 Open:
-- 4-layer at qty 20; qty 5 is in `ORDERING.md` §8, 2026-11-13;
+- 4-layer at qty 20; qty 5 is in `quotes.md`, 2026-11-13;
 - what JLC does with a 4-layer via that sits closer than 0.35mm to a pad.
 
 ## Order estimate against the €150 threshold, 2026-11-12
@@ -711,7 +711,7 @@ Open:
 Estimate, not a quote: neither layer count fits under €150 at 4 assembled
 boards before a coupon. Assembly overhead decides it, not the layer count.
 
-Basis: the 2026-07-20 itemised quote (`ORDERING.md` §8) for the assembly lines,
+Basis: the 2026-07-20 itemised quote (`archive/rev-a/ordering.md` §8) for the assembly lines,
 with feeders rescaled to 32 parts at €1.336, and today's bare-PCB quotes. The
 4-layer qty 5 price is taken as the qty 10 price. Components are held at the
 rev A €49.62; the three deleted parts are worth cents. The rev B rows include
@@ -733,19 +733,19 @@ Rev A used a €17.46 coupon, and the quote form showed €27 and €18 coupons 
 
 Open:
 - whether JLC measures the threshold before or after a coupon, and in which
-  currency: `ORDERING.md` records the cheap shipping line as capped at $150
+  currency: `archive/rev-a/ordering.md` records the cheap shipping line as capped at $150
   and the import rule at €150;
-- whether JLC collects VAT at checkout under the threshold. `ORDERING.md` says
+- whether JLC collects VAT at checkout under the threshold. `archive/rev-a/ordering.md` says
   so of LCSC and DigiKey, not of JLC;
 - answered 2026-11-13: the 4-layer quote with the assembly dialog is in
-  `ORDERING.md` §8.
+  `quotes.md`.
 
 ## Cost reduction (researched 2026-07-22)
 
 
-Baseline: the €204.94 qty 5 PCB / 4 assembled itemised quote in ORDERING.md §8.
+Baseline: the €204.94 qty 5 PCB / 4 assembled itemised quote in archive/rev-a/ordering.md §8.
 The order landed at €273.93 (€211.93 JLC invoice 2026-07-27 + €62.00 DHL) ≈
-€68.50/assembled board — breakdown in ORDERING.md; the per-unit analysis below
+€68.50/assembled board — breakdown in archive/rev-a/ordering.md; the per-unit analysis below
 reasons from the quote. Three structural facts frame everything: **Economy PCBA
 is unreachable regardless of PCB options** (U1 and U5 are Standard-PCBA-only
 parts, both locked; Economy is also single-sided-placement, ≤50pcs), **X-Ray is
@@ -818,7 +818,7 @@ gated EPD_VCC). Caveat: the −€2.75 assumes the per-Extended-line feeder
 billing the 2026-07-20 quote exhibited — under JLC's *documented*
 Standard-PCBA policy ($1.50 × every unique line, Basic included) the
 swap is feeder-neutral and saves only pennies of part cost. Resolve the
-feeder question (ORDERING.md §3/§4) before counting this saving.
+feeder question (archive/rev-a/ordering.md §3/§4) before counting this saving.
 
 Resolved 2026-11-12: the documented policy is the one that billed rev A
 ([feeder billing](#feeder-billing-resolved-2026-11-12)). The swap is
@@ -910,6 +910,6 @@ derived). Moving a line from Extended to Basic saves only part cost.
 
 Source: USD rates from jlcpcb.com/help/article/pcb-assembly-price, last updated
 2026-10-22, read 2026-11-12. EUR figures and the 35 billed parts from the
-2026-07-20 quote in `ORDERING.md` §8. The check assumes the USD rates did not
+2026-07-20 quote in `archive/rev-a/ordering.md` §8. The check assumes the USD rates did not
 change between the quote and the page. The page gives the fee as "Per system"
 and does not define the unit; per unique line is the reading the quote fits.

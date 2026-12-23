@@ -11,7 +11,7 @@ still reads in the imperative.
 ## 0. What this is / current state
 
 Board description, pin map, jumper tables and bench procedures:
-[`README.md`](../../README.md). Expert-review outcomes: git log (`d842fee`, `f25903e`);
+[`REV-A.md`](../../REV-A.md). Expert-review outcomes: git log (`d842fee`, `f25903e`);
 memory file `project_custom_board.md`.
 
 **Schematic + BOM phase is DONE and verified**: `make check` green = ERC
@@ -22,7 +22,7 @@ invariants, footprints resolve, zero label-over-wire/body overlaps
 
 **PCB phase is DONE**: layout, routing, GND pour + stitching, silkscreen and the
 `make fab` export are all complete (milestone history lives in the git log;
-ordering in [`ORDERING.md`](../../ORDERING.md)). The board is 48×35mm, 2-layer,
+ordering in [`ordering.md`](ordering.md)). The board is 48×35mm, 2-layer,
 DRC-clean at full severity, every net routed. M5 closed 2026-07-12 via
 **complete GUI hand-routing by the user** (after three autorouters — greedy A*,
 PathFinder negotiation, Freerouting — all stalled on the same 12-terminal knot;
@@ -40,8 +40,8 @@ How the project works (generated artifacts, the `make check` gate):
 [`CLAUDE.md`](../../CLAUDE.md); commit style: the root CLAUDE.md. The per-zone
 `pdftoppm` review recipe: the `pcb-edit` skill. Decisions already made:
 charging window, charge current and Standard assembly in CLAUDE.md "Settled
-decisions" and [`ORDERING.md`](../../ORDERING.md) §3; populate-exactly-one pairs,
-jumper defaults and the ~400–500mAh pouch in [`README.md`](../../README.md); target
+decisions" and [`ordering.md`](ordering.md) §3; populate-exactly-one pairs,
+jumper defaults and the ~400–500mAh pouch in [`REV-A.md`](../../REV-A.md); target
 fab JLCPCB.
 
 ## 1. Pre-layout tasks
@@ -354,7 +354,7 @@ Fab export is `make fab`: it renders a git-hash+date-stamped standalone
 board, runs a full-severity DRC, exports JLCPCB gerbers + drill + CPL + BOM,
 zips them, and gates the whole bundle with `verify/check_fab.py`. The order
 checklist — board options, stock re-verification, the rotation/polarity
-preview walk, and archiving — lives in **[`ORDERING.md`](../../ORDERING.md)**
+preview walk, and archiving — lives in **[`ordering.md`](ordering.md)**
 (single home; don't duplicate the stock notes here).
 
 ## 6. First-article bench checklist (PPK2)
@@ -383,7 +383,7 @@ The first two shipped: `THERMOMETER_C6_BOARD` carries the pin map, and
 4178mV against 4200mV sourced). The `4321` stub survives only on the stock XIAO,
 which has no divider.
 
-- New board define: pins per README map (EPD 18–23, gate 14, LED 15,
+- New board define: pins per REV-A.md map (EPD 18–23, gate 14, LED 15,
   divider 2/3, VBUS sense 4, 32k crystal sdkconfig, BMP58x INT config
   int_en=1/int_od=0/drv=0).
 - Implement `read_battery_level()`: shipped, see above.

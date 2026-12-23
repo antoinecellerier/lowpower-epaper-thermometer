@@ -363,7 +363,7 @@ on ≤5V rails — ample.
   0.3mm copper-to-edge rule — accepted with eyes open (V-cut/tab stress on R4 is
   the residual risk; board is routed outline, not V-scored).
 - **Via-in-pad**: 46 untented instances — POFV (epoxy filled & capped) is
-  selected at order time per ORDERING.md, which supersedes tenting. VP-001
+  selected at order time per ordering.md, which supersedes tenting. VP-001
   waived.
 - **Copper presence / antenna**: U5/U6 sensor keepouts correctly restrict pour
   only (thermal isolation); antenna + antenna-margin rule areas enforce the RF
@@ -446,7 +446,7 @@ the stock sweep in Component Summary stands in for order-time risk.
 
 ### Ordering Notes
 2-layer, ENIG, POFV via covering, 1.6mm, JLC economy assembly (all settled in
-ORDERING.md); top-side stencil only; JLC order-number token authored on back
+ordering.md); top-side stencil only; JLC order-number token authored on back
 silk; rotation checklist in `out/fab/rotation-checklist.md` still needs the
 human JLC-preview walk. Closed before the order, 2026-07-20: the assembly tier
 is **Standard** — ENIG and POFV each disable economy — and the back-silk

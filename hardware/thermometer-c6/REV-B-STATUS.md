@@ -23,8 +23,8 @@ are the exception: they need a rev B board to tune.
 | Pins that rev B reuses | untested | [below](#pins-that-rev-b-reuses) |
 | Schematic review, four part changes | R5 taken, R12 stays; U3 pin 5 and R22 undecided | [log](archive/rev-b/design-log.md#schematic-review-2026-12-22) |
 
-[`ORDERING.md`](ORDERING.md) also has to be rewritten for this board first. Its
-settings are rev A's.
+The order procedure, with the settings still to choose, is
+[`ORDERING.md`](ORDERING.md).
 
 ## Pins that rev B reuses
 
@@ -32,7 +32,7 @@ Rev B puts the radio's chip select on GPIO8, a boot strap, its MISO on GPIO16,
 the boot ROM's log output, and the three buttons on GPIO5. The XIAO rig used
 other pins for the radio and has no buttons, so none of the three is tested.
 Rev A brings all of them out on J5. The wiring is in
-[`BRINGUP.md`](BRINGUP.md#phase-3--first-article-measurements-open-items-ppk2--scope).
+[`BRINGUP.md`](BRINGUP.md#rev-bs-reused-pins-on-j5).
 
 | Gate | Expected | Observed | Date |
 |---|---|---|---|
@@ -97,20 +97,19 @@ pricing variant. Full table, placement notes and conditions:
   back-feeds a gated-off panel is unmeasured. The rev A test is in
   `BRINGUP.md`.
 - RF_DIO floats when U7 is not fitted.
-- Firmware and `INTEGRATION.md` still carry the old pins for DIO0, VDIV_EN
-  and EPD_PWR_EN.
+- Firmware still carries rev A's pins for VDIV_EN and EPD_PWR_EN, and has no
+  radio code.
 - Plan V3 shares SCK and MOSI with the panel and is untested.
-- Crystal load: 15 pF per side against a 10 pF crystal, with RF_XTA 8.0 mm
-  and RF_XTB 5.0 mm of track. The frequency error is unmeasured.
+- Crystal load: 15 pF per side against a 10 pF crystal, with RF_XTA 7.4 mm
+  and RF_XTB 4.6 mm of track at `3539021`. The frequency error is unmeasured.
 - 2.4GHz RSSI with U7 13 mm east of U1's centre, against rev A.
 
 ### Layout and thermal
 
-- The crystal's two ground groups have one tie each. Y2.4, C38.2, R30.2 and
-  R31.2 reach ground through one 0.2 mm F.Cu neck.
-- `verify/gnd_islands.py` counts 46 single-via ground ties and 15 narrow
-  necks on the board. J1.2, Q6.1, the SW3 to SW5 rail, U4.2, C33.2, C39.2
-  with C5.2, C19.2 with C20.2 and C14.2 with TP2 have a second via. No
+- The crystal's Y2.2 and C37.2 reach ground through one via.
+- `verify/gnd_islands.py` counts 45 single-via ground ties and 15 narrow
+  necks on the board at `3539021`. J1.2, Q6.1, the SW3 to SW5 rail, U4.2, C33.2, C39.2
+  with C5.2, C19.2 with C20.2 and C14.2 have a second via; TP2 has one. No
   legal spot was found for a second via on the sensor island, at Y2.2 and
   C37.2, at Q5.2 clear of the back-side text, or at the rail's east end.
   The audit's own "stitch-fixable" sites all lie in a pad.
@@ -128,9 +127,9 @@ pricing variant. Full table, placement notes and conditions:
   conflict with VDIV_EN or RF_DIO.
 - Three B.Cu lanes north of U7 fill the gap between two vias at 0.4 mm
   pitch. RF_DIO runs 0.2 mm from U1's west ground-via annuli.
-- 28 mm of signal and power track still has less than 1.0 mm of board
-  outside it, down from 94 mm at `634d825`. The sensor bridge, the lanes
-  north of AE1's pad and Q4's gate account for it.
+- About 15 mm of signal and power track has less than 1.0 mm of board outside
+  it at `3539021`, down from 94 mm at `634d825`. +3V3 and SCL at the sensor,
+  Q4's gate, and U4's PROG and CHG_STAT account for it.
 - 23 right-angle corners remain of 80: 15 pad-entry stubs under 0.25 mm,
   4 on a pad or via centre and 4 at junctions.
 - User review of the routed board in the GUI (filed 2026-11-13, before the
@@ -151,10 +150,9 @@ pricing variant. Full table, placement notes and conditions:
   (`archive/proofs/u7-y2-cpl-rotation/`). U7 carried 270 until then. No JLC
   preview was walked for the new placement.
 - The bare-PCB quotes and the order estimate in the design log are for 45×32mm.
-- `ORDERING.md` and the first-article plan do not cover the radio.
 - `out/hand/` predates this layout.
-- `ORDERING.md` rewritten for 4 layers and plugged vias.
-- Rev B first-article plan in `BRINGUP.md`: floor, refresh, RSSI against rev A,
-  32k rate, self-heat on USB. A nylon screw at H1 is advised, since the hole is
-  about 5 mm from the antenna's north end (filed 2026-11-13).
+- To write: the rev B first-article plan in `BRINGUP.md`, covering floor,
+  refresh, RSSI against rev A, 32k rate, self-heat on USB, and the radio. A
+  nylon screw at H1 is advised, since the hole is about 5 mm from the antenna's
+  north end (filed 2026-11-13).
 - LCSC stock check on the thin parts.

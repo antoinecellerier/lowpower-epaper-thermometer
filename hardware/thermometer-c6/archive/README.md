@@ -9,6 +9,7 @@ in them can be out of date.
 | Path | What it is |
 |---|---|
 | [`order-2026-07-20/`](rev-a/order-2026-07-20/README.md) | The files JLCPCB built the boards from, JLC's previews, X-rays, provenance |
+| [`ordering.md`](rev-a/ordering.md) | The rev A order checklist, itemised quote and landed cost |
 | [`first-article.md`](rev-a/first-article.md) | Bring-up of board 1, Phases 0 to 2, and Phase 3 items closed since |
 | [`rev-a-schematic.pdf`](rev-a/rev-a-schematic.pdf) | The rev A schematic, with its [`.kicad_sch`](rev-a/rev-a-schematic.kicad_sch) |
 | [`schematic-verification.md`](rev-a/schematic-verification.md) | Pre-order schematic sign-off, 2026-07-20 |
@@ -30,7 +31,8 @@ them is tag `rev-a-schematic`; regenerate there with `make pdf`.
 | Path | What it is |
 |---|---|
 | [`review-kicad-happy.md`](rev-b/review-kicad-happy.md) | Design review run 3, 2026-11-12, before the radio was added |
-| [`quote-2026-11-13/`](rev-b/quote-2026-11-13/) | JLC quote screenshots, 2-layer and 4-layer, before the radio was added |
+| [`design-log.md`](rev-b/design-log.md) | Investigations, simulations and decisions behind rev B |
+| [`quotes.md`](rev-b/quotes.md) | JLC quotes of 2026-11-13, 2-layer and 4-layer, before the radio was added; screenshots in [`quote-2026-11-13/`](rev-b/quote-2026-11-13/) |
 | [`scripts-2026-11-12/`](rev-b/scripts-2026-11-12/README.md) | One-off scripts from the routing session |
 
 ## Shared by both revisions

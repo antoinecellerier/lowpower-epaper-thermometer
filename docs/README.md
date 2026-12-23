@@ -20,7 +20,7 @@ conditions. Style for everything here: `.claude/rules/docs-style.md`.
 | [sim-fidelity-todo.md](sim-fidelity-todo.md) | Gaps between `tools/sim` and the device renderer | open items |
 | [captures/](captures/) | PPK2 screenshots cited from `notes.md` | evidence |
 | [mockups/](mockups/) | Drawings cited from `heater-display-design.md`, not photos of a panel | design |
-| [photos/](photos/) | Prototype and rev A board photos, and a KiCad render of rev B | evidence |
+| [photos/](photos/) | Prototype and rev A board photos, and KiCad renders of rev A and rev B | evidence |
 | [../hardware/datasheets/](../hardware/datasheets/README.md) | Panel and carrier vendor PDFs, panel readback findings | reference |
 
 ## Archive

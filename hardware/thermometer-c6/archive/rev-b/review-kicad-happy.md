@@ -17,7 +17,7 @@ The checkout was fetched and left unmodified. The same suite was also run at
 `f765dc0` on the same board, into `2026-11-12_2227/v2.1.0/`, to separate tool
 changes from board changes.
 
-What changed since Run 2 (per `REV-B.md` scope table): rev B is a full
+What changed since Run 2 (per `design-log.md` scope table): rev B is a full
 re-layout. The board is 4 layers: F.Cu signals, In1 and In2 solid GND, B.Cu
 second signal layer with a GND pour. The stackup is JLC04161H-7628, 1.6mm. The
 outline is 45×32mm. No via sits in a pad except the nine GND vias in U1's
@@ -84,16 +84,16 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 | Finding | Location | Disposition |
 |---|---|---|
 | SS-001 MPN coverage 0/34 | BOM | Overridden (Run 1): LCSC codes are the JLC sourcing identity |
-| FD-001 no fiducials on F.Cu | board | Accepted: JLC builds the panel with rails and fiducials (`REV-B.md` layout constraints, `ORDERING.md` §8). Untriaged in Run 2 |
+| FD-001 no fiducials on F.Cu | board | Accepted: JLC builds the panel with rails and fiducials (`REV-B.md` layout constraints, `archive/rev-a/ordering.md` §8). Untriaged in Run 2 |
 | PM-002 SW1/SW2 0.1mm, U4 0.2mm, R10/R11 0.31mm from edge | north and south edges | Accepted by design, pads pass. These are courtyard or body figures. Nearest pads: SW1/SW2 0.60mm, U4 0.60mm, R10/R11 0.41mm to the north edge. DRC copper-edge minimum is 0.3mm and JLC's routed-edge minimum is 0.2mm. SW1/SW2 are side-actuated (Run 1) |
-| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. Judged at the 4MHz EPD SPI of the time; with the T81 it runs at 13.3MHz since 2026-12-22, re-judged with the same result ([REV-B.md](design-log.md#panel-spi-at-133-mhz-2026-12-22)). See the antipad slot below |
+| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. Judged at the 4MHz EPD SPI of the time; with the T81 it runs at 13.3MHz since 2026-12-22, re-judged with the same result ([design-log.md](design-log.md#panel-spi-at-133-mhz-2026-12-22)). See the antipad slot below |
 
 ### Warnings
 
 | Finding | Location | Disposition |
 |---|---|---|
 | EMC RP-001 ×11 (SDA, SCL, EPD_MOSI, EPD_CS, EPD_RST, EPD_PWR_EN, LED_STATUS, UART_TX, Net-(Q2-G), PREVGH, PREVGL) | F.Cu↔B.Cu vias | Real, negligible: the return moves In1→In2, both GND. I2C vias sit 2.57-3.33mm from a GND via. I2C runs at 400kHz (`BMP58xSensor.cpp:258`) |
-| EMC GP-001 SDA 90.7% reference coverage over 55.7mm | U5 island and via antipads | Accepted: about 2mm of SDA and 1.75mm of SCL run on the island, which has no pour on any layer (`REV-B.md` Sensor row). The remainder are via antipads (below) |
+| EMC GP-001 SDA 90.7% reference coverage over 55.7mm | U5 island and via antipads | Accepted: about 2mm of SDA and 1.75mm of SCL run on the island, which has no pour on any layer (`design-log.md` Sensor row). The remainder are via antipads (below) |
 | EMC DC-001 U3 nearest decoupling 5.1mm (C5) | U3 (28.10,20.80) | Noise at pad level: C5.1 sits 3.44mm from U3.5, so no change |
 | EMC CK-003 EPD_SCK within 1.5mm of J4 | J4 | Noise: J4 is the net's destination |
 | EMC CK-003 XTAL_32K_P/N 8.4/9.2mm from J1 | J1 | Noise: 32.768kHz |
@@ -117,7 +117,7 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 - LC-DET C16/L1 "LC filter at 23kHz": misclassification. C16 is the
   charge-pump flying cap on EPD_SW.
 - PM-002 U1 0.05mm from edge: by design. The antenna end sits at the west
-  edge (`REV-B.md` Antenna row).
+  edge (`design-log.md` Antenna row).
 - IO-002 J4 2 GND pins: noise. The panel fixes the FPC pinout.
 - VD-004 C5 50V, R5 0402: cosmetic (Run 2).
 
@@ -131,7 +131,7 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 | Antenna keep-out | rule area x 0-4.85, y 7.45-20.85: 0 tracks, 0 vias, 0.000mm² GND fill on In1, In2 and B.Cu. Margin x 4.85-6.55 carries 22.78mm² fill on In1 and In2 | Clean. The margin pour is allowed by its rule |
 | Decoupling | U1: C8 1.67mm, C7 1.98mm (centre to centre). U5: C12 1.14mm, C13 1.16mm. U2: C4 1.53mm, C3 2.25mm. U4 VBAT: C6 3.33mm | Placement OK. C3/C4 GND return is action 3 |
 | I2C run | SDA 55.7mm (B.Cu 46.1mm), SCL 53.9mm (B.Cu 45.7mm). They run side by side on B.Cu at 0.20-0.22mm edge gap. 4.7k pull-ups at R10/R11 (35.2-36.2,1.24) | Trace capacitance is an estimate of 5-6pF per line, so rise time stays well inside 300ns. The parallel run is the first suspect if bus errors appear |
-| Sensor island | +3V3, SCL and SDA cross the north bridge on F.Cu at y 0.6/1.0/1.4. Island GND is fed by one 0.25mm B.Cu track (40.65,1.60)→(43.50,4.45) | By design (`REV-B.md` Sensor row). gnd_islands lists that track as the island's sole tie |
+| Sensor island | +3V3, SCL and SDA cross the north bridge on F.Cu at y 0.6/1.0/1.4. Island GND is fed by one 0.25mm B.Cu track (40.65,1.60)→(43.50,4.45) | By design (`design-log.md` Sensor row). gnd_islands lists that track as the island's sole tie |
 | Bench pads | 1.5mm bare pads. TP1 (F.Cu, GND) sits 0.22mm from a +3V3 track. TP2-TP8 (B.Cu) sit 0.39-0.50mm from other-net copper | No finding from any analyzer. DRC clean |
 | DFM vs JLC 4-layer | min track 0.15mm: one GND link (16.30,8.20)→(15.24,9.36), 1.6mm. Drills 0.3mm (116 vias). Vias 0.5/0.3 and 0.6/0.3. J3 shell slots 0.6mm, ring 0.2mm | All inside JLC's multilayer page (read 2026-11-12): track 0.09mm, via 0.15/0.25mm, plated slot 0.35mm, routed edge 0.2mm |
 
@@ -171,7 +171,7 @@ datasheet Deep Review layer was not re-executed.
    sits 29.4mm in a straight line from U4.4 (3.81,29.15). On rev A the two
    parts were 13.6mm apart, centre to centre (`rev-a` `pcb_layout.py`). The
    MCP73831 typical application puts CIN on VDD. Add a C98192 4.7µF at U4.4
-   (same BOM line). The hot-plug ring stays the measurement `REV-B.md` D7 row
+   (same BOM line). The hot-plug ring stays the measurement `design-log.md` D7 row
    names.
 2. Plane antipads. Set a zone clearance near the board's 0.15mm minimum
    clearance in `add_zones`. This closes the 5.3×1.4mm slot at U1 and the USB

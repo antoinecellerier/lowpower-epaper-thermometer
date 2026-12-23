@@ -14,7 +14,7 @@ for the rev A `3ed40fe` bundle uploaded 2026-07-20.
 - `smt-preview-*.png` — JLC's panelized 2D assembly renders (top/bottom,
   with and without designator overlay). Render color is JLC's generic
   green; the ordered finish is white mask / black silk (deliberate, see
-  ORDERING.md).
+  [`ordering.md`](../../ordering.md)).
 
 Pre-confirmation verification (2026-07-22): upload byte-identity; order
 params vs settled decisions (2L FR-4 1.6mm 1oz, ENIG, resin-plugged vias,

@@ -1,7 +1,7 @@
 # Schematic verification record — rev A pre-order sign-off
 
 **Date:** 2026-07-20. **Scope:** schematic only (PCB/DRC covered by the
-`make fab` gate, see ORDERING.md). **Verdict: no order-blocking error found.**
+`make fab` gate, see ordering.md). **Verdict: no order-blocking error found.**
 
 Method: `make check` (mechanical gate) plus four independent review passes
 (power chain / MCU+sensors / EPD interface / meta cross-check), each working

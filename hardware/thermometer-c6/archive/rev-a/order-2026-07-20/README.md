@@ -26,8 +26,8 @@ WAIVED=0** at full severity (the first strict pass with zero waivers),
 **The order number is deliberately NOT recorded here** — the owner asked to
 keep it out of the repo. This is a choice, not an omission; do not "fix" it.
 
-**Options ordered** (the checklist for the next order is
-[`ORDERING.md` §2 and §3](../../../ORDERING.md#2-board-fabrication-options)).
+**Options ordered** (checklist:
+[`ordering.md` §2 and §3](../ordering.md#2-board-fabrication-options)).
 5 PCBs / 4 assembled. FR-4, 2 layers, 1.6mm, 1oz outer,
 TG135, min via 0.3mm, outline tolerance ±0.2mm. **ENIG** (1 U"). **Via
 covering: Epoxy Filled & Capped (POFV)**, horizontal electroless copper
@@ -43,9 +43,9 @@ the panel to 70×71mm for its own edge rails; depanel-before-delivery Yes.
 X-Ray inspection auto-added.
 
 **Cost.** The itemised quote, the coupon, the shipping cap and the landed
-total are [`ORDERING.md` §8](../../../ORDERING.md#8-quote-history); the two
+total are [`ordering.md` §8](../ordering.md#8-quote-history); the two
 charges quoted only after review (Depanel, and the PCBA remark charged after
-their engineer reads it) are §8 and [§3](../../../ORDERING.md#3-assembly-options).
+their engineer reads it) are §8 and [§3](../ordering.md#3-assembly-options).
 
 **Known items carried into the order, all consciously accepted:**
 - **J3 (USB-C) renders ~1.3mm off its land in JLC's preview.** Established as

@@ -368,5 +368,44 @@ evening, all on one release build (`753afbc` on 3 and 4, `11cd8dd` on board
 2; the commits between are documentation only, so the firmware is identical).
 Board 3 was the last board reachable on USB. The FPC-in/out floor pair
 capture, the ~2 h that would explain board 2's 19.05 µA floor against board
-1's 18.3 µA, was rigged and ready and was traded for the soak start; it stays
-open in `BRINGUP.md`. From then on board 2 carried the whole campaign.
+1's 18.3 µA, was rigged and ready and was traded for the soak start; it was
+taken on 2026-12-22, below. From then on board 2 carried the whole campaign.
+
+## Bench items closed on board 1, 2026-12-22
+
+The last three were gates for ordering rev B, measured on a rev A board.
+
+- [x] **Warm sleep floor**, board 1, 2026-12-22: 22.2 µA at 40 °C, of which D2
+      1.3 µA, so the SS14 stays
+      ([notes.md](../../../../docs/notes.md#board-1--t81-sleep-floor-and-d2s-leakage-from-33-to-43-c-2026-12-22)).
+- [x] **FPC-in/out floor pair**, board 1, 2026-12-22: 17.28 µA in, 17.26 µA out
+      ([notes.md](../../../../docs/notes.md#board-1--t81-sleep-floor-with-the-panel-in-and-out-and-a-longer-redraw-2026-12-22)).
+      The panel does not explain board 2's 19.05 µA against board 1's 18.3 µA.
+- [x] **VBUS leakage at room temperature, a rev B order gate.** Done on board 1,
+      2026-12-22. Battery in,
+      USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
+      above is its warm half. Expected values are in
+      [rev B design log](../rev-b/design-log.md#sleep-floor-gap).
+- [x] **VBUS back-feed on battery, a rev B order gate.** Cause confirmed on
+      board 1, 2026-12-22: the chip's USB pull-ups. Firmware fix `7e6822b`
+      confirmed the same day; the margin it buys is in the
+      [sweep](../../../../docs/notes.md#board-1--t81-brownout-sweep-with-and-without-the-usb-pull-up-fix-2026-12-22).
+      The gates are in
+      [rev B design log](../rev-b/design-log.md#vbus-back-feed-on-battery-2026-12-22).
+- [x] **Schematic review checks, a rev B order gate.** Expected values are in
+      [rev B design log](../rev-b/design-log.md#schematic-review-2026-12-22).
+      - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
+            VBUS and GPIO4 (J5 pin 6) on USB. Board 1, 2026-12-22.
+      - [x] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
+            Board 1, 2026-12-22: no reset, one try timed by hand.
+      - [x] R12 rework: dropped, R12 stays at 10k (2026-12-22).
+
+## Soak results carried into rev B
+
+The two BMP581s on
+boards 2 and 4 agreed closely over 279 hours in the same air
+([clock-drift.md](../../../../docs/clock-drift.md#bmp581-part-to-part-in-situ-boards-2-vs-4-2026-08-11--2026-08-23))
+and their packs discharged alike
+([notes.md](../../../../docs/notes.md#rev-a-discharge-on-battery-read-at-harvest-2026-08-23)).
+Part-to-part spread on this board is small everywhere it has been measured
+except the crystal.
