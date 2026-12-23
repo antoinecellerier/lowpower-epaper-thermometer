@@ -19,7 +19,7 @@ options, quote comparison, CPL rotation checks, the PCBA remark — is
 `make fab` is the whole pipeline and it gates itself at three points:
 
 1. **`make check`** must pass first (it is a prerequisite).
-2. **A clean git tree.** The target refuses a dirty tree so the `rev A <hash>
+2. **A clean git tree.** The target refuses a dirty tree so the `rev <x> <hash>
    <date>` silk stamp names the exact committed source. `FAB_FORCE=1` downgrades
    this to a warning that says the stamp is a lie. It also does a defensive
    `git checkout --` of the board first, so non-byte-stable zone-fill noise
@@ -61,13 +61,13 @@ Before adding a waiver, prove the geometry is correct — numerically, per the
   into the throwaway `out/fab/board/` copy — a file cannot contain the hash of
   the commit that contains it.
 - `check_fab` asserts the **committed** board carries no stamp. That is what
-  makes `rev A <hash> <date>` on a physical board name an exact commit.
+  makes `rev <x> <hash> <date>` on a physical board name an exact commit.
 - **Never bump `REV` retroactively.** The stamp is physically on boards already
   built, and `archive/rev-*/order-*/` describes them.
 
 ## After an order
 
-Archive the exact bundle that was ordered under `archive/rev-<x>/order-<date>/` —
-production files, BOM, CPL, rotation checklist, and the JLC order-page
+Archive the exact bundle that was ordered under
+`archive/rev-<x>/order-<date>/` — production files, BOM, CPL, rotation checklist, and the JLC order-page
 screenshots. That directory is the only record of what a physical board actually
 is; the repo moves on.

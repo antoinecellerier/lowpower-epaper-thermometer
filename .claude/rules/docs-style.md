@@ -76,11 +76,15 @@ Prose may be rewritten around unchanged data. Gate it with `tools/docs/docinv.py
 | `captures/`, `photos/` | every PPK2 screenshot and photo; cite by relative path so the link opens |
 | `README.md` | index, one row per doc with a status; a new doc adds its row |
 | `archive/` | finished or abandoned work, moved here with a banner stating the outcome; never deleted |
-| `hardware/thermometer-c6/README.md` | board reference; opens with the doc table (one row per doc with a status), a new doc adds its row |
-| `hardware/thermometer-c6/BRINGUP.md` | the live bench queue and per-board state; a closed phase moves to `hardware/thermometer-c6/archive/` |
-| `hardware/thermometer-c6/archive/` | routing snapshots, orders, closed bring-up phases; an order directory describes boards that exist and is append-only |
-| `hardware/datasheets/` | vendor PDFs for every panel and carrier, and the panel readback findings |
+| `hardware/thermometer-c6/README.md` | landing page for a newcomer: at a glance, rev A against rev B, safety, links by task; a new doc adds its row; detail goes elsewhere |
+| `hardware/thermometer-c6/REV-A.md`, `REV-B.md` | reference for one revision each, never mixed; frozen once that board is built; past ~250 lines the largest section gets its own file |
+| `hardware/thermometer-c6/REV-B-STATUS.md` | what is left before rev B is ordered |
+| `hardware/thermometer-c6/BRINGUP.md` | the live bench queue and per-board state; a closed phase moves to `hardware/thermometer-c6/archive/rev-a/` |
+| `hardware/thermometer-c6/archive/` | finished work under `rev-a/` or `rev-b/`, part proofs shared in `proofs/`; an order directory describes boards that exist and is append-only |
+| `hardware/datasheets/` | vendor PDFs for every panel and carrier, the panel readback findings, and the DESPI-C02 booster and FPC pinout |
 
 `readme.md` gets a one-line pointer to the logbook, never the finding.
 A hardware doc carries board state and links the logbook entry that holds the
-measured figure; it does not restate the figure.
+measured figure; it does not restate the figure. The one exception is the at a
+glance table of `hardware/thermometer-c6/README.md`: when a newer entry
+supersedes a figure there, update the row and its link.

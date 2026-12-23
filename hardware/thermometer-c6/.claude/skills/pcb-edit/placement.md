@@ -5,7 +5,8 @@ this checklist and tick each step; do not start a step with the one before
 it open.
 
 - [ ] **1. Constraints.** Fab minimums, vendor placement rules and the layer
-      decision are in `REV-B.md` before any part moves.
+      decision are in `REV-B.md` ("Layout constraints") and `REV-B-STATUS.md`
+      before any part moves.
 - [ ] **2. Anchors.** Outline, module, connectors, buttons, mounting holes,
       sensor island. Unrouted; DRC shows nothing but open connections.
 - [ ] **3. Regroup small parts per area**, scored with `verify/crossings.py`:

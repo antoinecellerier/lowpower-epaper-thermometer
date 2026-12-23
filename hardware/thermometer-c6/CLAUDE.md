@@ -15,21 +15,22 @@
 
 ## Where the project is
 
-**rev A is in hand and working**: ordered 2026-07-20
-(`archive/rev-a/order-2026-07-20/`), first article passed 2026-07-29, boards 1, 2 and
-4 off soak since 2026-08-23. **Current phase: `BRINGUP.md` Phase 3, open items.**
+**rev A is in hand and working**: tag `rev-a`, order in
+`archive/rev-a/order-2026-07-20/`. **Current phase: `BRINGUP.md` Phase 3, open
+items**; it also says where each board is.
 
 **rev B is routed and gate-clean, not ordered**; the generator on master
-describes it (`REV-B.md`: scope, layout state, open items). rev A: tag `rev-a`.
+describes it. What is left: `REV-B-STATUS.md`.
 
 | Doc | For |
 |---|---|
-| `README.md` | design rationale, pin map, jumper tables, bench procedures — read first for anything electrical |
-| `BRINGUP.md` | **the bench queue and board state**; the closed first article is `archive/rev-a/first-article.md` |
+| `README.md` | landing page for people: at a glance, rev A against rev B, design rationale |
+| `REV-A.md`, `REV-B.md` | **pin map, pads, bench rules, one file per revision** — read the right one first for anything electrical; TP and GPIO names mean different things on each |
+| `BRINGUP.md` | **the bench queue and board state** (rev A) |
+| `REV-B-STATUS.md` | rev B scope, order blockers, open items |
 | `ORDERING.md` | fab/assembly decisions and the JLCPCB order walk |
-| `REV-B.md` | rev B scope, decisions and the research behind them |
 | `HAND-ROUTING.md` | the GUI → generator harvest loop |
-| `EE-PRIMER.md`, `archive/rev-a/schematic-verification.md`, `archive/rev-a/review-kicad-happy.md` | background and review records |
+| `archive/README.md` | index of finished work by revision; rev B's investigations are `archive/rev-b/design-log.md` |
 
 Skills in `.claude/skills/`: **`pcb-edit`** (board edits, DRC, geometry traps,
 `verify/` tools), **`trace-tidy`** (the copper clean-up loop and its attempts
@@ -58,8 +59,8 @@ change run **`make gate`**: every check on the 4-layer board, then on the
 2-layer variant, which can fail where the other passes (`pcb-edit` skill).
 
 A circuit-intent change touches three files together: `generator/circuit.py`,
-`verify/invariants.py` (an independent restatement of the intent) and the README
-tables.
+`verify/invariants.py` (an independent restatement of the intent) and the tables
+in `REV-B.md`. `REV-A.md` is frozen; a new revision gets its own file.
 
 ## Physical reality beats inference
 
@@ -90,7 +91,8 @@ Orientation and footprint claims are where this board has gone wrong most often.
 
 **Only the LETTER is committed**; hash and date are injected at fab export, so a
 stamp on a physical board names an exact commit (`pcb-fab` skill). **Never bump
-`REV` retroactively**: built boards carry it; `archive/rev-*/order-*/` describes them.
+`REV` retroactively**: built boards carry it; `archive/rev-*/order-*/`
+describes them.
 
 ## Conventions & traps
 
@@ -114,7 +116,7 @@ The reasoning lives in the cited file; this list exists to stop re-litigation.
 - 4 layers (F.Cu signals, In1/In2 GND, B.Cu second signal layer), plugged
   vias, no via in a pad except the exposed GND pads of U1 and U7, bare bench
   pads listed in `verify/check_pcb.py` `TEST_POINTS` and no other test points
-  (`REV-B.md`, `verify/via_rules.py`).
+  (`REV-B-STATUS.md`, `verify/via_rules.py`).
 - **No order mark** — JLC discontinued the order-number-at-a-specified-position
   service (`ORDERING.md`).
 - LDO not buck; 100mA charge; indoor-only charging 0–45°C (silkscreen)
