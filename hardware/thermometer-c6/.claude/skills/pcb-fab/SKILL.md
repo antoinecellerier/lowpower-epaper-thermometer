@@ -63,11 +63,11 @@ Before adding a waiver, prove the geometry is correct — numerically, per the
 - `check_fab` asserts the **committed** board carries no stamp. That is what
   makes `rev A <hash> <date>` on a physical board name an exact commit.
 - **Never bump `REV` retroactively.** The stamp is physically on boards already
-  built, and `archive/order-*/` describes them.
+  built, and `archive/rev-*/order-*/` describes them.
 
 ## After an order
 
-Archive the exact bundle that was ordered under `archive/order-<date>/` —
+Archive the exact bundle that was ordered under `archive/rev-<x>/order-<date>/` —
 production files, BOM, CPL, rotation checklist, and the JLC order-page
 screenshots. That directory is the only record of what a physical board actually
 is; the repo moves on.

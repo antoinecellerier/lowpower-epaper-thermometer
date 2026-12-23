@@ -16,7 +16,7 @@
 ## Where the project is
 
 **rev A is in hand and working**: ordered 2026-07-20
-(`archive/order-2026-07-20/`), first article passed 2026-07-29, boards 1, 2 and
+(`archive/rev-a/order-2026-07-20/`), first article passed 2026-07-29, boards 1, 2 and
 4 off soak since 2026-08-23. **Current phase: `BRINGUP.md` Phase 3, open items.**
 
 **rev B is routed and gate-clean, not ordered**; the generator on master
@@ -25,11 +25,11 @@ describes it (`REV-B.md`: scope, layout state, open items). rev A: tag `rev-a`.
 | Doc | For |
 |---|---|
 | `README.md` | design rationale, pin map, jumper tables, bench procedures — read first for anything electrical |
-| `BRINGUP.md` | **the bench queue and board state**; the closed first article is `archive/bringup-rev-a-first-article.md` |
+| `BRINGUP.md` | **the bench queue and board state**; the closed first article is `archive/rev-a/first-article.md` |
 | `ORDERING.md` | fab/assembly decisions and the JLCPCB order walk |
 | `REV-B.md` | rev B scope, decisions and the research behind them |
 | `HAND-ROUTING.md` | the GUI → generator harvest loop |
-| `EE-PRIMER.md`, `SCHEMATIC-VERIFICATION.md`, `REVIEW-KICAD-HAPPY.md` | background and review records |
+| `EE-PRIMER.md`, `archive/rev-a/schematic-verification.md`, `archive/rev-a/review-kicad-happy.md` | background and review records |
 
 Skills in `.claude/skills/`: **`pcb-edit`** (board edits, DRC, geometry traps,
 `verify/` tools), **`trace-tidy`** (the copper clean-up loop and its attempts
@@ -90,7 +90,7 @@ Orientation and footprint claims are where this board has gone wrong most often.
 
 **Only the LETTER is committed**; hash and date are injected at fab export, so a
 stamp on a physical board names an exact commit (`pcb-fab` skill). **Never bump
-`REV` retroactively**: built boards carry it; `archive/order-*/` describes them.
+`REV` retroactively**: built boards carry it; `archive/rev-*/order-*/` describes them.
 
 ## Conventions & traps
 

@@ -1,17 +1,17 @@
 # BRINGUP.md — rev A bench queue
 
 Open measurements on the rev A boards, and where each board is. The first
-article (Phases 0–2 on board 1, the X-rays and every Phase 3 item closed
-since) is
-[`archive/bringup-rev-a-first-article.md`](archive/bringup-rev-a-first-article.md).
-Measured figures live in the logbooks; an item links the entry it depends on.
-Items tagged [REVIEW-KICAD-HAPPY ○], [SCHEMATIC-VERIFICATION] and [README] came
-from the open rows of `REVIEW-KICAD-HAPPY.md`, `SCHEMATIC-VERIFICATION.md`, the
-README bench procedures and the placement verification in
-[`archive/order-2026-07-20/jlc-production-files/`](archive/order-2026-07-20/jlc-production-files/).
+article (Phases 0–2 on board 1, the X-rays and every Phase 3 item closed since)
+is [`archive/rev-a/first-article.md`](archive/rev-a/first-article.md). Measured
+figures live in the logbooks; an item links the entry it depends on. Items
+tagged [REVIEW-KICAD-HAPPY ○], [SCHEMATIC-VERIFICATION] and [README] came from
+the open rows of `archive/rev-a/review-kicad-happy.md`,
+`archive/rev-a/schematic-verification.md`, the README bench procedures and the
+placement verification in
+[`archive/rev-a/order-2026-07-20/jlc-production-files/`](archive/rev-a/order-2026-07-20/jlc-production-files/).
 A new board runs Phases 0–2 in order (the archive record is the checklist);
-Phase 3 measurements are taken once; the remaining boards of a batch get a
-quick Phase 0–1 pass.
+Phase 3 measurements are taken once; the remaining boards of a batch get a quick
+Phase 0–1 pass.
 
 Bench ground rules (README): **never back-feed TP4 (3V3)**. RT9080 forbids
 VOUT > VIN + 0.3V and EN=0 active-discharges at ~80Ω; inject bench power only

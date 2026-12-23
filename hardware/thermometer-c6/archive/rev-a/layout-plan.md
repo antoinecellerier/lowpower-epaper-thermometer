@@ -3,7 +3,7 @@
 **Both phases closed.** The PCB was finished and ordered 2026-07-20; the boards
 landed 2026-07-29 and board 1 is in service. Kept as the record of how the
 layout was planned and what was decided. The live checklist is
-[`BRINGUP.md`](BRINGUP.md).
+[`BRINGUP.md`](../../BRINGUP.md).
 
 Written as self-contained instructions for a fresh session, which is why it
 still reads in the imperative.
@@ -11,7 +11,7 @@ still reads in the imperative.
 ## 0. What this is / current state
 
 Board description, pin map, jumper tables and bench procedures:
-[`README.md`](README.md). Expert-review outcomes: git log (`d842fee`, `f25903e`);
+[`README.md`](../../README.md). Expert-review outcomes: git log (`d842fee`, `f25903e`);
 memory file `project_custom_board.md`.
 
 **Schematic + BOM phase is DONE and verified**: `make check` green = ERC
@@ -22,14 +22,14 @@ invariants, footprints resolve, zero label-over-wire/body overlaps
 
 **PCB phase is DONE**: layout, routing, GND pour + stitching, silkscreen and the
 `make fab` export are all complete (milestone history lives in the git log;
-ordering in [`ORDERING.md`](ORDERING.md)). The board is 48×35mm, 2-layer,
+ordering in [`ORDERING.md`](../../ORDERING.md)). The board is 48×35mm, 2-layer,
 DRC-clean at full severity, every net routed. M5 closed 2026-07-12 via
 **complete GUI hand-routing by the user** (after three autorouters — greedy A*,
 PathFinder negotiation, Freerouting — all stalled on the same 12-terminal knot;
-see PATHFINDER-NOTES.md). The copper now lives wholesale in
+see pathfinder-notes.md). The copper now lives wholesale in
 `generator/pcb_routes.py` (HAND_ROUTED sentinel; `make route` refuses to touch
-it; as-routed snapshot in [`archive/`](archive/)). Copper edits go through the
-GUI round-trip in [`HAND-ROUTING.md`](HAND-ROUTING.md) or direct polyline edits
+it; as-routed snapshot in [`archive/`](../)). Copper edits go through the
+GUI round-trip in [`HAND-ROUTING.md`](../../HAND-ROUTING.md) or direct polyline edits
 in `pcb_routes.py`, gated by DRC (`verify/drc_summary.py --gate` +
 `verify/check_pcb.py`). The M5-state sections and corridor surveys below are
 HISTORICAL archaeology. The topology-driven simplification (report
@@ -37,11 +37,11 @@ HISTORICAL archaeology. The topology-driven simplification (report
 are all done.
 
 How the project works (generated artifacts, the `make check` gate):
-[`CLAUDE.md`](CLAUDE.md); commit style: the root CLAUDE.md. The per-zone
+[`CLAUDE.md`](../../CLAUDE.md); commit style: the root CLAUDE.md. The per-zone
 `pdftoppm` review recipe: the `pcb-edit` skill. Decisions already made:
 charging window, charge current and Standard assembly in CLAUDE.md "Settled
-decisions" and [`ORDERING.md`](ORDERING.md) §3; populate-exactly-one pairs,
-jumper defaults and the ~400–500mAh pouch in [`README.md`](README.md); target
+decisions" and [`ORDERING.md`](../../ORDERING.md) §3; populate-exactly-one pairs,
+jumper defaults and the ~400–500mAh pouch in [`README.md`](../../README.md); target
 fab JLCPCB.
 
 ## 1. Pre-layout tasks
@@ -97,7 +97,7 @@ the Makefile has `drc` and `fab`.
 
 Intent, not mechanism. The clearances DRC enforces (0.2mm netclass, not the
 0.15 board minimum), the min-width DRU rules, the geometry traps and the
-router's ordering semantics are in [`CLAUDE.md`](CLAUDE.md) — that is the operative
+router's ordering semantics are in [`CLAUDE.md`](../../CLAUDE.md) — that is the operative
 reference, and it is loaded automatically.
 
 - 2 layers: top = components + signal, bottom = as-unbroken-as-possible GND
@@ -330,7 +330,7 @@ says C14 has no other legal window. That via's F.Cu annulus must clear
 `~BAT_IN`, so its centre is at y ≥ 23.65; its B.Cu halo then ends at 24.275,
 and VBAT's lane starts at 24.575. **0.30mm.** `EPD_VCC`'s spine to `L2.1` and
 `C14.1` is load-bearing and lives there; do not try to shorten it (see the
-island-seeding rule in [`CLAUDE.md`](CLAUDE.md)).
+island-seeding rule in [`CLAUDE.md`](../../CLAUDE.md)).
 
 **South corridor — 4 lanes (TP7 moved).** F.Cu down the **x17.10..19.15**
 column (4 lanes now that R7 is gone — the only place a bundle crosses VBAT's
@@ -354,13 +354,13 @@ Fab export is `make fab`: it renders a git-hash+date-stamped standalone
 board, runs a full-severity DRC, exports JLCPCB gerbers + drill + CPL + BOM,
 zips them, and gates the whole bundle with `verify/check_fab.py`. The order
 checklist — board options, stock re-verification, the rotation/polarity
-preview walk, and archiving — lives in **[`ORDERING.md`](ORDERING.md)**
+preview walk, and archiving — lives in **[`ORDERING.md`](../../ORDERING.md)**
 (single home; don't duplicate the stock notes here).
 
 ## 6. First-article bench checklist (PPK2)
 
 Superseded by the checklist that was run, with its results:
-[`archive/bringup-rev-a-first-article.md`](archive/bringup-rev-a-first-article.md);
+[`archive/rev-a/first-article.md`](first-article.md);
 where the two disagree, that record wins. What only this draft held: item 1
 was run through J1 rather than J2; the sleep floor was to be compared with the
 15.5–19 µA dev-rig baselines, with SS14 reverse leakage at temperature (swap to

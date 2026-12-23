@@ -46,7 +46,7 @@ rewritten.
 Drafted 2026-07-18; the order was paid 2026-07-20 and the boards landed
 2026-07-29. Every item is closed. The dispositions taken and the as-built
 state are the archive's
-[known items carried into the order](archive/README.md#order-2026-07-20--the-rev-a-production-order-first-order);
+[known items carried into the order](archive/rev-a/order-2026-07-20/README.md);
 the J3 datum and land derivation is recorded there too.
 
 | Item | Raised | Disposition | Closed |
@@ -180,7 +180,7 @@ JLC's part API — the BOM dialog is still ground truth at order time):
 
 - [ ] In JLC's component-placement preview, walk `out/fab/rotation-checklist.md`
       row by row (22 orientation-critical parts; the 2026-07-20 copy is
-      [`archive/order-2026-07-20/rotation-checklist.md`](archive/order-2026-07-20/rotation-checklist.md)). **The preview is ground
+      [`archive/rev-a/order-2026-07-20/rotation-checklist.md`](archive/rev-a/order-2026-07-20/rotation-checklist.md)). **The preview is ground
       truth** — the correction table in `generator/fab_cpl.py` is a first guess,
       and the SOT-23 family carries a known community-table conflict.
 - [ ] On a mismatch: adjust the part's delta in `fab_cpl.py`, mark the entry
@@ -194,10 +194,11 @@ JLC's part API — the BOM dialog is still ground truth at order time):
 ## 7. Archive after submitting
 
 - [ ] Copy the exact uploaded zip + CPL + BOM + the ticked
-      `rotation-checklist.md` into `archive/order-<YYYY-MM-DD>/`.
-- [ ] Append a provenance entry to [`archive/README.md`](archive/README.md):
-      commit hash, stamp, JLC order number, and the options chosen (ENIG /
-      POFV / order-number position).
+      `rotation-checklist.md` into `archive/rev-<x>/order-<YYYY-MM-DD>/`.
+- [ ] Add a provenance `README.md` to the order directory and a row to
+      [`archive/README.md`](archive/README.md):
+      commit hash, stamp and the options chosen (ENIG / POFV). The JLC order
+      number stays out of the repo.
 - [ ] Commit.
 
 ## 8. Quote history
@@ -262,7 +263,7 @@ coupon, shipping and any charge added after review.
 Conditions: jlcpcb.com, `out/2layer/thermometer-c6-2layer-gerbers.zip` with the
 BOM and CPL from the `rev B 18dcdd3` fab bundle, white mask, 1.6mm, ENIG,
 tented vias, Standard PCBA top side, PCB 3 days, assembly 3–4 days. Screenshots:
-[`archive/quote-2026-11-13/`](archive/quote-2026-11-13/).
+[`archive/rev-b/quote-2026-11-13/`](archive/rev-b/quote-2026-11-13/).
 
 | line | € | note |
 |---|---|---|
@@ -300,7 +301,7 @@ Conditions: jlcpcb.com, `out/fab/thermometer-c6-gerbers-18dcdd3-2026-11-13.zip`
 with its BOM and CPL, green mask, 1.6mm, ENIG 1U", inner copper 0.5oz, vias
 plugged, via plating "Not Specified", min via 0.3mm, Standard PCBA top side,
 depanel No, assembly remark No, before coupon and shipping. Screenshots:
-[`archive/quote-2026-11-13/`](archive/quote-2026-11-13/).
+[`archive/rev-b/quote-2026-11-13/`](archive/rev-b/quote-2026-11-13/).
 
 | line | € | note |
 |---|---|---|

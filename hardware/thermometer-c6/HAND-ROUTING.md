@@ -122,7 +122,7 @@ hand_diff must exit 0 (fully mirrored) before step 5's gate.
   and it must be re-authored. Cheapest tweaks are in the all-A* west/center
   signal field; the east side is expensive.
 - Known negative result: moving C10/R9 does NOT free `XTAL_32K_P`;
-  [PATHFINDER-NOTES Stage 2](PATHFINDER-NOTES.md#stage-2-movable-authored-copper--feasibility-proven)
+  [PATHFINDER-NOTES Stage 2](archive/rev-a/pathfinder-notes.md#stage-2-movable-authored-copper--feasibility-proven)
   holds the acid test.
 
 ## 5. Gate every iteration
@@ -155,5 +155,6 @@ are the only reasons the round-trip legitimately does not close.
 
 `verify/reach.py NET W out.png` first (flood fill from the seed island —
 shows exactly where it is walled in), then `who.py`/`gap.py`/`occupancy.py`
-(the `pcb-edit` skill indexes them). Corridor truths live in LAYOUT-PLAN.md's M5
-survey; router semantics (seeding, ordering, boxes) in ROUTER-NOTES.md.
+(the `pcb-edit` skill indexes them). Corridor truths live in
+`archive/rev-a/layout-plan.md`'s M5
+survey; router semantics (seeding, ordering, boxes) in `archive/rev-a/router-notes.md`.

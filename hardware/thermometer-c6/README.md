@@ -16,22 +16,22 @@ charging, LDO power tree. Design driven by the PPK2 measurement campaign in
 | [REV-B.md](REV-B.md) | Rev B proposal register: candidate, gate, expected, observed | proposal |
 | [HAND-ROUTING.md](HAND-ROUTING.md) | Copper edits in the KiCad GUI, harvested back into the generator | procedure |
 | [EE-PRIMER.md](EE-PRIMER.md) | Field guide to the schematic's symbols and idioms, by designator | background |
-| [SCHEMATIC-VERIFICATION.md](SCHEMATIC-VERIFICATION.md) | Rev A pre-order schematic sign-off, 2026-07-20 | record |
-| [REVIEW-KICAD-HAPPY.md](REVIEW-KICAD-HAPPY.md) | kicad-happy design review runs, 2026-07-17 and 2026-07-20 | record |
-| [LAYOUT-PLAN.md](LAYOUT-PLAN.md) | How the layout was planned and decided, up to the 2026-07-20 order | historical |
-| [ROUTER-NOTES.md](ROUTER-NOTES.md) | The retired greedy A* router | historical |
-| [PATHFINDER-NOTES.md](PATHFINDER-NOTES.md) | Negotiated-congestion router experiment, not adopted | historical |
+| [archive/rev-a/schematic-verification.md](archive/rev-a/schematic-verification.md) | Rev A pre-order schematic sign-off, 2026-07-20 | record |
+| [archive/rev-a/review-kicad-happy.md](archive/rev-a/review-kicad-happy.md) | kicad-happy design review runs, 2026-07-17 and 2026-07-20 | record |
+| [archive/rev-a/layout-plan.md](archive/rev-a/layout-plan.md) | How the layout was planned and decided, up to the 2026-07-20 order | historical |
+| [archive/rev-a/router-notes.md](archive/rev-a/router-notes.md) | The retired greedy A* router | historical |
+| [archive/rev-a/pathfinder-notes.md](archive/rev-a/pathfinder-notes.md) | Negotiated-congestion router experiment, not adopted | historical |
 | [archive/](archive/README.md) | Hand-routed snapshots, the 2026-07-20 order as uploaded, worktree patches | record |
 | [archive/proofs/](archive/proofs/README.md) | STEP, drawing and annotated-render proofs behind the J3/J4 respins | record |
-| [archive/bringup-rev-a-first-article.md](archive/bringup-rev-a-first-article.md) | Rev A first article on board 1, Phases 0–2 and the Phase 3 items closed since | record |
+| [archive/rev-a/first-article.md](archive/rev-a/first-article.md) | Rev A first article on board 1, Phases 0–2 and the Phase 3 items closed since | record |
 | [../datasheets/](../datasheets/README.md) | Panel and carrier vendor PDFs, panel readback findings | reference |
 
 Status: rev A built and working. Ordered 2026-07-20
-([`archive/order-2026-07-20/`](archive/order-2026-07-20/)), landed at €273.93,
+([`archive/rev-a/order-2026-07-20/`](archive/rev-a/order-2026-07-20/)), landed at €273.93,
 about €68.50 per assembled board ([`ORDERING.md`](ORDERING.md) §8). Where each
 board is now: [`BRINGUP.md`](BRINGUP.md#boards-as-of-2026-12-22). Board 1
 passed Phases 0–2 on 2026-07-29
-([`archive/bringup-rev-a-first-article.md`](archive/bringup-rev-a-first-article.md)).
+([`archive/rev-a/first-article.md`](archive/rev-a/first-article.md)).
 The deployment configuration is board 2 with a GDEH0576T81, fitted 2026-08-11;
 its daily budget is in
 [`docs/notes.md`](../../docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config).
@@ -47,7 +47,7 @@ validated the LDO tree. The board is 48×35mm, 2-layer, hand-routed and
 DRC-clean at full severity. Fab export is `make fab` (gerbers/drill + CPL/BOM
 zip, git-hash+date stamped, gated by `verify/check_fab.py`). Pre-order
 schematic sign-off, requirements proven against primary sources, findings with
-dispositions: [`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md).
+dispositions: [`archive/rev-a/schematic-verification.md`](archive/rev-a/schematic-verification.md).
 
 The generator describes the rev B circuit ([`REV-B.md`](REV-B.md) scope).
 `thermometer-c6.kicad_pcb` is the routed rev B board, radio included, not yet
@@ -115,7 +115,7 @@ Transcribed from `hardware/datasheets/DESPI-C02_SCH V1.0.pdf` (visual + embedded
 | 4 | VBUS_SENSE (100k/100k from VBUS) | USB-presence detect, suppresses the SoC shutdown on USB; divider is dead (0V, zero drain) with USB unplugged |
 | 5 | BTN (ADC1_CH5, wake-up pin) | three buttons on one resistor ladder, 100k pull-up ([radio and buttons](#868mhz-radio-and-buttons-rev-b)); rev A routes it to J5 |
 | 6 / 7 | LP I2C SDA / SCL | fixed by silicon; BMP581; 4.7k pull-ups to 3V3; bench pads TP16 / TP17 |
-| 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`SCHEMATIC-VERIFICATION.md`](SCHEMATIC-VERIFICATION.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
+| 8 | RF_NSS, 10k pull-up to 3V3 (R25) | STRAP: held high for download boot ([`archive/rev-a/schematic-verification.md`](archive/rev-a/schematic-verification.md) finding 1); the radio's NSS is an input and idles high on the same pull-up; rev A leaves it floating on J5 |
 | 9 | BOOT button | strap, its intended use; 10k pull-up |
 | 12 / 13 | USB D− / D+ | native USB-Serial-JTAG via USBLC6-2SC6 |
 | 14 | VDIV_EN | 100k pull-down → divider hard-off in deep sleep and at reset; firmware drives it only while awake, so it needs no low-power pin; its track crosses the module's pad row through NC pad 7, open inside the module (datasheet v1.5, figure 8-1); rev A has EPD_PWR_EN here |
@@ -412,50 +412,6 @@ drawn wire routes) — edit those, never the .kicad_sch. Connectivity is
 verified three ways: generator geometric checks (cross-net coincidence =
 build error), `kicad-cli` ERC at zero tolerance, and exact netlist matching
 against circuit.py (anonymous `~` nets matched by pin set).
-
-## Closed items
-
-Sign-off items and follow-up phases, all dispositioned. The bench queue is
-[`BRINGUP.md`](BRINGUP.md); phase numbers below refer to the
-[first-article record](archive/bringup-rev-a-first-article.md).
-
-| Item | Disposition | Date |
-|---|---|---|
-| BMP581 sourcing | Restocked at LCSC (3,675 pcs); the ordered boards populate U5 BMP581. Rev A keeps the BMP585 (C18184976) U6 populate-one alternate site; rev B deletes it | 2026-07-17 |
-| Si1308EDL stock thin | Resolved by the order: C469327 is on the boards; the fallback Si1304BDL clone C7419947 was never needed | — |
-| Reverse-polarity protection | Q6 AO3401A P-FET at the JST ("Why these choices") blocks a reversed cell; keyed JST + silk stay the first line of defense; body diode 0.4259V diode-mode pass on board 1 (Phase 0) | — |
-| EPD SPI/control series resistors omitted | Closed by construction: boards fabbed without them, firmware floats the pins when the panel is gated off (src/Display.cpp), first render passed on board 1 (Phase 2); see SCHEMATIC-VERIFICATION.md | — |
-| JST-PH polarity | DMM on the loose plug: red wire / + contact mates with J1's `+`-marked pad (Phase 0). JST vs Adafruit convention still differs; re-check any new pigtail | 2026-07-29 |
-| FPC footprint | Hand-drawn `local:XUNPU_FPC-05FB-24PH20` (BOM section), respun 2026-07-19 after a numeric STEP proof (`archive/proofs/j4-proof/`), body depth corrected to 5.40 | 2026-07-20 |
-| FPC placement and pin 1 | 75/75 placements verified pre-order ([`archive/order-2026-07-20/`](archive/order-2026-07-20/)); J4 pin-1 north / mouth-east confirmed by continuity on board 1 (Phase 0) | 2026-07-29 |
-| 32k crystal populated by default | On the ordered boards and oscillating on board 1 (no RTC fallback warning in the boot log); cold start is a [`BRINGUP.md`](BRINGUP.md) Phase 3 item | — |
-| Old Copilot draft | `hardware/kicad/` was never merged and exists only on the unmerged branch `hardware/custom-esp32c6-pcb`. Nothing in the tree to delete; whether to delete that branch is still open | — |
-| PCB layout (2-layer) | Booster switch loop tight, RESE sense short, no-copper zone under BMP581, antenna keep-out per Espressif HDG; JLCPCB gerbers/drill + CPL/BOM via `make fab`, order per [`ORDERING.md`](ORDERING.md) | — |
-| Firmware | `THERMOMETER_C6_BOARD` variant (`thermometer_c6_*` envs in platformio.ini): pins per the pin map above, 32k crystal via `sdkconfig.defaults.thermometer_c6` | — |
-| Fab order | [`archive/order-2026-07-20/`](archive/order-2026-07-20/); landed cost breakdown in [`ORDERING.md`](ORDERING.md) §8 | 2026-07-20 |
-| Bring-up Phases 0–2 | Done on board 1 ([archive record](archive/bringup-rev-a-first-article.md)); measured numbers in the [`docs/notes.md`](../../docs/notes.md) power logbook | 2026-07-29 |
-
-## Routed-copper census (rev A final vs the pre-connector-fix board)
-
-`python3 verify/copper_stats.py --vs 9100758` — baseline `9100758` is the last
-commit before the J4 mouth-east respin, the J3 datum/land fork and the R2.2
-corners. Tracks and vias only; pours are regenerated fill, not authored copper.
-
-```
-segments   977 ->  906     -71  (-7.3%)
-vias       189 ->  154     -35 (-18.5%)
-F.Cu mm  756.1 -> 643.5  -112.5 (-14.9%)
-B.Cu mm  840.6 -> 736.2  -104.4 (-12.4%)
-total   1596.6 ->1379.7  -216.9 (-13.6%)
-nets shorter 40   longer 2   ~unchanged 18   (of 60)
-
-vias by region   FPC/east x>36  36 -> 27      USB/north y<9  51 -> 28
-                 west x<20      84 -> 72
-```
-
-The USB/north region shed 45% of its vias; CHG_STAT, EPD_SCK, VBUS and VBAT
-each lost 12–19mm. About 48% of copper length is off the 45/90 grid:
-free-angle routing is the chosen style, not drift.
 
 ## Rev B candidates
 

@@ -29,7 +29,7 @@ C25744 10k stocks in and out — in stock 2026-07-20; fallback YAGEO C60490.
 # COMMITTED board carries no stamp, precisely to keep that guarantee.
 #
 # Bump only when cutting a respin, and never retroactively: the silk stamp is
-# physically on boards already built, and archive/order-*/ describes them.
+# physically on boards already built, and archive/rev-*/order-*/ describes them.
 REV = "B"
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"

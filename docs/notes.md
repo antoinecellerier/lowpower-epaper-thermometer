@@ -1232,7 +1232,8 @@ exponential decay, the signature of charging a capacitance. ~0.16 µC against a
 refresh's 70000 µC is invisible in any budget; sustained refresh current is the
 1 ms mean, 87-138 mA. `classify_step` reports `peak_ma` as the max of the 1 ms
 bin and the raw 100 kSps decimator, which keeps no timestamp. The RT9080
-dropout argument in `SCHEMATIC-VERIFICATION.md` (VIN ≥ ~3.71 V at 465 mA) needs
+dropout argument in
+`hardware/thermometer-c6/archive/rev-a/schematic-verification.md` (VIN ≥ ~3.71 V at 465 mA) needs
 a sustained current, and a 70 µs pulse comes from local bulk capacitance.
 
 Below the edge: 3310 mV breaks sleep into 1906 sub-50 ms events at ~21 Hz,

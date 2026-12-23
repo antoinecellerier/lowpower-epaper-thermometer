@@ -145,7 +145,7 @@ Usage is in each module's top docstring — **they do not parse `--help`.**
 | `padspot.py NET [NET …] [--dia MM]` | legal back-side spots for a bare bench pad on or near a net's B.Cu copper |
 | `tidy_survey.py [BOARD] [--wiggles\|--detours\|--vias\|--spacing]` | copper tidiness: micro segments, jogs, acute turns, per-net detour over the pad-to-pad floor, vias near the edge or far from their pad, slack between parallel lanes |
 | `tidy_log.py [list\|check\|add]` | the record of clean-up attempts; `check` re-tests each forced detour's blockers against the board (`trace-tidy` skill) |
-| `occupancy.py` / `reach.py` / `probe.py` / `gap.py` | corridor and reachability analysis; built for the retired A* and documented in `ROUTER-NOTES.md`, still useful for "why can't this net get there" |
+| `occupancy.py` / `reach.py` / `probe.py` / `gap.py` | corridor and reachability analysis; built for the retired A* and documented in `archive/rev-a/router-notes.md`, still useful for "why can't this net get there" |
 
 Reason about corridors from `occupancy.py`, never from intuition or from the
 board renders.

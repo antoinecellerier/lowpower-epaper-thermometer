@@ -28,5 +28,5 @@ Techniques that worked here:
 - Parsing the datasheet's vector content stream, cross-checked by raster
   (`j3-datum/`).
 - Footprint bounding boxes projected onto images
-  (`archive/order-2026-07-20/xray/annotate.py`).
+  (`archive/rev-a/order-2026-07-20/xray/annotate.py`).
 - Pad-crosshair overlays on the JLC preview (`generator/fab_cpl.py`).

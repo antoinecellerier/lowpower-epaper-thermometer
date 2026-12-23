@@ -19,7 +19,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Booster | L2, R15, R16 and JP2–JP6 deleted with their copper | R14 0.47Ω and L1 10µH wired direct |
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17; panel rail and panel RES 2026-12-17, radio chip select 2026-12-18, radio DIO2 2026-12-21; I2C, the panel gate line and the status LED line 2026-12-21, nineteen in all, with the panel's and the radio's pads regrouped in two silk boxes | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
-| GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
+| GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`archive/rev-a/schematic-verification.md` finding 1) |
 | Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, [acova-x2d](https://github.com/antoinecellerier/acova-x2d) `docs/integration-hardware.md`, "Rev B"; the RFM69CW module variant is parked in `local/rev-b-rfm69cw-module/`, not in git |
 | D2 | stays SS14, leakage checked to 43 °C on 2026-12-22 | the part the sleep floor was measured with; see [before ordering](#before-ordering-2026-12-21) |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
@@ -649,8 +649,8 @@ populate-exactly-one and the driver reads the chip ID (0x50/0x51), so a board
 built with U6 gives an A/B on the same rig (confounded by the different package
 and die-to-pad path). Boards 1–4 were factory-assembled with U5, so only bare
 board 5 can take U6. Two vias and a trace run under the U6 land
-(`REVIEW-KICAD-HAPPY.md`, deferred row), which Bosch's guidance forbids. Needs
-a BMP585 (C18184976). Rev B deletes the U6 site, so this A/B is a rev A
+(`archive/rev-a/review-kicad-happy.md`, deferred row), which Bosch's
+guidance forbids. Needs a BMP585 (C18184976). Rev B deletes the U6 site, so this A/B is a rev A
 exercise only.
 
 ### Thermal model of the sensor bridge, 2026-11-12

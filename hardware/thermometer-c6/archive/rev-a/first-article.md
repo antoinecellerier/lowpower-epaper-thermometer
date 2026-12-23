@@ -3,7 +3,7 @@
 **Outcome: every Phase 0–2 item closed on board 1 on 2026-07-29**, and boards
 2–4 went straight to flash on the strength of that pass. Phase 3 items closed
 later are recorded here with their dates. This is the record moved out of
-[`../BRINGUP.md`](../BRINGUP.md), which keeps the open bench queue and the
+[`BRINGUP.md`](../../BRINGUP.md), which keeps the open bench queue and the
 per-board state. Figures, dates and hedges below are append-only.
 
 ## X-rays, 2026-07-27
@@ -189,7 +189,7 @@ extra flags, `USE_BMP58x` + `DISABLE_DISPLAY` + LEDs enabled (no panel on
 the board yet). Bring-up panel is the **GDEM0154I61** (`USE_154_GDEY`) —
 the as-shipped JP2 0.47Ω + JP5 10µH are its correct config per the README
 jumper table; the T81 stays on the soak rig for now. Flash log in
-[`docs/history-store-validation.md`](../../../docs/history-store-validation.md).
+[`docs/history-store-validation.md`](../../../../docs/history-store-validation.md).
 
 - [x] Flash over USB; serial monitor up.
       2026-07-29 board 1: flashed at 3b42d3a; boot log captured via
@@ -244,62 +244,60 @@ jumper table; the T81 stays on the soak rig for now. Flash log in
       exactly the LP cadence while the board cooled.
 
 **Phase 2 complete on board 1 (2026-07-29).** The EPD_VCC probe after hibernate
-stays open in [`../BRINGUP.md`](../BRINGUP.md).
+stays open in [`BRINGUP.md`](../../BRINGUP.md).
 
 ## Phase 3 items closed on boards 1 and 2
 
 - [x] **3V3 sag during the ~465mA refresh peak** — measured via the BOD probe
-      (below), and the thresholds re-derived: **3550 warn / 3500mV shutdown**
-      applied 2026-07-31 (Thermometer.cpp, board-scoped; the XIAO keeps
-      3800/3700). Revisit hooks: a cold (~0°C) and a real-cell BOD-probe run
-      decide between 3500 and 3450. [SCHEMATIC-VERIFICATION] The regime map half
-      is automated: `ppk2.py sweep --rail reva-j1` (fresh boot + classification
-      per 100mV step 4.2→3.0V, then a 10mV bisect of the edge — `tools/ppk2.py`
-      docstring has the flow). Flash
-      `PLATFORMIO_BUILD_SRC_FLAGS="-DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI" pio run -e thermometer_c6_debug -t upload`
-      first, detach serial, USB out; closeout = revive on USB, reflash release
-      (gets the shutdown latch back), append report.md to the notes.md power
-      logbook. The sweep sees input current only, so the 3V3-sag half runs as a
-      **BOD probe** (no scope needed): flash `thermometer_c6_bod_probe` — the
-      same image plus `sdkconfig.defaults.bod_probe`, brownout level raised to
-      its ~3.27V top setting — and re-run the sweep. A refresh-peak dip below
-      the trip level becomes a BROWN reset, which the classifier reads as a
-      non-HEALTHY step. HEALTHY at a step proves 3V3 held above ~3.27V through
-      the ~425mA peak; the topmost edge minus 3.27V ≈ LDO dropout at that peak.
-      If the 4.2V step itself fails, this chip's trip point sits above its rail
-      (3.3V ±1%) — drop the overlay to SEL_3 (3.10V). ROM download mode ignores
-      the raised level, so USB reflash always recovers a bootlooping board.
-      **Sweep DONE 2026-07-30** (notes.md): fresh-boot cliff **3317–3320mV**,
-      ≤1–2mV wide; render never failed down to 3.31V, the sleep is what breaks
-      (~104µA / ~55Hz oscillation below the edge); floor rises 19→30µA over
-      3.38→3.32V. **BOD probe re-run on board 2 + T81, 2026-08-12** (notes.md):
-      SEL_2 is unusable here — it boot-loops at 4.23V input, always at the
-      render — so the run used **SEL_3 (~3.10V)**. Edge solid at 3600mV,
-      **bistable at 3550**, dead at 3540, so droop ≈ **450–500mV** against board
-      1's ~300mV: the T81 pulls the rail ~150–200mV deeper. **The shipped
-      3550/3500mV thresholds nevertheless hold** — at the shipped brownout level
-      this board and panel are HEALTHY at 3.50V with the functional cliff at
-      ~3.3V, the same place board 1 found it, so the panel changes the rail
-      excursion without changing where the board stops working. Cold remains the
-      open gate on 3500 vs 3450. **BOD probe DONE 2026-07-30** (notes.md BOD
-      subsection): the rail crosses the ~3.27V trip when VIN ≤ ~3.57V
-      (stochastic 3.56–3.59, deterministic churn ≤3.55) → **total droop at the
-      ~425mA peak ≈ 300mV** (LDO dropout + harness IR + trip-estimate error) —
-      near the datasheet worst case, not comfortably better. At 3450mV every
-      refresh peak pulls the rail to ≈3.15V on a stiff source, ~150mV over the
-      C6's 3.0V spec min. Candidate thresholds **3550/3450mV** — decide after
-      the cold + real-cell checks above; the droop number argues the
-      conservative end (~3500–3550 shutdown). **Caveat, and why this is being
-      re-run 2026-08-11: every number in this item is the 200×200 panel's.** The
-      ~425mA peak, the ~300mV droop and the 3550/3500 constants derived from
-      them were all taken on board 1 wearing a GDEM0154I61. The T81 is 21× the
-      pixel count; its peak is bigger and has never been measured. If it droops
-      further, the shipped threshold is wrong in the **unsafe** direction — it
-      would let the rail cross the BOD trip on a refresh before the firmware
-      ever decides to shut down. Board 2 + T81 sweep started 19:26Z
-      (`local/sweeps/ppk2-sweep-20260811-192621/`), BOD probe to follow; compare
-      the fresh-boot cliff and the topmost failing step against the board 1
-      figures above.
+  (below), and the thresholds re-derived: **3550 warn / 3500mV shutdown**
+  applied 2026-07-31 (Thermometer.cpp, board-scoped; the XIAO keeps 3800/3700).
+  Revisit hooks: a cold (~0°C) and a real-cell BOD-probe run decide between 3500
+  and 3450. [SCHEMATIC-VERIFICATION] The regime map half is automated:
+  `ppk2.py sweep --rail reva-j1` (fresh boot + classification per 100mV step
+  4.2→3.0V, then a 10mV bisect of the edge — `tools/ppk2.py` docstring has the
+  flow). Flash
+  `PLATFORMIO_BUILD_SRC_FLAGS="-DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI" pio run -e thermometer_c6_debug -t upload`
+  first, detach serial, USB out; closeout = revive on USB, reflash release (gets
+  the shutdown latch back), append report.md to the notes.md power logbook. The
+  sweep sees input current only, so the 3V3-sag half runs as a **BOD probe** (no
+  scope needed): flash `thermometer_c6_bod_probe` — the same image plus
+  `sdkconfig.defaults.bod_probe`, brownout level raised to its ~3.27V top
+  setting — and re-run the sweep. A refresh-peak dip below the trip level
+  becomes a BROWN reset, which the classifier reads as a non-HEALTHY step.
+  HEALTHY at a step proves 3V3 held above ~3.27V through the ~425mA peak; the
+  topmost edge minus 3.27V ≈ LDO dropout at that peak. If the 4.2V step itself
+  fails, this chip's trip point sits above its rail (3.3V ±1%) — drop the
+  overlay to SEL_3 (3.10V). ROM download mode ignores the raised level, so USB
+  reflash always recovers a bootlooping board. **Sweep DONE 2026-07-30**
+  (notes.md): fresh-boot cliff **3317–3320mV**, ≤1–2mV wide; render never failed
+  down to 3.31V, the sleep is what breaks (~104µA / ~55Hz oscillation below the
+  edge); floor rises 19→30µA over 3.38→3.32V. **BOD probe re-run on board 2 +
+  T81, 2026-08-12** (notes.md): SEL_2 is unusable here — it boot-loops at 4.23V
+  input, always at the render — so the run used **SEL_3 (~3.10V)**. Edge solid
+  at 3600mV, **bistable at 3550**, dead at 3540, so droop ≈ **450–500mV**
+  against board 1's ~300mV: the T81 pulls the rail ~150–200mV deeper. **The
+  shipped 3550/3500mV thresholds nevertheless hold** — at the shipped brownout
+  level this board and panel are HEALTHY at 3.50V with the functional cliff at
+  ~3.3V, the same place board 1 found it, so the panel changes the rail
+  excursion without changing where the board stops working. Cold remains the
+  open gate on 3500 vs 3450. **BOD probe DONE 2026-07-30** (notes.md BOD
+  subsection): the rail crosses the ~3.27V trip when VIN ≤ ~3.57V (stochastic
+  3.56–3.59, deterministic churn ≤3.55) → **total droop at the ~425mA peak ≈
+  300mV** (LDO dropout + harness IR + trip-estimate error) — near the datasheet
+  worst case, not comfortably better. At 3450mV every refresh peak pulls the
+  rail to ≈3.15V on a stiff source, ~150mV over the C6's 3.0V spec min.
+  Candidate thresholds **3550/3450mV** — decide after the cold + real-cell
+  checks above; the droop number argues the conservative end (~3500–3550
+  shutdown). **Caveat, and why this is being re-run 2026-08-11: every number in
+  this item is the 200×200 panel's.** The ~425mA peak, the ~300mV droop and the
+  3550/3500 constants derived from them were all taken on board 1 wearing a
+  GDEM0154I61. The T81 is 21× the pixel count; its peak is bigger and has never
+  been measured. If it droops further, the shipped threshold is wrong in the
+  **unsafe** direction — it would let the rail cross the BOD trip on a refresh
+  before the firmware ever decides to shut down. Board 2 + T81 sweep started
+  19:26Z (`local/sweeps/ppk2-sweep-20260811-192621/`), BOD probe to follow;
+  compare the fresh-boot cliff and the topmost failing step against the board 1
+  figures above.
 - [x] **USB flash-service window** (`fc9e72c`). Plug a host into a sleeping
       board: expect a near-instant GPIO4 wake (measure plug→boot), `w:USB` in
       the footer, `! USB` on the panel, and the by-id port appearing **and
@@ -361,7 +359,7 @@ including the readme's ~45 mC, is at the wrong LUT and does not carry over
       measured *ahead of* the panel's internal regulation, so C1/C2 themselves
       are still formally unmeasured; and 10 Hz sees nothing under ~100 ms, so
       "no sag" means none on a 100 ms timescale. The C1/C2 half stays open in
-      `../BRINGUP.md`.
+      `BRINGUP.md`.
 
 ## Soak start, 2026-08-12
 
@@ -371,4 +369,4 @@ evening, all on one release build (`753afbc` on 3 and 4, `11cd8dd` on board
 Board 3 was the last board reachable on USB. The FPC-in/out floor pair
 capture, the ~2 h that would explain board 2's 19.05 µA floor against board
 1's 18.3 µA, was rigged and ready and was traded for the soak start; it stays
-open in `../BRINGUP.md`. From then on board 2 carried the whole campaign.
+open in `BRINGUP.md`. From then on board 2 carried the whole campaign.

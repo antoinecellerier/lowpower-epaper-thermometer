@@ -57,7 +57,7 @@ route-pf: pcb
 
 # Freerouting DSN round-trip experiment (opens the Freerouting GUI; needs
 # java + a display). Writes out/freerouting/routed-a.kicad_pcb for review --
-# nothing is harvested automatically. Findings: PATHFINDER-NOTES.md (negative:
+# nothing is harvested automatically. Findings: archive/rev-a/pathfinder-notes.md (negative:
 # same 12 stragglers as the greedy router; 2.2.4 crashes, use 1.9.0).
 FRJAR := $(OUT)/freerouting/freerouting-1.9.0.jar
 $(FRJAR):

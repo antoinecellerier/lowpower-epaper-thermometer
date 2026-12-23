@@ -629,7 +629,7 @@ explains. The restored-interval mechanism of the phase-2 arms does not apply
 Candidates: a cold-path first SNTP exchange, bench handling on day 1.
 
 Shared sign: rev A fits 2×20pF for a CL=12.5pF FC-135
-(`hardware/thermometer-c6/SCHEMATIC-VERIFICATION.md`); two 20pF in series
+(`hardware/thermometer-c6/archive/rev-a/schematic-verification.md`); two 20pF in series
 present 10pF, so CL lands on 12.5pF only if stray is ~2.5pF. At ~5pF stray the
 crystal sees CL≈15pF and is pulled slow:
 

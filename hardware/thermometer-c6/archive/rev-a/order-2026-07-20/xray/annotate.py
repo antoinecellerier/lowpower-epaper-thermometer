@@ -2,20 +2,28 @@
 """Overlay board-file footprint bboxes onto the JLC X-ray frames.
 
 Run from this directory: python3 annotate.py
+The board is rev A's, read from git tag rev-a.
 Regenerates annotated/<n>-annotated.png. Transform derivation: README.md.
 """
 import os
+import subprocess
+import tempfile
+
 import pcbnew
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOARD = os.path.join(HERE, "../../..", "thermometer-c6.kicad_pcb")
 S, A, B = 41.5, 1301.0, 307.0            # board mm -> 4.png px: col = A - S*y, row = S*x + B
 SHIFTS = {"4.png": (0, 0), "3.png": (290, 6), "2.png": (-90, 10), "1.png": (279, -40)}
 DNP = {"U6", "D7", "R9", "J2", "J5"}
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-board = pcbnew.LoadBoard(BOARD)
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "rev-a.kicad_pcb")
+    with open(path, "wb") as f:
+        subprocess.run(["git", "show", "rev-a:hardware/thermometer-c6/thermometer-c6.kicad_pcb"],
+                       cwd=HERE, stdout=f, check=True)
+    board = pcbnew.LoadBoard(path)
 bb = {}
 for fp in board.GetFootprints():
     if fp.IsFlipped():
