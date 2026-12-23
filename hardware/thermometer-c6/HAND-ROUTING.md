@@ -1,5 +1,9 @@
 # Hand placing & routing workflow (KiCad GUI → generator harvest)
 
+**Rev A was routed this way. Rev B was not:** Claude routed all of it by editing
+the track data in `generator/pcb_routes.py`, with DRC as the gate. This procedure
+still works on rev B, for anyone who wants to change its copper in the GUI.
+
 The generated `thermometer-c6.kicad_pcb` is never hand-edited. All GUI work
 happens on a copy; results flow back into `generator/pcb_layout.py` and are
 re-rendered. Worklist: whatever `verify/drc_summary.py --gate` and

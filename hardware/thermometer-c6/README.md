@@ -99,7 +99,9 @@ make pdf     # out/thermometer-c6.pdf for review
 Don't edit the `.kicad_sch`, `.kicad_pcb` or `.kicad_dru` files: they are
 generated and the next `make` overwrites them. Parts and nets are in
 `generator/circuit.py`, schematic placement and wires in `generator/layout.py`,
-and board edits go through [`HAND-ROUTING.md`](HAND-ROUTING.md).
+part positions in `generator/pcb_layout.py` and copper in
+`generator/pcb_routes.py`. Rev B's copper was routed by Claude in that file. To
+route in the KiCad GUI, as on rev A, follow [`HAND-ROUTING.md`](HAND-ROUTING.md).
 
 Connectivity is verified three ways: generator geometric checks (cross-net
 coincidence = build error), `kicad-cli` ERC at zero tolerance, and exact netlist
@@ -114,7 +116,7 @@ matching against `circuit.py` (anonymous `~` nets matched by pin set).
 | see what is still to be measured, and where each board is | [`BRINGUP.md`](BRINGUP.md) |
 | look up a rev B pin, pad or part | [`REV-B.md`](REV-B.md) |
 | know what stands between rev B and an order | [`REV-B-STATUS.md`](REV-B-STATUS.md) |
-| change the copper | [`HAND-ROUTING.md`](HAND-ROUTING.md) |
+| change the copper in the KiCad GUI | [`HAND-ROUTING.md`](HAND-ROUTING.md) |
 | order boards from JLCPCB | [`ORDERING.md`](ORDERING.md) |
 | learn to read the schematic | [`EE-PRIMER.md`](EE-PRIMER.md) |
 | look up a panel or carrier, or the booster circuit | [`../datasheets/`](../datasheets/README.md) |
