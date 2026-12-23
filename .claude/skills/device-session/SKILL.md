@@ -37,9 +37,11 @@ sed -n '/^\/\//p' include/rigs/<rig>.h                    # rig -> hardware, MAC
 
 A rig that disagrees with its env is a compile error, so the surviving hazard is
 narrower than it used to be: **right env, wrong physical board**. Boards sharing
-one env (the custom rev A boards) are the case to watch. That still panic-loops
-at ~600ms and looks like a huge sleep floor on the PPK2; the tell is a stale
-e-paper frame — old `GIT_HASH`, old time.
+one env (the custom rev A boards) are the case to watch. On a XIAO that
+panic-looped at ~600ms and looked like a huge sleep floor on the PPK2; the tell
+is a stale e-paper frame — old `GIT_HASH`, old time. On a rev A board, firmware
+for the wrong panel instead left garbage on the glass, and newer builds blink
+the LED (`docs/history-store-validation.md`, "EPD fault path").
 
 `scripts/upload_gate.py` now catches the panel half of that before writing: it
 reads the board's own archive header back and refuses a flash whose panel

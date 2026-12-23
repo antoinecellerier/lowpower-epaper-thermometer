@@ -30,8 +30,8 @@ Use the `/device-session` skill for anything involving a connected board. Four
 facts that do damage when unknown:
 
 - **The env picks the rig — flash by env, hand-edit nothing.** A rig/env mismatch
-  is a compile error now; *right env, wrong board* still panic-loops at ~600ms
-  and reads as a huge sleep floor, with a stale frame (old GIT_HASH) as the tell.
+  is a compile error now; *right env, wrong board* can panic-loop at ~600ms and
+  read as a huge sleep floor, or garble the panel; a stale GIT_HASH is the tell.
 - **esptool and `history.py` enter download mode, which resets the chip and wipes
   RTC** (`rst:0x1 POWERON_RESET`) — destroying the boot counters, in-progress
   hour and drift window you may be measuring.
