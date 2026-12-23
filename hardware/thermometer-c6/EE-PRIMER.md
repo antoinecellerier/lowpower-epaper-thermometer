@@ -1,7 +1,8 @@
 # EE primer — reading the thermometer-c6 schematic
 
 A field guide to the symbols and the electrical idioms on this board,
-keyed to actual reference designators so you can follow along in the PDF.
+keyed to actual reference designators so you can follow along in the
+[rev B schematic](rev-b-schematic.pdf).
 
 ## Reading the sheet
 
@@ -22,9 +23,9 @@ keyed to actual reference designators so you can follow along in the PDF.
   via a connector; VSYS via a FET) would flag an error without it. Zero
   electrical meaning.
 - **X on a pin** (small blue cross): deliberate no-connect. **Big red X
-  over a part**: DNP — footprint on the board, part not fitted (U6, D7,
-  R9, the headers).
-- **Solder jumpers** (two pads with a dumbbell): bridged = filled link,
+  over a part**: DNP — footprint on the board, part not fitted (D7
+  and R9).
+- **Solder jumpers** (rev A only; two pads with a dumbbell): bridged = filled link,
   open = gap. Config switches you operate with an iron; effectively 0Ω.
 - **Test point** (circle on a stub): a bare copper pad for a probe.
 
@@ -42,7 +43,7 @@ keyed to actual reference designators so you can follow along in the PDF.
   brightness set by the series resistor (R4, R8: I ≈ (V−Vf)/R).
 - **MOSFET** (circle, three pins G/S/D): a voltage-controlled switch.
   Gate voltage *relative to source* (V_GS) turns the channel on:
-  - **N-FET** (Q3, Q5, 2N7002): on when gate is a few volts *above*
+  - **N-FET** (Q3 Si1308EDL, Q5 2N7002): on when gate is a few volts *above*
     source. Source usually sits at GND → drive gate high to switch.
   - **P-FET** (Q1, Q2, Q4, Q6, AO3401A): on when gate is a few volts
     *below* source. Source sits at the supply → pull gate low to switch.
@@ -62,7 +63,7 @@ keyed to actual reference designators so you can follow along in the PDF.
   energy reservoir. Chips draw current in nanosecond spikes that the
   battery, centimetres away through inductive traces, cannot deliver; the
   cap next to the pin can. That's why C12/C13 must sit *at* U5's pins and
-  why C26/C27 duplicate them at U6 — decoupling is positional.
+  why each IC has its own — decoupling is positional.
 - **Voltage divider** (R20/R21, R22/R23): two resistors make
   Vout = Vin·R2/(R1+R2). Halves the battery voltage into the ADC's range.
   The trick here: the divider leaks V/(R1+R2) continuously, so Q4/Q5
@@ -96,11 +97,12 @@ keyed to actual reference designators so you can follow along in the PDF.
   same switching node AC-couples through C16; D5/D6 rectify the negative
   excursion into −22V (PREVGL). E-paper needs both polarities to drive
   ink particles up and down.
-- **Current sense** (RESE, R14–16): the panel regulates its boost by
+- **Current sense** (RESE, R14): the panel regulates its boost by
   watching the voltage across this fraction-of-an-ohm resistor
   (I = V/R). Its value sets the peak inductor current — which is why it's
-  panel-family-specific and why a mechanical switch (tens of mΩ of
-  contact resistance) was ruled out in favour of solder jumpers.
+  panel-family-specific. Rev B fixes it at 0.47Ω. Rev A chose between
+  R14, R15 and R16 with solder jumpers, because a mechanical switch adds
+  tens of mΩ of contact resistance.
 - **RC time constants** (R6/C9, R24/C28): a resistor charging a capacitor
   reaches ~63% in τ = R·C. R6/C9 delay the MCU's enable ~10ms so the rail
   is stable before boot. R24/C28 slow Q2's gate so EPD_VCC ramps in ~100µs

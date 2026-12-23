@@ -16,12 +16,16 @@ your hands, it is a rev A: start at [`REV-A.md`](REV-A.md).
 |---|---|
 | Processor | ESP32-C6-MINI-1, WiFi for clock sync |
 | Sensor | Bosch BMP581, read by the low-power core while the main CPU sleeps |
-| Display | 24-pin SPI e-paper panels; deployed with the 920×680 GDEH0576T81. Rev A's [jumper table](REV-A.md#booster-solder-jumpers) lists panel families; rev B is fixed at 0.47Ω / 10µH |
+| Display | 24-pin SPI e-paper panels; deployed with the 920×680 GDEH0576T81 |
 | Power | single LiPo cell on a JST-PH connector, charged at 100mA over USB-C |
-| Sleep current, rev A | **17.30µA** at 4.2V on board 1, [December 2026 firmware](../../docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22); 19.05µA on board 2, the deployed one, [August firmware](../../docs/notes.md#budget-as-measured-2026-08-11-thermometer-c6-board-2--t81-the-deployment-config) |
-| One redraw, rev A | 15.99mC at 4.2V in December, 36.77mC in August (same boards and entries) |
-| Battery life | estimate for 400mAh: 560 to 750 days on December's figures, with part of the budget carried over from August; 380 to 620 days on August's |
+| Sleep current, rev A | **17.30µA** at 4.2V (board 1, [2026-12-22](../../docs/notes.md#board-1--t81-cpu-at-160-mhz-against-80-2026-12-22)) |
+| One redraw, rev A | 15.99mC at 4.2V (same board and date) |
+| Battery life | 560 to 750 days on 400mAh (estimate, partly from August figures) |
 | Cost, rev A | about €68.50 per assembled board, landed, for four ([breakdown](archive/rev-a/ordering.md#8-quote-history)) |
+
+The boards running on battery still have the August firmware, which draws more:
+19.05µA asleep and 36.77mC per redraw on board 2
+([results](../../docs/notes.md#results)).
 
 ## Rev A and rev B
 
@@ -32,9 +36,10 @@ your hands, it is a rev A: start at [`REV-A.md`](REV-A.md).
 | Size | 48×35mm, 2 layers | 53.5×32mm, 4 layers |
 | 868MHz radio | no | SX1231H, for thermostat use |
 | Buttons | RST, BOOT | RST, BOOT, MODE, −, + |
-| Panel booster | selected by solder jumpers | fixed values |
+| Panel booster | set by [solder jumpers](REV-A.md#booster-solder-jumpers) | fixed, 0.47Ω / 10µH |
 | Bench access | 11 test points, two headers | 19 labelled pads |
 | Second sensor site | BMP585 | none |
+| Schematic | [PDF](archive/rev-a/rev-a-schematic.pdf) | [PDF](rev-b-schematic.pdf) |
 | Reference | [`REV-A.md`](REV-A.md) | [`REV-B.md`](REV-B.md) |
 | What is left to do | [`BRINGUP.md`](BRINGUP.md) | [`REV-B-STATUS.md`](REV-B-STATUS.md) |
 
@@ -105,6 +110,7 @@ matching against `circuit.py` (anonymous `~` nets matched by pin set).
 | I want to | Read |
 |---|---|
 | use, probe or measure a board I have | [`REV-A.md`](REV-A.md) |
+| flash a board | [`REV-A.md`](REV-A.md#flashing) |
 | see what is still to be measured, and where each board is | [`BRINGUP.md`](BRINGUP.md) |
 | look up a rev B pin, pad or part | [`REV-B.md`](REV-B.md) |
 | know what stands between rev B and an order | [`REV-B-STATUS.md`](REV-B-STATUS.md) |

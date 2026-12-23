@@ -5,13 +5,18 @@ describe. Routed, **not ordered**, so nothing here is measured on rev B
 hardware. What is left before the order: [`REV-B-STATUS.md`](REV-B-STATUS.md). For the boards
 that exist, read [`REV-A.md`](REV-A.md).
 
+Schematic: [`rev-b-schematic.pdf`](rev-b-schematic.pdf), the circuit as of
+`3539021`. After a circuit change, run `make pdf` and copy
+`out/thermometer-c6.pdf` over it.
+
 Contents: [pin map](#esp32-c6-pin-map) · [bench pads](#bench-pads) ·
 [radio](#868mhz-radio) · [buttons](#buttons) · [bench rules](#bench-rules) ·
 [panel socket](#panel-socket-j4) · [parts](#parts) ·
 [layout constraints](#layout-constraints)
 
 **Never feed power into 3V3 (TP10).** The RT9080 forbids VOUT above VIN + 0.3V,
-and with EN low it discharges its output through about 80Ω. Inject bench power at the battery connector J1.
+and with EN low it discharges its output through about 80Ω. Inject bench power
+at the battery connector J1.
 
 ## ESP32-C6 pin map
 

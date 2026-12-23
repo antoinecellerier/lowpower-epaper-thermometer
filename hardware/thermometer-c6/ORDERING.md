@@ -25,6 +25,7 @@ assembled) predate the radio and the larger outline.
 
 ## 1. Export and upload
 
+- [ ] Refresh `rev-b-schematic.pdf` from `make pdf`.
 - [ ] Commit, then run `make fab` on a clean tree. A dirty tree is refused, so
       the `rev B <hash> <date>` silk stamp names the exact source.
       `FAB_FORCE=1` overrides that and makes the stamp wrong: never order from

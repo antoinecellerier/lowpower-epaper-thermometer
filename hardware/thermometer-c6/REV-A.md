@@ -15,7 +15,7 @@ The KiCad files on master are rev B. Rev A's are here:
 
 Contents: [pin map](#esp32-c6-pin-map) · [test points](#test-points) ·
 [debug header J5](#debug-header-j5) · [solder jumpers](#booster-solder-jumpers) ·
-[bench procedures](#bench-procedures) · [battery thresholds](#battery-thresholds)
+[flashing](#flashing) · [bench procedures](#bench-procedures) · [battery thresholds](#battery-thresholds)
 · [alternate sensor](#alternate-sensor-bmp585-u6-dnp) ·
 [panel socket](#panel-socket-j4) · [parts](#parts)
 
@@ -79,8 +79,9 @@ C1/C2.
 
 ## Debug header J5
 
-2×5, not fitted, GND first, no VBAT. The silk carries only a `DBG` marker.
-Standard 2×5 numbering, pin 1 = the marked corner:
+2×5, not fitted, GND first, no VBAT. The top silk carries only a `DBG` marker;
+the back silk labels the pins. Standard 2×5 numbering, pin 1 = the marked
+corner:
 
 | Pin | Signal | | Pin | Signal |
 |---|---|---|---|---|
@@ -111,6 +112,25 @@ Two choices, inductor and RESE resistor. Bridge exactly one of each.
 The circuit these select parts of is the
 [DESPI-C02 booster](../datasheets/README.md#despi-c02-booster-and-panel-pinout).
 
+## Flashing
+
+From the repo root, with the board on USB:
+
+```bash
+~/.platformio/penv/bin/pio run -e thermometer_c6_release -t upload
+```
+
+That builds for the 920×680 panel. For another panel, or after a panel swap, read
+[Environments](../../docs/build-system.md#environments) first: firmware for the
+wrong panel leaves a garbled or stale frame, and may blink the status LED as a
+panel fault.
+
+A sleeping board has no USB port. Plug it into a computer and wait for `! USB` on
+the panel: the port then stays open. If it never appears, hold BOOT, tap RST and
+release BOOT.
+
+Flashing keeps the history archive; `esptool erase_flash` destroys it.
+
 ## Bench procedures
 
 `tools/ppk2.py` knows the two injection points as rails.
@@ -137,7 +157,7 @@ The circuit these select parts of is the
 
 ## Battery thresholds
 
-**3550mV warn, 3500mV shutdown**, board-scoped in `src/Thermometer.cpp`, applied
+**3550mV warn, 3500mV shutdown**, board-scoped in `include/BatteryLevels.h`, applied
 2026-07-31 from the sweep and BOD-probe measurements
 ([notes.md 2026-07-30](../../docs/notes.md#thermometer-c6-board-1-bod-probe-at-sel_2-3v3-droop-at-the-refresh-peak-2026-07-30)).
 
