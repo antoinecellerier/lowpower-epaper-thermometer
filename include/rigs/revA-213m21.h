@@ -14,8 +14,8 @@
 //     ALLOW_RIG_CHANGE=1 RIG=revA-213m21 pio run -e thermometer_c6_debug -t upload
 //
 // 24-pin 0.5mm FPC, the same Good Display pinout the board's connector carries,
-// so the as-shipped JP2 0.47Ω + JP5 10µH needs no change (README: 10µH is proven
-// on all panels).
+// so the as-shipped JP2 0.47Ω + JP5 10µH needs no change (10µH is proven on all
+// panels: hardware/thermometer-c6/REV-A.md, "Booster solder jumpers").
 //
 // Board 2 MAC 98:88:e0:75:48:10, USB-Serial-JTAG.
 

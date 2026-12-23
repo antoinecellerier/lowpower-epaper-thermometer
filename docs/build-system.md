@@ -216,8 +216,8 @@ thermometer_c6_bod_probe                       revA-bigscreen   rev A bench prob
 ```
 
 The rev A boards differ only by panel, so they share these envs and the default
-suits boards 2-4. **Board 1 wears the 200x200 GDEY and needs
-`RIG=revA-smallscreen`**. This is the one mismatch the rig cross-checks cannot
+suits the 920x680 GDEH0576T81, on boards 1-4 since 2026-12-22. **A board wearing
+the 200x200 panel needs `RIG=revA-smallscreen`**. This is the one mismatch the rig cross-checks cannot
 catch, since both rigs are valid for the env.
 
 `scripts/upload_gate.py` closes it at upload time instead. HistoryStore stamps the

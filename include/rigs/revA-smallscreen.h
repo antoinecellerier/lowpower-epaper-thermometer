@@ -2,8 +2,8 @@
 // Custom thermometer-c6 rev A (hardware/thermometer-c6) + GDEM0154I61
 // (200x200, via the GDEY0154D67 compat driver) + BMP581.
 //
-// Board 1, on battery soak since 2026-07-31. It shares its envs with
-// revA-bigscreen, which is their default, so this rig must be asked for:
+// For a rev A board wearing the 200x200 panel: board 1 until 2026-12-22, none
+// since. It shares its envs with revA-bigscreen, which is their default, so this rig must be asked for:
 //
 //     RIG=revA-smallscreen pio run -e thermometer_c6_release -t upload
 //
@@ -16,7 +16,7 @@
 // Display.cpp #errors without this.
 #define EPD_POWER_GATE
 
-// LED wake blinks withdrawn for the soak.
+// No LED wake blinks.
 #define DISABLE_LEDS
 
 #if !defined(IS_ULP_COCPU)
