@@ -9,10 +9,11 @@
 // recognises, then remembers which worked so later resyncs skip the scan
 // (~2.5s of radio each, measured 2026-08-09). One entry is fine; an empty SSID
 // means "no WiFi configured". For several networks, backslash-continue:
-//
-//   #define MY_WIFI_NETWORKS(X)  \
-//     X("home",  "password1")    \
-//     X("cabin", "password2")
+/*
+     #define MY_WIFI_NETWORKS(X)  \
+       X("home",  "password1")    \
+       X("cabin", "password2")
+*/
 #define MY_WIFI_NETWORKS(X) \
   X("", "")
 
