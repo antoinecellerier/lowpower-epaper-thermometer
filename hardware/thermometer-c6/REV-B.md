@@ -20,7 +20,7 @@ No spare parts are on hand, so no item may depend on a bench swap.
 | Bench copper | JP1, J2, J5 and TP1–TP11 deleted; SW1/SW2 stay; eight bare bench pads added 2026-11-12 (GND ×2, panel bus less RES, UART TX), a ninth for UART RX 2026-11-13, +3V3 and radio RESET 2026-12-16; all eleven re-placed 2026-12-17; panel rail and panel RES 2026-12-17, radio chip select 2026-12-18, radio DIO2 2026-12-21; I2C, the panel gate line and the status LED line 2026-12-21, nineteen in all, with the panel's and the radio's pads regrouped in two silk boxes | rails are probed on component pads; pad table in [`README.md`](README.md#bench-pads-rev-b) |
 | U6 site | deleted with C26 and C27 | removes the BMP585 stock fallback |
 | GPIO8 | 10k pull-up added | BOOT download relies on a floating GPIO8 (`SCHEMATIC-VERIFICATION.md` finding 1) |
-| Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, `acova-sdr` `INTEGRATION.md` plan V3; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module` |
+| Radio and buttons | SX1231H with its crystal and antenna network, a wire antenna land and three buttons on GPIO5, 2026-12-17 | optional thermostat function, [acova-x2d](https://github.com/antoinecellerier/acova-x2d) `docs/integration-hardware.md`, "Rev B"; the RFM69CW module variant is on branch `park/rev-b-rfm69cw-module`, not published |
 | D2 | stays SS14, leakage checked to 43 °C on 2026-12-22 | the part the sleep floor was measured with; see [before ordering](#before-ordering-2026-12-21) |
 | D4–D6 | stay MBR0530 | Basic tier saves no feeder, see [the diode swap](#mbr0530--b5819w-diode-swap) |
 | D7, R9 | footprints stay, DNP | hot-plug ring and 32k cold start are both unmeasured |
@@ -105,12 +105,12 @@ pack at 4.155 V, 20 to 21 °C, UT61E+ from VBUS to GND. Source:
 | Three bursts; the first two are marked as screen refreshes in the recording | **2.51 V** |
 
 Mechanism: the chip's USB pull-ups feed VBUS, by the circuit through U3's upper
-clamp diode, whose cathode is pin 5. Nothing in the firmware turns the pull-up
-off. VBUS is Q1's gate, so Q1's drive while awake falls from the full battery
-voltage to about 1.6 V at 4.15 V, and to about 1.0 V at 3.55 V. The AO3401A's
-threshold is 0.5 to 1.3 V. On a low battery Q1 would stop conducting and the load
-would run through its body diode. That would be the series drop between J1 and
-the LDO that the
+clamp diode, whose cathode is pin 5. Firmware before `7e6822b` never turned them
+off. VBUS is Q1's gate, so with them on, Q1's drive while awake falls from the
+full battery voltage to about 1.6 V at 4.15 V, and to about 1.0 V at 3.55 V. The
+AO3401A's threshold is 0.5 to 1.3 V. On a low battery Q1 would stop conducting
+and the load would run through its body diode. That would be the series drop
+between J1 and the LDO that the
 [board 2 sweep](../../docs/notes.md#board-2--t81-battery-floor-sweep-and-the-boot-transients-2026-08-11)
 asked for, and part of the 300 to 500 mV droop behind the 3550/3500 mV
 thresholds.

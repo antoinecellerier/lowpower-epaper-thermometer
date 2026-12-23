@@ -334,6 +334,9 @@ The €27.09 and €18.06 the quote form advertised are the high-layer and 6-lay
 coupons. The JLCONE desktop price for the PCB was €21.90 against €23.70 on the
 web.
 
+The cart and coupon pages, sources of the 3-assembled prices and this table, are
+not among the archived screenshots: they show order numbers and account details.
+
 Open:
 - the charge for U5 and Y1 after review, and the PCBA remark charge;
 - depanel was left at No; rev A took it at €2.58;

@@ -293,7 +293,7 @@ COMPONENTS = [
     dict(ref="TP19", lib_id="Connector:TestPoint", value="LED_STATUS", footprint=TP,
          lcsc="", zone="K: Bench pads"),  # GPIO15: status LED through R8
 
-    # ---- L: 868MHz radio (optional; acova-sdr INTEGRATION.md plan V3) ----
+    # ---- L: 868MHz radio (optional; acova-x2d docs/integration-hardware.md, Rev B) ----
     # A bare SX1231H, the chip inside the RFM69CW module the bench work used,
     # on Semtech's +13dBm reference design (SX1231H datasheet rev 1, figure 41
     # and table 32, 868MHz column). Designators there map to ours as noted on

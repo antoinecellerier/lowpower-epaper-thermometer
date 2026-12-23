@@ -203,8 +203,9 @@ Limits when wiring to them:
 Rev B carries an 868MHz radio built from parts and three user buttons, which
 turn the thermometer into a thermostat. The radio is an SX1231H (U7), the
 chip inside the RFM69CW module of the prototype, with its 32MHz crystal and
-the antenna network of Semtech's +13dBm reference design. The wiring is plan
-V3 of `INTEGRATION.md` in the `acova-sdr` repository, sections 4.3 to 4.5.
+the antenna network of Semtech's +13dBm reference design. The wiring is under
+"Rev B" in `docs/integration-hardware.md` of the
+[acova-x2d](https://github.com/antoinecellerier/acova-x2d) repository.
 Firmware does not exist yet. Layout state and open items:
 [`REV-B.md`](REV-B.md#discrete-radio-and-new-outline-2026-12-17).
 

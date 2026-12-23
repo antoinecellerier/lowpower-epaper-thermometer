@@ -126,7 +126,7 @@ def main():
           {("U1", "22"), ("R25", "2"), ("U7", "18"), ("TP14", "1")}
           and N("R25", 1) == "+3V3")
 
-    # --- 868MHz radio (acova-sdr INTEGRATION.md, plan V3) ----------------
+    # --- 868MHz radio (acova-x2d docs/integration-hardware.md, Rev B) ----
     # SX1231H pin numbers are from its datasheet (rev 1, table 1); the part
     # values from the +13dBm reference design (figure 41, table 32, 868MHz).
     check("Radio supply: VBAT1 and VBAT2 (pins 1, 13) on the always-on 3V3 "
