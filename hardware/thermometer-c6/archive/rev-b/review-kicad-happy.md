@@ -86,7 +86,7 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 | SS-001 MPN coverage 0/34 | BOM | Overridden (Run 1): LCSC codes are the JLC sourcing identity |
 | FD-001 no fiducials on F.Cu | board | Accepted: JLC builds the panel with rails and fiducials (`REV-B.md` layout constraints, `ORDERING.md` §8). Untriaged in Run 2 |
 | PM-002 SW1/SW2 0.1mm, U4 0.2mm, R10/R11 0.31mm from edge | north and south edges | Accepted by design, pads pass. These are courtyard or body figures. Nearest pads: SW1/SW2 0.60mm, U4 0.60mm, R10/R11 0.41mm to the north edge. DRC copper-edge minimum is 0.3mm and JLC's routed-edge minimum is 0.2mm. SW1/SW2 are side-actuated (Run 1) |
-| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. Judged at the 4MHz EPD SPI of the time; with the T81 it runs at 13.3MHz since 2026-12-22, re-judged with the same result ([REV-B.md](../../REV-B.md#panel-spi-at-133-mhz-2026-12-22)). See the antipad slot below |
+| EMC RP-001 EPD_SCK layer change without GND via within 1mm | via (15.35,6.90) | Real, negligible: nearest GND via 2.46mm. The far via (41.00,16.55) has one at 0.83mm. Judged at the 4MHz EPD SPI of the time; with the T81 it runs at 13.3MHz since 2026-12-22, re-judged with the same result ([REV-B.md](design-log.md#panel-spi-at-133-mhz-2026-12-22)). See the antipad slot below |
 
 ### Warnings
 
@@ -99,7 +99,7 @@ Figures come from pcbnew on the committed board unless marked as an estimate.
 | EMC CK-003 XTAL_32K_P/N 8.4/9.2mm from J1 | J1 | Noise: 32.768kHz |
 | EMC GP-004 B.Cu GND fill 52% | B.Cu | Noise: B.Cu is the second signal layer. In1 fill is 1183mm² and In2 1180mm² of 1440mm² (82%) |
 | PCB TV-001 ×9 "U1 1/5 thermal vias" | U1 pad 49 | Noise: the centre pad carries nine GND vias in a 3×3 grid at 1.975mm pitch |
-| PCB TE-001 test points cover 6/66 nets | TP1-TP8 | Accepted: eight bench pads by design (`REV-B.md` bench copper row, `README.md` bench pads) |
+| PCB TE-001 test points cover 6/66 nets | TP1-TP8 | Accepted: eight bench pads by design (`design-log.md` bench copper row, `REV-B.md` bench pads) |
 | PCB PM-002 ×8 (C13, C18, D5, J4, Q4, R3, TP1, U5) | edges and slot | Pass: nearest pads sit 0.65-1.08mm from Edge.Cuts. C13 and U5 measure to the island slot |
 | PCB DFM-001/002 annular ring 0.1mm | 0.5/0.3 stitch vias | Noise: JLC's multilayer via minimum is 0.15mm hole on 0.25mm diameter. The 0.15mm ring rule is for PTH holes |
 | schematic RS-001 EPD_VCC, VBAT_ADC no source | rails | Noise: EPD_VCC is the Q2 switched rail; VBAT_ADC is a divider tap |

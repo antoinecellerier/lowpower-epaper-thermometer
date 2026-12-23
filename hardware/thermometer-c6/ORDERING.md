@@ -7,7 +7,7 @@ this file is the human procedure around it. Settled fab decisions live in
 
 **The settings in §1 to §7 are rev A's, as ordered 2026-07-20.** Rev B differs:
 53.5×32mm, 4 layers, plugged vias instead of POFV, 102 placements
-([`REV-B.md`](REV-B.md)). Do not order rev B from this checklist until it is
+([`REV-B-STATUS.md`](REV-B-STATUS.md)). Do not order rev B from this checklist until it is
 rewritten.
 
 ## 1. Generate & upload
@@ -52,7 +52,7 @@ the J3 datum and land derivation is recorded there too.
 | Item | Raised | Disposition | Closed |
 |---|---|---|---|
 | `JLCJLCJLCJLC` order-mark token under "Remove Mark" | 2026-07-18 | Token deleted from `generator/pcb_layout.py`: per JLC support the order-number-at-a-specified-position service "is already unavailable", so the token risked only printing literally on back silk | 2026-07-20 |
-| J4 (FPC-05FB) geometry and routing | 2026-07-18 | Re-placed mouth-east; pads renumbered, pad 1 = panel circuit 1 north, `circuit.py` unchanged; depth 5.40 (README "BOM"); fanout re-routed, DRC clean; pin 1 and mouth continuity-verified on board 1 | respin 2026-07-19, depth corrected 2026-07-20 |
+| J4 (FPC-05FB) geometry and routing | 2026-07-18 | Re-placed mouth-east; pads renumbered, pad 1 = panel circuit 1 north, `circuit.py` unchanged; depth 5.40 (`REV-B.md`, "Panel socket J4"); fanout re-routed, DRC clean; pin 1 and mouth continuity-verified on board 1 | respin 2026-07-19, depth corrected 2026-07-20 |
 | J3 (USB-C) orientation | 2026-07-18 | Re-placed mouth-north (`archive/proofs/j3-proof/`): the rot-0 placement faced the mouth into the board, masked by a 3D model mis-registered 180° | respin 2026-07-19 |
 | J3 (USB-C) datum, land and routing | 2026-07-20 | Datum moved 1.415mm south and the land forked; copper re-routed, 0 unconnected, 0 dangling; the ~1.3mm preview offset is a JLC model-seating artifact. As built: the archive known items above | respin 2026-07-20 |
 | D1 (CHG LED) CPL delta reset to 0 by the J3 reroute (rot 90 → 180), voiding its 2026-07-18 LED_0603 preview verification | 2026-07-20 | Resolved without a re-walk: its `0` was preview-verified 2026-07-18 (cathode cue S), and a rotation delta corrects a footprint↔library convention offset, so it is independent of the placement change. | 2026-07-20 |
@@ -126,7 +126,7 @@ Re-check LCSC/JLC stock — several parts run thin:
       re-run `make fab`. The BOM/CPL pick up the swap automatically.
       (In stock 2026-07-23: 6,563 pcs on JLC assembly, $2.35–3.03.)
 
-Cost-reduction checks from the 2026-07-22 research (see `REV-B.md` "Cost
+Cost-reduction checks from the 2026-07-22 research (see `archive/rev-b/design-log.md` "Cost
 reduction"; tiers/stock re-verified 2026-07-23 against
 JLC's part API — the BOM dialog is still ground truth at order time):
 
@@ -140,11 +140,11 @@ JLC's part API — the BOM dialog is still ground truth at order time):
       4.7µF ≥50V 0805 exists (the only Basic 4.7µF 0805 is 25V — too
       marginal for the ~22V EPD rails); nearest Basic alternative is
       **C440198** 10µF 50V X5R 0805 (2.4M stock) — a candidate line-kill
-      needing booster re-validation, see README.
+      needing booster re-validation, see [`REV-A.md`](REV-A.md#booster-solder-jumpers).
 - [x] **Feeder count and fee model, resolved 2026-11-12: one feeder per
       unique line, Basic included.** The €46.75 fits 35 billed parts × $1.53
       at the same USD/EUR rate as the setup and stencil lines, and does not
-      fit 17 × the Extended-only rate; table and sources in `REV-B.md`
+      fit 17 × the Extended-only rate; table and sources in `archive/rev-b/design-log.md`
       "Feeder billing". The "17 × €2.75" reading was a coincidence of
       division. Basic swaps save no feeder; deleting or merging a line does.
       Text as written while open: The

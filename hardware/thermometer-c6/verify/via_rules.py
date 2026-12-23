@@ -12,8 +12,8 @@
  c. Mask dam: every via's annulus edge is at least MASK_DAM from every pad
     mask opening (pad shape grown by its solder-mask expansion, F and B
     side), except the opening of a pad the via sits inside. MASK_DAM is the
-    JLC plugged-via figure in REV-B.md "Layout constraints for the
-    re-layout": plugged via to a mask opening, 0.35mm minimum.
+    JLC plugged-via figure in REV-B.md "Layout constraints":
+    plugged via to a mask opening, 0.35mm minimum.
  d. 32k crystal (Espressif hardware design guidelines, same REV-B.md
     table): no via on XTAL_32K_P or XTAL_32K_N anywhere, and under Y1's body
     no via at all and no track of any other net on any layer. GND tracks are

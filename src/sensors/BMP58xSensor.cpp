@@ -25,7 +25,7 @@
 // INT_CONFIG: int_en=1 + push-pull + active-high + pad_int_drv=0. With no
 // sources routed (INT_SOURCE stays 0) the pad is actively parked at its
 // inactive level (low) — required on the custom thermometer-c6 board where
-// INT is unconnected (hardware/thermometer-c6/README.md bench notes), and
+// INT is unconnected (hardware/thermometer-c6/REV-A.md bench notes), and
 // harmless on breakouts that ground INT (parked low = GND).
 #define BMP58X_INT_PARKED 0x0A
 

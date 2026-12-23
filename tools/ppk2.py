@@ -109,7 +109,7 @@ RAILS = {
     "bat": {"min_mv": 3000, "max_mv": 4200, "abort_ma": 900.0,
             "check": "PPK2 leads on the XIAO's soldered BAT connector "
                      "(NOT the hat's JST2, which sources nothing)"},
-    # thermometer-c6 rev A battery injection, hardware/thermometer-c6/README.md
+    # thermometer-c6 rev A battery injection, hardware/thermometer-c6/REV-A.md
     # "Bench procedures". J1 is the deployment path (Q6 + charger leakage in the
     # measurement); J2 pin 2 is the VBAT node behind Q6. Same 900mA ceiling: it
     # must clear the 0.67A first-power inrush measured in Phase 1. NEVER source

@@ -379,7 +379,7 @@ static void epd_busy_light_sleep(const void *)
 // Bench probe: does the panel drive anything back, and if so what?
 //
 // There is no SDO pin. The 24-pin FPC carries SCLK on 13 and SDI on 14, with BS
-// tied low for 4-wire SPI (hardware/thermometer-c6/README.md), so a readback can
+// tied low for 4-wire SPI (hardware/datasheets/README.md), so a readback can
 // only happen by the panel driving SDI itself — which is what GxEPD2's own
 // _readData() assumes when it turns MOSI into an input. That path is dead in this
 // build because _sck/_mosi are set only by the init(sck, mosi, ...) overload we

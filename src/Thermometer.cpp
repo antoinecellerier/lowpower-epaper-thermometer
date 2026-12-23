@@ -1904,7 +1904,8 @@ bool vbus_present()
 // The pull-ups on D+/D- feed VBUS through the ESD array's upper clamp diodes.
 // VBUS is the gate of the battery switch Q1, so with the cable out they leave Q1
 // partly off for as long as the chip is awake: 2.5 V on its gate, measured
-// (hardware/thermometer-c6/REV-B.md, "VBUS back-feed on battery"). D+ has two,
+// (hardware/thermometer-c6/archive/rev-b/design-log.md, "VBUS back-feed on
+// battery"). D+ has two,
 // the pad's own and the IO MUX one. A host sees no device while they are off.
 static void usb_pullups(bool on)
 {

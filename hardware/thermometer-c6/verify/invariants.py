@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent design invariants, hand-written from the design doc (README /
+"""Independent design invariants, hand-written from the design doc (REV-B.md /
 plan) and checked against the EXPORTED netlist — not against circuit.py.
 This closes the loop where a circuit.py mistake would satisfy its own golden
 file: these assertions restate the design intent from first principles.

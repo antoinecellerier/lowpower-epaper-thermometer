@@ -3,7 +3,7 @@
 Tests the pins that rev B reuses, on a rev A board's J5: the radio's chip select on
 GPIO8 (a boot strap), its MISO on GPIO16 (the boot ROM's log output), its interrupt
 on a wake pin, and the button ladder on GPIO5. Expected results are in
-[`REV-B.md`](../../hardware/thermometer-c6/REV-B.md#pins-that-rev-b-reuses). The
+[`REV-B-STATUS.md`](../../hardware/thermometer-c6/REV-B-STATUS.md#pins-that-rev-b-reuses). The
 radio never transmits.
 
 Unplug the panel first. Wire with the power off, and one test at a time: both use

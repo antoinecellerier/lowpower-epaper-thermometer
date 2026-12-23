@@ -6,14 +6,14 @@ is [`archive/rev-a/first-article.md`](archive/rev-a/first-article.md). Measured
 figures live in the logbooks; an item links the entry it depends on. Items
 tagged [REVIEW-KICAD-HAPPY ○], [SCHEMATIC-VERIFICATION] and [README] came from
 the open rows of `archive/rev-a/review-kicad-happy.md`,
-`archive/rev-a/schematic-verification.md`, the README bench procedures and the
+`archive/rev-a/schematic-verification.md`, the bench procedures now in `REV-A.md` and the
 placement verification in
 [`archive/rev-a/order-2026-07-20/jlc-production-files/`](archive/rev-a/order-2026-07-20/jlc-production-files/).
 A new board runs Phases 0–2 in order (the archive record is the checklist);
 Phase 3 measurements are taken once; the remaining boards of a batch get a quick
 Phase 0–1 pass.
 
-Bench ground rules (README): **never back-feed TP4 (3V3)**. RT9080 forbids
+Bench ground rules ([`REV-A.md`](REV-A.md#bench-procedures)): **never back-feed TP4 (3V3)**. RT9080 forbids
 VOUT > VIN + 0.3V and EN=0 active-discharges at ~80Ω; inject bench power only
 at the J2/JP1 battery-side break.
 
@@ -123,7 +123,7 @@ transients.
       (c) USB with a pack charging: adds U4's ~130mW, which is 37mm away and
           so should present as whole-board warming rather than a local
           gradient. If (c) ≫ (b), the charger dominates and no sensor
-          placement fixes it (`REV-B.md` candidate); if (b) ≈ (c), the
+          placement fixes it (`archive/rev-b/design-log.md`, sensor placement); if (b) ≈ (c), the
           local sources do.
       Then decide whether readings taken while charging should be suppressed
       or flagged rather than filed into the hourly ring. Cheap A/B for the
@@ -162,7 +162,7 @@ transients.
             either way.
 - [ ] The three deferred **WiFi PPK2 captures**
       ([notes.md open items](../../docs/notes.md#open-items)).
-- [ ] **Shared-bus back-feed, for rev B** (`REV-B.md`, R32). Wire the
+- [ ] **Shared-bus back-feed, for rev B** (`REV-B-STATUS.md`, R32). Wire the
       RFM69CW module to SCK and MOSI of a rev A board with its own chip
       select, and gate the panel rail off. Run radio SPI traffic and log
       EPD_VCC, the sleep floor and the panel image. Repeat with EPD_CS
@@ -172,22 +172,22 @@ transients.
       2026-12-22. Battery in,
       USB out, DMM from VBUS to GND, ambient logged. The warm sleep floor item
       above is its warm half. Expected values are in
-      [`REV-B.md`](REV-B.md#sleep-floor-gap).
+      [rev B design log](archive/rev-b/design-log.md#sleep-floor-gap).
 - [x] **VBUS back-feed on battery, a rev B order gate.** Cause confirmed on
       board 1, 2026-12-22: the chip's USB pull-ups. Firmware fix `7e6822b`
       confirmed the same day; the margin it buys is in the
       [sweep](../../docs/notes.md#board-1--t81-brownout-sweep-with-and-without-the-usb-pull-up-fix-2026-12-22).
       The gates are in
-      [`REV-B.md`](REV-B.md#vbus-back-feed-on-battery-2026-12-22).
+      [rev B design log](archive/rev-b/design-log.md#vbus-back-feed-on-battery-2026-12-22).
 - [ ] **Schematic review checks, a rev B order gate.** Expected values are in
-      [`REV-B.md`](REV-B.md#schematic-review-2026-12-22).
+      [rev B design log](archive/rev-b/design-log.md#schematic-review-2026-12-22).
       - [x] No rework: Q2 gate to 3V3 and Q2 source to drain during a refresh;
             VBUS and GPIO4 (J5 pin 6) on USB. Board 1, 2026-12-22.
       - [x] No rework: a cell near 3.7 V on J1, USB unplugged during a refresh.
             Board 1, 2026-12-22: no reset, one try timed by hand.
       - [x] R12 rework: dropped, R12 stays at 10k (2026-12-22).
 - [ ] **Rev B's reused pins, on J5, a rev B order gate.** The gates are in
-      [`REV-B.md`](REV-B.md#pins-that-rev-b-reuses). Fit the header and unplug
+      [`REV-B-STATUS.md`](REV-B-STATUS.md#pins-that-rev-b-reuses). Fit the header and unplug
       the panel. The radio and the ladder share pin 7, so test one at a time.
       Firmware, wiring and steps: [`tools/pintest`](../../tools/pintest/README.md).
       - [ ] Radio, RFM69CW: 3V3 from pin 2, GND pin 1, NSS pin 8 with 10k to

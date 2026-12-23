@@ -294,7 +294,7 @@ refresh on a real cell, which together decide the final shutdown threshold
 
 Not covered here — this file is the dev-board prototype wiring. The rev A pin
 map, jumper tables and bench procedures live in
-[`hardware/thermometer-c6/README.md`](../hardware/thermometer-c6/README.md).
+[`hardware/thermometer-c6/REV-A.md`](../hardware/thermometer-c6/REV-A.md).
 
 ![Thermometer C6 rev A board 1 & GDEM0154I61 (2026)](photos/revA-GDEM0154I61.jpg)
 

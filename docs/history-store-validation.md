@@ -234,7 +234,7 @@ under `src/`, and `scripts/check_ulp_size.py` preprocesses with `build_src_flags
 | 2026-12-22 | board 1, now with a GDEH0576T81 | `thermometer_c6_debug` | none | `b5ca1aa` (1224784 B) | no | rev B schematic review checks; upload gate refused the panel change and was overridden (`ALLOW_RIG_CHANGE=1`); on USB, no pack; panel confirmed `! DEBUG 5s`, `b5ca1aa` |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | `-DVBUS_BACKFEED_TEST -DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI` | `63223b2-dirty` (390928 B) | no | bench only, for the rev B VBUS back-feed gate; the test loop is uncommitted, patch in `local/captures/revA-board1-20261222-dmm/vbus-backfeed-test.patch`; upload gate overridden again (`ALLOW_RIG_CHANGE=1`), the archive header still names the old panel; ran at 3.6 V on a bench supply; replaced the same day |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | `-DVBUS_BACKFEED_TEST -DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI` | `9eca3ee-dirty` (391248 B) | no | second back-feed test, switches both USB pull-ups with the CPU busy; uncommitted, patch in `local/captures/revA-board1-20261222-dmm/vbus-backfeed-test-2.patch`; upload gate overridden (`ALLOW_RIG_CHANGE=1`); ran at 3.6 V on a bench supply; replaced the same day |
-| 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `7e6822b` (1224912 B) | no | USB pull-ups off while awake with the cable out; upload gate overridden (`ALLOW_RIG_CHANGE=1`); re-enumerated after the flash on USB; at 3.6 V on a bench supply the back-feed is gone ([REV-B](../hardware/thermometer-c6/REV-B.md#vbus-back-feed-on-battery-2026-12-22)); `! USB` returned on replugging; replaced the same day |
+| 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `7e6822b` (1224912 B) | no | USB pull-ups off while awake with the cable out; upload gate overridden (`ALLOW_RIG_CHANGE=1`); re-enumerated after the flash on USB; at 3.6 V on a bench supply the back-feed is gone ([REV-B](../hardware/thermometer-c6/archive/rev-b/design-log.md#vbus-back-feed-on-battery-2026-12-22)); `! USB` returned on replugging; replaced the same day |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_bod_probe` | `-DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI` | `800afd1-dirty` (390816 B) | no | first half of the sweep comparison, brownout level SEL_3, `src/Thermometer.cpp` as of `a54572d`, so without the USB pull-up fix; written with esptool from `local/scratch/bod-ab-20261222/without-fix/`; swept 3.70 to 3.40 V, `local/sweeps/bod-ab-20261222-without-fix/`; replaced the same day |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_bod_probe` | `-DBATTERY_SHUTDOWN_DISABLED -DDISABLE_WIFI` | `800afd1` (391040 B) | no | second half of the sweep comparison, with the USB pull-up fix; written with esptool from `local/scratch/bod-ab-20261222/with-fix/`; swept 3.70 to 3.30 V, `local/sweeps/bod-ab-20261222-with-fix/`; replaced the same day |
 | 2026-12-22 | board 1 + GDEH0576T81 | `thermometer_c6_debug` | none | `909fae5` (1225008 B) | no | USB pull-up fix plus the low-battery re-read; upload gate overridden (`ALLOW_RIG_CHANGE=1`); on a bench supply (its own display, no DMM), three resets each: 3.40 V powers off showing 3400, 3400, 3398 mV; 3.50 V shows 3498, 3500, 3498 mV, reported as powered off; 3.55 V boots showing 3544 mV; 3.60 V boots showing 3594 mV (one reading each); no low-battery warning is visible at 3544 mV, as it is only a red colour and this panel has none; replaced the same day |
@@ -624,7 +624,7 @@ temperature via `0x40`, gets 0, and picks the coldest LUT; do not "fix" by
 enabling `_readData` until a T81 is probed. Open: `0x40` → `d2` does not match
 ~33 °C, and the probe samples on SCK high where SSD1677 shifts on the falling
 edge (possible one-bit offset); needs the UC8151D datasheet. Rev B discussion:
-`hardware/thermometer-c6/README.md`.
+`hardware/thermometer-c6/archive/rev-b/design-log.md`.
 
 ### WiFi (2026-08-09, board 2, no panel)
 
@@ -726,10 +726,10 @@ temperature, so the feature was missing only in the cold.
 Board 2 left on a forced 8 °C (LUT 235, `! DEBUG 5s/REFRESH/LUT`): ~3.03 s of
 sustained drive per refresh against ~1.93 s at 241, i.e. ~30 samples per drive at
 the multimeter's 10 Hz ceiling, and the condition where a marginal charge pump
-shows first; refresh every wake, ~8 s apart. Pads per
-`hardware/thermometer-c6/README.md:52-59`: VGH = C2, VGL = C1 (4.7 µF / 25 V),
-PREVGH = C5, PREVGL = C11 (boost outputs ahead of the panel's regulation). Not
-deployment-safe.
+shows first; refresh every wake, ~8 s apart. Pads per the DESPI-C02 pinout, now in
+`hardware/datasheets/README.md`: VGH = C2, VGL = C1 (4.7 µF / 25 V), PREVGH = C5,
+PREVGL = C11 (boost outputs ahead of the panel's regulation). Those are DESPI-C02
+designators: on rev A, VGH is C20 and VGL is C19. Not deployment-safe.
 
 ### Power-capture baseline and sweep (2026-08-11, board 2)
 

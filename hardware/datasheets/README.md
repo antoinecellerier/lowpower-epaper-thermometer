@@ -12,7 +12,7 @@ to be fetched again from Solomon Systech.
 | File | What | Rig |
 |---|---|---|
 | [`DESPI-C02 Connector Board for E-paper Display V1.1.pdf`](DESPI-C02%20Connector%20Board%20for%20E-paper%20Display%20V1.1.pdf) | Good Display DESPI-C02 adapter spec | the DESPI-C02 rigs (`firebeetle`, `xiao-bigscreen`) |
-| [`DESPI-C02_SCH V1.0.pdf`](DESPI-C02_SCH%20V1.0.pdf) | DESPI-C02 schematic; transcribed in [`../thermometer-c6/README.md`](../thermometer-c6/README.md) | same |
+| [`DESPI-C02_SCH V1.0.pdf`](DESPI-C02_SCH%20V1.0.pdf) | DESPI-C02 schematic; [transcribed below](#despi-c02-booster-and-panel-pinout) | same |
 | [`Seeed ePaper Driver Board for XIAO SCH v1.0.pdf`](Seeed%20ePaper%20Driver%20Board%20for%20XIAO%20SCH%20v1.0.pdf) | Seeed XIAO ePaper driver board schematic | `xiao-hat` |
 | [`XIAO ESP32-C6 v1.0 SCH.pdf`](XIAO%20ESP32-C6%20v1.0%20SCH.pdf) | Seeed XIAO ESP32-C6 schematic | every XIAO rig |
 
@@ -28,6 +28,46 @@ to be fetched again from Solomon Systech.
 
 No chip-level SSD2677 doc. The SSD1677 datasheet is a relative, not the part;
 taking its chip pinout as the module's cost a wrong conclusion once (below).
+
+## DESPI-C02 booster and panel pinout
+
+Transcribed on 2026-07-07 from
+[`DESPI-C02_SCH V1.0.pdf`](DESPI-C02_SCH%20V1.0.pdf) (Good Display, 2018-07-06),
+visual + embedded netlist. This is the booster that thermometer-c6 replicates, with
+EPD_VCC gating added. Designators in this section are the DESPI-C02's, not
+thermometer-c6's.
+
+### 24-pin 0.5mm FPC panel pinout (P1, "FPC24(0.5MM)")
+
+| Pin | Name | DESPI connection | Pin | Name | DESPI connection |
+|---|---|---|---|---|---|
+| 1 | NC | — | 13 | SCLK | host SPI SCK |
+| 2 | GDR | Q1 gate + R1 10k→GND | 14 | SDI | host SPI MOSI |
+| 3 | RESE | Q1 source + Rsense→GND | 15 | VDDIO | 3.3V |
+| 4 | VGL | C1 4.7µF/25V→GND | 16 | VCI | 3.3V |
+| 5 | VGH | C2 4.7µF/25V→GND | 17 | VSS | GND |
+| 6 | TSCL | — (touch variant only) | 18 | VDD | C7 1µF/50V→GND |
+| 7 | TSDA | — (touch variant only) | 19 | VPP | C8 1µF/50V→GND |
+| 8 | BS | R4 3Ω→GND (= tied low, 4-wire SPI) | 20 | VSH | C9 4.7µF/25V→GND |
+| 9 | BUSY | host | 21 | PREVGH | C5 4.7µF/25V→GND + D3 cathode |
+| 10 | RES | host + R5 10k→3.3V pull-up | 22 | VSL | C10 4.7µF/25V→GND |
+| 11 | D/C | host | 23 | PREVGL | C11 4.7µF/25V→GND + D1 anode |
+| 12 | CS | host | 24 | VCOM | C12 1µF/50V→GND |
+
+### Booster topology (all diodes MBR0530; orientation by function, not pin #)
+
+- L1 10µH/1A: 3.3V → SW node
+- Q1 Si1308EDL N-FET: gate=GDR (R1 10k bleed to GND), drain=SW, source=RESE
+- RESE → Rsense → GND. DESPI: slide switch selects R3 0.47Ω or R2 3Ω.
+  thermometer-c6 rev B wires 0.47Ω direct. Rev A selects 0.47Ω / 2.2Ω / 3Ω
+  with [solder jumpers](../thermometer-c6/REV-A.md#booster-solder-jumpers).
+- D3: anode=SW, cathode=PREVGH (boost rectifier)
+- Negative charge pump: SW → C3 4.7µF/25V → X node; D2 anode=X, cathode=GND;
+  D1 anode=PREVGL, cathode=X
+- 3.3V rail bulk: C4 4.7µF/25V. (On thermometer-c6 the whole block hangs off the
+  gated EPD_VCC rail, and the RES pull-up goes to EPD_VCC — never 3V3.)
+- There are **no** PREVGH↔PREVGL/VCOM bridge caps in the real reference
+  (the abandoned draft in `hardware/kicad/` invented them).
 
 ## What they settle: panel readback
 
@@ -83,7 +123,7 @@ Open:
 - SSD2677 readback, probed in a mode that samples the line. What it buys is a
   cross-check of the controller's own sensor and an SSD2677 row here that says
   something: diagnostics now, not a fix, and never a board change
-  ([`REV-B.md`](../thermometer-c6/REV-B.md#panel-readback-sdo)).
+  ([rev B design log](../thermometer-c6/archive/rev-b/design-log.md#panel-readback-sdo)).
 - SSD1681 `0x38` User ID on the Z90 and the GDEM0154I61: expected, unmeasured.
 
 ## Caveats before trusting any of this
