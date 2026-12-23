@@ -6,10 +6,7 @@ still works on rev B, for anyone who wants to change its copper in the GUI.
 
 The generated `thermometer-c6.kicad_pcb` is never hand-edited. All GUI work
 happens on a copy; results flow back into `generator/pcb_layout.py` and are
-re-rendered. Worklist: whatever `verify/drc_summary.py --gate` and
-`verify/hand_diff.py` report. (It used to be `out/stragglers.txt`, but that file
-is written only by the retired `make route`, and the board has been
-0-unconnected since the J4 fanout harvest.)
+re-rendered. Worklist: whatever `make gate` and `verify/hand_diff.py` report.
 
 **Division of labour:** steps 1–2 (and 4's GUI half) are the human part.
 Steps 3, 5, 6 and the PLACE mirroring are mechanical — tell Claude which
@@ -35,11 +32,11 @@ the `fpc-fanout` area, 0.5mm power widths). `out/` is gitignored.
 
 The target copies the `.kicad_dru` along — **do not skip it.** Without it the
 GUI, and any `kicad-cli pcb drc` run from that directory, silently drops every
-scoped waiver rule and reports violations the real board does not have (68 vs
+scoped rule and reports violations the real board does not have (68 vs
 7, observed 2026-07-20).
 
 It also symlinks `local.3dmodels/` into the copy, so the local STEP models
-(MINI-1, USB-C, FPC, JST, both Bosch LGAs, the switch) render in the GUI's 3D
+(MINI-1, USB-C, FPC, JST, the Bosch LGA, the switches) render in the GUI's 3D
 viewer. The board stores model paths as `${KIPRJMOD}/local.3dmodels/…`, and
 `KIPRJMOD` resolves to whatever directory holds the `.kicad_pro` — so without
 the link those parts show as bare pads in `out/hand/` while looking fine at
@@ -51,34 +48,25 @@ since that means un-harvested GUI edits; `make hand FORCE=1` discards them.
 ## 2. Route in the GUI
 
 - Targets: whatever the gate reports unrouted.
-- Layers: F.Cu carries parts and signals; In1.Cu is the solid GND plane and
-  takes no tracks; In2.Cu is GND and takes a track only when no outer-layer
-  path exists; B.Cu carries the EPD and I2C lanes planned in
-  `generator/pcb_layout.py` and the crossing hops, with GND pour in the rest.
-  A GND pad
-  reaches the planes through its own via, which harvests as a `STITCH` via
-  (step 3.5).
+- Layers: F.Cu carries parts and signals. B.Cu is the second signal layer, with
+  GND pour in the rest. In1.Cu and In2.Cu are GND planes and take no tracks. A
+  GND pad reaches the planes through its own via, which harvests as a `STITCH`
+  via (step 3.5).
 - Through vias only: `extract_tracks.py` refuses a blind, buried or micro
   via. A signal via may differ from the 0.6/0.3 default; its size is
   harvested with it.
-- `verify/via_rules.py` (run by `check_pcb.py`) bars vias in pads except
-  U1's GND centre pad, under the J3/SW1/SW2/L1/Y1 bodies, within 0.35mm of a
-  pad mask opening, and on or under the 32k crystal. Place vias with that in
-  mind.
-- Route the NE-gate cluster (`EPD_CS`/`EPD_DC`/`EPD_RST`/`EPD_BUSY`/
-  `~EPD_VPP`) in one sitting: the five contend for the same gate, partial
-  harvests there invalidate each other.
-- You may rip and re-route existing copper, but nothing regenerates it: since
-  M5 `pcb_routes.py` **is** the copper, so anything you rip has to come back
-  through the step 3 harvest. Treat *authored* copper as expensive to move (see
-  `verify/net.py NET` — authored islands are listed with their `pcb_layout.py`
-  line numbers).
+- `verify/via_rules.py` (run by `check_pcb.py`) bars vias in pads except the
+  ground pads under U1 and U7, under the bodies of J3, SW1 to SW5, L1, Y1 and
+  Y2, within 0.35mm of a pad mask opening, and on or under the 32k crystal.
+- You may move any existing copper, but nothing regenerates it: `pcb_routes.py`
+  is the copper, so anything you rip has to come back through the step 3
+  harvest. `verify/net.py NET` lists the copper authored in `pcb_layout.py`,
+  with line numbers.
 
 ## 3. Harvest tracks/vias back into the generator
 
-Since M5 the whole board is hand-routed and `pcb_routes.py` is the copper
-source of truth — harvest wholesale. Tracks on all four copper layers come
-back:
+`pcb_routes.py` is the source of truth for signal copper, so harvest wholesale.
+Tracks on all four copper layers come back:
 
 ```bash
 python3 generator/extract_tracks.py out/hand/thermometer-c6.kicad_pcb --all \
@@ -121,25 +109,19 @@ hand_diff must exit 0 (fully mirrored) before step 5's gate.
 - Authored TRACKS/VIAS are absolute coordinates and do **not** follow a
   moved component. hand_diff catches this too: its A section WARNs when a
   move orphans authored copper (a TRACKS vertex, VIA or STITCH via) inside
-  the old courtyard. Moving anything inside a hand-authored cluster (FPC
-  fanout, booster core, NE-gate copper, EPD_VCC spine) orphans that copper
-  and it must be re-authored. Cheapest tweaks are in the all-A* west/center
-  signal field; the east side is expensive.
-- Known negative result: moving C10/R9 does NOT free `XTAL_32K_P`;
-  [PATHFINDER-NOTES Stage 2](archive/rev-a/pathfinder-notes.md#stage-2-movable-authored-copper--feasibility-proven)
-  holds the acid test.
+  the old courtyard. That copper must be re-authored.
 
 ## 5. Gate every iteration
 
 ```bash
-make check
-python3 verify/hand_diff.py            # exit 0 = every GUI edit mirrored
-python3 verify/drc_summary.py --gate   # REAL=0 required
-python3 verify/check_pcb.py            # trunk width, keep-outs, via rules
+python3 verify/hand_diff.py   # exit 0 = every GUI edit mirrored
+make gate                     # every check, on both board variants
 ```
 
-Unconnected items must be GND-only (the M6 pour owns GND). Beware stale
-`out/drc.json` — regenerate before reading it.
+`make gate` reruns DRC itself. Don't run `verify/drc_summary.py --gate` alone:
+it reads `out/drc.json`, which may be from an earlier board. A change can pass on
+4 layers and fail on the 2-layer variant; the `pcb-edit` skill says how to fix
+that.
 
 ## 6. Commit
 
@@ -147,18 +129,18 @@ Commit `pcb_layout.py` + regenerated `pcb_routes.py` + board file together
 (one cluster per commit, imperative message). If a pass leaves dangling
 authored copper on a *routed* net, the router bypassed your stub — delete it.
 
-Then refresh the working copy from the freshly rendered board (step 1's `cp`
+Then refresh the working copy from the freshly rendered board (`make hand`
 again) so the next GUI session starts from the generator's truth. Do it only
-once hand_diff has nothing left to report but differences the harvest is
-*meant* to absorb — pcb.py drops copper the GUI left redundant (a segment
-lying wholly inside a longer collinear one on the same net/layer) and carries
-any generator-side geometry fix you made on top of the harvest, and those two
-are the only reasons the round-trip legitimately does not close.
+once hand_diff has nothing left to report but differences the harvest is *meant*
+to absorb — pcb.py drops copper the GUI left redundant (a segment lying wholly
+inside a longer collinear one on the same net/layer) and carries any
+generator-side geometry fix you made on top of the harvest, and those two are
+the only reasons the round-trip legitimately does not close.
 
 ## Debugging a stubborn net
 
-`verify/reach.py NET W out.png` first (flood fill from the seed island —
-shows exactly where it is walled in), then `who.py`/`gap.py`/`occupancy.py`
-(the `pcb-edit` skill indexes them). Corridor truths live in
-`archive/rev-a/layout-plan.md`'s M5
-survey; router semantics (seeding, ordering, boxes) in `archive/rev-a/router-notes.md`.
+`verify/reach.py NET W out.png` first (flood fill from the seed island — shows
+exactly where it is walled in), then `who.py`/`gap.py`/`occupancy.py` (the
+`pcb-edit` skill indexes them). Rev A's corridor survey is in
+`archive/rev-a/layout-plan.md` (M5), and router semantics (seeding, ordering,
+boxes) in `archive/rev-a/router-notes.md`.

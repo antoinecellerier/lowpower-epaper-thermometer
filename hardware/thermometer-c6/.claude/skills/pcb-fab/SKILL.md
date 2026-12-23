@@ -68,6 +68,6 @@ Before adding a waiver, prove the geometry is correct — numerically, per the
 ## After an order
 
 Archive the exact bundle that was ordered under
-`archive/rev-<x>/order-<date>/` — production files, BOM, CPL, rotation checklist, and the JLC order-page
-screenshots. That directory is the only record of what a physical board actually
+`archive/rev-<x>/order-<date>/` — production files, BOM, CPL, rotation checklist, and JLC's previews. Leave out
+the order number, and screenshots that show it or account details. That directory is the only record of what a physical board actually
 is; the repo moves on.

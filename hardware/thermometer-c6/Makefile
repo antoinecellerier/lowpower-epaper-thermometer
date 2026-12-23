@@ -74,9 +74,9 @@ drc: pcb | $(OUT)
 for k in ('violations','unconnected_items','schematic_parity') for v in d.get(k,[])]" | head -80; exit 1)
 	@echo "DRC: clean"
 
-# Fab export (rev A): render a git-hash+date-stamped standalone board into
+# Fab export: render a git-hash+date-stamped standalone board into
 # out/fab/, strict-DRC-gate the stamped board, and emit JLCPCB gerbers + drill +
-# placement. Refuses a dirty tree so the "rev A <hash> <date>" silk stamp names
+# placement. Refuses a dirty tree so the "rev <x> <hash> <date>" silk stamp names
 # the exact committed source (FAB_FORCE=1 warns instead of failing). The fab DRC
 # is the full-severity run on the *stamped* board (what actually ships) gated by
 # `drc_summary --gate-fab` (REAL=0 AND DEFERRED=0; every remaining violation must
@@ -198,7 +198,7 @@ gerbers4: pcb
 # GUI hand-routing copy (HAND-ROUTING.md step 1). Run `make pcb` first.
 #
 # The .kicad_dru MUST come along: without it the GUI -- and any kicad-cli drc
-# run from this directory -- silently loses every scoped waiver rule and
+# run from this directory -- silently loses every scoped rule and
 # reports violations the real board does not have (68 vs 7, observed).
 #
 # local.3dmodels is SYMLINKED, not copied: the board stores its model paths as
